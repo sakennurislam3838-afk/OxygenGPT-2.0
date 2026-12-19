@@ -4,7 +4,10 @@ let engine = null;
 let enginePromise = null;
 let deferredInstall = null;
 let generating = false;
-let stopRequested = false;\nlet recognition = null;\nlet speakReplies = true;\nlet voiceEnabled = false;
+let stopRequested = false;
+let recognition = null;
+let speakReplies = true;
+let voiceEnabled = false;
 const history = [];
 const state = $("engineState");
 
@@ -117,3 +120,25 @@ $("speakToggle").addEventListener("click",()=>{
   $("speakToggle").innerHTML=speakReplies?"<span>◖</span> Озвучивать ответы":"<span>◖</span> Без озвучки";
   if(!speakReplies&&"speechSynthesis"in window)window.speechSynthesis.cancel();
 });
+
+ 
+// Orbital attachment picker: files remain local in this browser session.
+const atomLauncher=$("atomLauncher");
+const selectedAttachments=[];
+function closeAtom(){atomLauncher.classList.remove("open");$("atomBtn").setAttribute("aria-expanded","false");}
+$("atomBtn").addEventListener("click",()=>{const open=atomLauncher.classList.toggle("open");$("atomBtn").setAttribute("aria-expanded",String(open));$("attachmentHint").textContent=open?"Выбери фото или файл":"Атом вложений · нажми на центр";});
+$("photoBtn").addEventListener("click",()=>{$("photoInput").click();closeAtom();});
+$("fileBtn").addEventListener("click",()=>{$("fileInput").click();closeAtom();});
+function renderAttachments(){
+ const wrap=$("attachmentPreview");wrap.replaceChildren();wrap.hidden=selectedAttachments.length===0;
+ selectedAttachments.forEach((file,index)=>{
+  const chip=document.createElement("div");chip.className="attachment-chip";
+  if(file.type.startsWith("image/")){const img=document.createElement("img");img.alt="Предпросмотр "+file.name;const reader=new FileReader();reader.onload=()=>{img.src=reader.result;};reader.readAsDataURL(file);chip.append(img);}
+  const name=document.createElement("span");name.textContent=file.name;chip.append(name);
+  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Удалить "+file.name);remove.addEventListener("click",()=>{selectedAttachments.splice(index,1);renderAttachments();});chip.append(remove);wrap.append(chip);
+ });
+ if(selectedAttachments.length){const note=document.createElement("div");note.className="attachment-note";note.textContent="Фото и файлы можно выбрать и просмотреть; текущая текстовая модель пока не анализирует их содержимое.";wrap.append(note);}
+}
+function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();$("attachmentHint").textContent=selectedAttachments.length?"Выбрано: "+selectedAttachments.length+" · до 5 файлов":"Атом вложений · нажми на центр";}
+$("photoInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
+$("fileInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
