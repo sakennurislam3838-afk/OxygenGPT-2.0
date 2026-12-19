@@ -31,8 +31,8 @@
     <section class="chat" id="chat" hidden>
       <div class="chat-head"><div><strong>OxygenGPT</strong><small id="chatModel">Локальная модель</small></div><button id="clearBtn" class="text-btn">Очистить</button></div>
       <div id="messages" class="messages" aria-live="polite"></div>
-      <form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea><button class="send" type="submit" aria-label="Отправить">↑</button></form>
-      <div class="composer-note">Ответы генерируются на устройстве. Не закрывай вкладку во время загрузки модели.</div>
+      <form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea><button id="sendBtn" class="send" type="submit" aria-label="Отправить">↑</button><button id="stopBtn" class="stop-btn" type="button" hidden>Стоп</button></form>
+      <div id="deviceNotice" class="composer-note">Локальная генерация нагружает устройство. Не используй её во время зарядки, если телефон сильно нагревается.</div>
     </section>
     <footer>OXYGENGPT 2.0 <span>·</span> LOCAL-FIRST AI</footer>
   </main>
