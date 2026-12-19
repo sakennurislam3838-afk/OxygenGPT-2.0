@@ -4,13 +4,39 @@ let engine = null;
 let enginePromise = null;
 let deferredInstall = null;
 let generating = false;
-let stopRequested = false;
+let stopRequested = false;\nlet recognition = null;\nlet speakReplies = true;\nlet voiceEnabled = false;
 const history = [];
 const state = $("engineState");
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
 function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
 function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;}
+function setOrbMode(mode){$("miniOrb").classList.remove("listening","speaking");if(mode)$("miniOrb").classList.add(mode);}
+function speakText(text){
+  if(!speakReplies||!("speechSynthesis" in window)||!text)return;
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang=/[а-яё]/i.test(text)?"ru-RU":"en-US";
+  utterance.rate=0.92;utterance.pitch=0.82;utterance.volume=0.9;
+  const voices=window.speechSynthesis.getVoices();
+  const voice=voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().slice(0,2))&&/natural|premium|enhanced/i.test(v.name))
+    ||voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().slice(0,2)));
+  if(voice)utterance.voice=voice;
+  utterance.onstart=()=>setOrbMode("speaking");
+  utterance.onend=()=>setOrbMode("");
+  utterance.onerror=()=>setOrbMode("");
+  window.speechSynthesis.speak(utterance);
+}
+function setupRecognition(){
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){$("micBtn").disabled=true;$("voiceStatus").textContent="Распознавание не поддерживается";return;}
+  recognition=new SpeechRecognition();recognition.lang="ru-RU";recognition.continuous=false;recognition.interimResults=true;
+  recognition.onstart=()=>{$("voiceStatus").textContent="Слушаю…";$("micBtn").classList.add("active");setOrbMode("listening");};
+  recognition.onresult=e=>{let finalText="";let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}$("prompt").value=(finalText||interim).trim();};
+  recognition.onerror=e=>{$("voiceStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону":"Ошибка микрофона: "+e.error;};
+  recognition.onend=()=>{$("micBtn").classList.remove("active");setOrbMode("");if($("voiceStatus").textContent==="Слушаю…")$("voiceStatus").textContent="Голос готов";};
+}
+setupRecognition();
 
 async function checkDevice(){
   const supported=!!navigator.gpu;
@@ -58,7 +84,7 @@ $("chatForm").addEventListener("submit",async e=>{
       if(piece){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;}
       if(stopRequested)break;
     }
-    if(answer)history.push({role:"assistant",content:answer});
+    if(answer){history.push({role:"assistant",content:answer});speakText(answer);}
     else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
     try{localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-30)));}catch{}
   }catch(err){
@@ -79,4 +105,15 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredIns
 $("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").hidden=true;});
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden&&generating){stopRequested=true;try{engine?.interruptGenerate?.();}catch{}}
+});
+
+$("micBtn").addEventListener("click",()=>{
+  if(!recognition)return;
+  try{if($("micBtn").classList.contains("active"))recognition.stop();else recognition.start();}
+  catch(err){$("voiceStatus").textContent="Микрофон сейчас занят";}
+});
+$("speakToggle").addEventListener("click",()=>{
+  speakReplies=!speakReplies;$("speakToggle").classList.toggle("active",speakReplies);
+  $("speakToggle").innerHTML=speakReplies?"<span>◖</span> Озвучивать ответы":"<span>◖</span> Без озвучки";
+  if(!speakReplies&&"speechSynthesis"in window)window.speechSynthesis.cancel();
 });
