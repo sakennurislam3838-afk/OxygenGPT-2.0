@@ -3,63 +3,80 @@ const $ = (id) => document.getElementById(id);
 let engine = null;
 let enginePromise = null;
 let deferredInstall = null;
+let generating = false;
+let stopRequested = false;
 const history = [];
 const state = $("engineState");
 
-function setState(label, ready=false){state.innerHTML = '<i></i> ' + label;state.classList.toggle("ready",ready);}
-function addMessage(role, content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
+function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
+function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
+function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;}
 
 async function checkDevice(){
-  const supported = !!navigator.gpu;
-  $("capability").textContent = supported
-    ? "WebGPU доступен. Модель сможет считать ответы на устройстве."
-    : "WebGPU не обнаружен в этом браузере. Попробуй актуальный Chrome; совместимость зависит от телефона.";
-  $("loadBtn").disabled = !supported;
-  if(!supported) $("loadStatus").textContent="Без WebGPU локальная модель в этом браузере не запустится. Серверный AI API не используется.";
+  const supported=!!navigator.gpu;
+  const memory=navigator.deviceMemory||0;
+  const cores=navigator.hardwareConcurrency||0;
+  let note=supported?"WebGPU доступен. Вычисления будут выполняться на устройстве.":"WebGPU не обнаружен. Попробуй актуальный Chrome; поддержка зависит от телефона.";
+  if(memory&&memory<6) note+=" У браузера мало доступной памяти — модель может не загрузиться.";
+  else if(cores&&cores<=4) note+=" Устройство может генерировать медленно.";
+  $("capability").textContent=note;
+  $("loadBtn").disabled=!supported;
+  if(!supported)$("loadStatus").textContent="Без WebGPU эта локальная модель в браузере не запустится. Серверный AI API не используется.";
 }
 checkDevice();
 
-$("loadBtn").addEventListener("click", async()=>{
-  if(engine) return;
-  if(enginePromise) return enginePromise;
-  $("loadBtn").disabled=true;
-  $("loadStatus").textContent="Подключаем локальный движок и загружаем файлы модели. Первая загрузка может быть большой.";
-  setState("Загрузка модели…");
+$("loadBtn").addEventListener("click",async()=>{
+  if(engine||enginePromise)return;
+  $("loadBtn").disabled=true;$("loadStatus").textContent="Загружаем локальный движок и модель. Первая загрузка может занять время и потребовать много памяти.";setState("Загрузка модели…");
   enginePromise=(async()=>{
     try{
       const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
-      engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:(p)=>{
-        const pct=Math.round((p.progress||0)*100);
-        $("loadStatus").textContent=p.text||("Загрузка модели: "+pct+"%");
-      }});
-      setState("Локальный ИИ готов",true);
-      $("loadStatus").textContent="Модель готова. Запросы обрабатываются прямо на этом устройстве.";
-      $("welcome").hidden=true;$("chat").hidden=false;
-      $("prompt").focus();
-      addMessage("assistant","Привет! Я OxygenGPT. Сейчас я работаю локально в браузере — без внешнего AI API.");
+      engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{$("loadStatus").textContent=p.text||("Загрузка модели: "+Math.round((p.progress||0)*100)+"%");}});
+      setState("Локальный ИИ готов",true);$("loadStatus").textContent="Модель готова. Генерация выполняется на этом устройстве.";
+      $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
+      addMessage("assistant","Привет! Я OxygenGPT. Я работаю локально в браузере — без внешнего AI API.");
     }catch(err){
-      console.error(err);setState("Модель не запущена");
-      $("loadStatus").textContent="Не удалось запустить модель: "+(err?.message||"ошибка WebGPU")+". Проверь поддержку WebGPU и свободную память.";
+      console.error(err);setState("Модель не запущена");$("loadStatus").textContent="Не удалось запустить модель: "+(err?.message||"ошибка WebGPU")+". Проверь поддержку WebGPU и свободную память.";
       $("loadBtn").disabled=false;enginePromise=null;
     }
   })();
-  return enginePromise;
+  await enginePromise;
 });
 
-$("chatForm").addEventListener("submit",async(e)=>{
-  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||!engine)return;
+$("chatForm").addEventListener("submit",async e=>{
+  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||!engine||generating)return;
   input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
-  const bubble=addMessage("assistant","Думаю…");$("chatForm").querySelector("button").disabled=true;
+  const bubble=addMessage("assistant","");setGenerating(true);stopRequested=false;
+  let answer="";
   try{
-    const result=await engine.chat.completions.create({messages:[{role:"system",content:"Ты OxygenGPT — полезный, честный и дружелюбный ИИ-помощник. Отвечай на языке пользователя. Не утверждай, что умеешь выполнять действия, которых не выполнял."},...history.slice(-16)],temperature:0.7,max_tokens:700});
-    const answer=result.choices?.[0]?.message?.content||"Не удалось получить ответ.";
-    bubble.textContent=answer;history.push({role:"assistant",content:answer});
-    try{localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-40)));}catch{}
-  }catch(err){bubble.textContent="Ошибка локальной генерации: "+(err?.message||"неизвестная ошибка");}
-  $("chatForm").querySelector("button").disabled=false;$("prompt").focus();
+    const stream=await engine.chat.completions.create({
+      messages:[{role:"system",content:"Ты OxygenGPT — полезный, честный и дружелюбный ИИ-помощник. Отвечай на языке пользователя. Пиши кратко и по делу. Не утверждай, что умеешь выполнять действия, которых не выполнял."},...history.slice(-12)],
+      temperature:0.65,max_tokens:256,stream:true
+    });
+    for await(const chunk of stream){
+      const piece=chunk.choices?.[0]?.delta?.content||"";
+      if(piece){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;}
+      if(stopRequested)break;
+    }
+    if(answer)history.push({role:"assistant",content:answer});
+    else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
+    try{localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-30)));}catch{}
+  }catch(err){
+    bubble.textContent=answer?answer+"\n\n[Генерация остановлена]":"Ошибка локальной генерации: "+(err?.message||"неизвестная ошибка");
+  }finally{setGenerating(false);$("prompt").disabled=false;$("prompt").focus();}
+});
+
+$("stopBtn").addEventListener("click",()=>{
+  if(!generating)return;stopRequested=true;
+  try{engine?.interruptGenerate?.();}catch(err){console.warn("Interrupt not available",err);}
+  $("stopBtn").disabled=true;$("stopBtn").textContent="Остановка…";
+  setTimeout(()=>{$("stopBtn").disabled=false;$("stopBtn").textContent="Стоп";},700);
 });
 $("prompt").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px";});
-$("clearBtn").addEventListener("click",()=>{$("messages").replaceChildren();history.length=0;try{localStorage.removeItem("oxygen-history");}catch{};});
-if("serviceWorker" in navigator && location.protocol.startsWith("http")) window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(console.warn));
+$("clearBtn").addEventListener("click",()=>{$("messages").replaceChildren();history.length=0;try{localStorage.removeItem("oxygen-history");}catch{}});
+if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(console.warn));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").hidden=false;});
 $("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").hidden=true;});
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden&&generating){stopRequested=true;try{engine?.interruptGenerate?.();}catch{}}
+});
