@@ -17,7 +17,7 @@ function getSavedTeam() {
     return TEAMS[key] ? key : "K";
   } catch { return "K"; }
 }
-function setActiveTeam(key) {
+function setActiveTeam(key, isUserAction = false) {
   if (!TEAMS[key]) return;
   try { localStorage.setItem(STORAGE_KEY, key); } catch {}
   document.documentElement.dataset.uni = key;
@@ -32,7 +32,7 @@ function setActiveTeam(key) {
   const atom = document.getElementById("miniOrb");
   if (atom) atom.style.setProperty("--team-color", team.color);
   const heroAtom = document.querySelector(".orb");
-  if (heroAtom) heroAtom.style.setProperty("--team-color", team.color);
+  if (heroAtom) { heroAtom.style.setProperty("--team-color", team.color); if (isUserAction) heroAtom.classList.remove("rainbow"); }
   window.dispatchEvent(new CustomEvent("oxygen:teamchange", { detail: { key, ...team } }));
 }
 function buildSystemPrompt(key, webContext = "") {
@@ -65,7 +65,7 @@ async function searchWeb(query) {
 function init() {
   setActiveTeam(getSavedTeam());
   document.querySelectorAll("[data-uni]").forEach(button => {
-    button.addEventListener("click", () => setActiveTeam(button.dataset.uni));
+    button.addEventListener("click", () => setActiveTeam(button.dataset.uni, true));
   });
 }
 window.OxygenUNI = { TEAMS, getSavedTeam, setActiveTeam, buildSystemPrompt, shouldSearch, searchWeb, init };
