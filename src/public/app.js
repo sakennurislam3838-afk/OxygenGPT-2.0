@@ -167,7 +167,19 @@ async function startEngine(){
   })();
   return enginePromise;
 }
-startEngine();
+const LEGAL_ACCEPT_KEY = "oxygen-legal-accepted-v1";
+function setupLegalGate(){
+  const gate=$("legalGate"),agree=$("legalAgree"),accept=$("legalAccept");
+  if(localStorage.getItem(LEGAL_ACCEPT_KEY)==="yes"){startEngine();return;}
+  gate.hidden=false;
+  agree.addEventListener("change",()=>{accept.disabled=!agree.checked;});
+  accept.addEventListener("click",()=>{
+    if(!agree.checked)return;
+    try{localStorage.setItem(LEGAL_ACCEPT_KEY,"yes");}catch{$("legalAccept").textContent="Не удалось сохранить согласие";return;}
+    gate.hidden=true;startEngine();
+  });
+}
+setupLegalGate();
 
 $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;
