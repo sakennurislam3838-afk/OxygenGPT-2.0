@@ -29,13 +29,13 @@ export async function handleMessage(message) {
       "[" + (index + 1) + "] " + item.title + "\nURL: " + item.url +
       (item.snippet ? "\nОписание: " + item.snippet : "") +
       (item.content ? "\nМатериал страницы: " + item.content : "")
-    ).join("\n\\n");
+    ).join("\n\n");
     if (!webContext) {
       return { reply: "Oxygen SmartNet не нашёл доступных страниц по этому запросу. Попробуй сформулировать его иначе.", engine: "oxygen-smartnet", capability: "web-search", sources: [] };
     }
   }
   const request = webContext
-    ? "Ты OxygenGPT — независимый локальный ИИ. Используй найденные ниже материалы, сопоставь сведения, объясни ответ своими словами и укажи источники по номерам. Не выдумывай факты; если источники расходятся или данных мало, скажи об этом.\\n\\nЗапрос пользователя: " + message + "\n\\nНайденные материалы:\\n" + webContext
+    ? "Ты OxygenGPT — независимый локальный ИИ. Используй найденные ниже материалы, сопоставь сведения, объясни ответ своими словами и укажи источники по номерам. Не выдумывай факты; если источники расходятся или данных мало, скажи об этом.\n\nЗапрос пользователя: " + message + "\n\nНайденные материалы:\n" + webContext
     : message;
 
   const math = tryMath(message);
