@@ -23,10 +23,7 @@
     <div class="top-actions"><button id="sidebar-open" class="icon-btn menu-btn" aria-label="Открыть историю">☰</button>
       <label class="model-picker-label" for="model-select">МОДЕЛЬ</label>
       <select id="model-select" class="model-select" aria-label="Выбрать модель">
-        <option value="k">UNI K · FREE</option>
-        <option value="v" disabled>UNI V · SOON</option>
-        <option value="z" disabled>UNI Z · SOON</option>
-        <option value="y" disabled>UNI Y · SOON</option>
+        <option value="k">UNI K · KARIM</option><option value="c">UNI C · CIVIC</option><option value="l">UNI L · LORA</option><option value="y">UNI Y · YAN</option><option value="v">UNI V · VALERIY</option><option value="j">UNI J · JARVIS</option>
       </select>
       <div class="top-status"><i></i><span>CORE 2.0</span></div>
     </div>
@@ -36,12 +33,14 @@
       <div class="atom-wrap atom-k" aria-hidden="true"><div class="atom-core"></div><i class="orbit orbit-one"></i><i class="orbit orbit-two"></i><i class="orbit orbit-three"></i></div>
       <p class="eyebrow">WELCOME TO OXYGEN UNI</p>
       <h1>Твой интеллект.<br><span>Твои возможности.</span></h1>
-      <p class="subline">OXYGEN UNI — самостоятельный AI-проект от BLEN. Начинаем с UNI K и постепенно развиваем семейство моделей.</p>
+      <p class="subline">Шесть характеров OXYGEN UNI на общей локальной базе. Без внешних AI API.</p>
       <div class="model-family" aria-label="Семейство моделей Oxygen UNI">
-        <div class="model-chip active" data-model="k"><span class="mini-atom green"><i></i></span><b>UNI K</b><small>FREE</small></div>
-        <div class="model-chip upcoming" data-model="v"><span class="mini-atom blue"><i></i></span><b>UNI V</b><small>SOON</small></div>
-        <div class="model-chip upcoming" data-model="z"><span class="mini-atom purple"><i></i></span><b>UNI Z</b><small>SOON</small></div>
-        <div class="model-chip upcoming" data-model="y"><span class="mini-atom yellow"><i></i></span><b>UNI Y</b><small>SOON</small></div>
+        <div class="model-chip active" data-model="k"><span class="mini-atom cyan"><i></i></span><b>UNI K</b><small>KARIM</small></div>
+        <div class="model-chip" data-model="c"><span class="mini-atom red"><i></i></span><b>UNI C</b><small>CIVIC</small></div>
+        <div class="model-chip" data-model="l"><span class="mini-atom purple"><i></i></span><b>UNI L</b><small>LORA</small></div>
+        <div class="model-chip" data-model="y"><span class="mini-atom green"><i></i></span><b>UNI Y</b><small>YAN</small></div>
+        <div class="model-chip" data-model="v"><span class="mini-atom orange"><i></i></span><b>UNI V</b><small>VALERIY</small></div>
+        <div class="model-chip" data-model="j"><span class="mini-atom yellow"><i></i></span><b>UNI J</b><small>JARVIS</small></div>
       </div>
       <div class="suggestions">
         <button class="suggestion" data-prompt="Объясни сложную тему простыми словами"><span class="suggestion-symbol">✳</span><span>Объяснить тему</span></button>
@@ -51,7 +50,7 @@
     </section>
     <section class="chat-panel" aria-label="Чат OXYGEN UNI">
       <div class="messages" id="messages" aria-live="polite"></div>
-      <div class="thinking" id="thinking" hidden><span></span><span></span><span></span><em>UNI K думает...</em></div>
+      <div class="thinking" id="thinking" hidden><span></span><span></span><span></span><em>UNI K — Karim думает...</em></div>
       <form class="composer" id="chat-form">
         <button type="button" class="tool-button" id="voice-open" aria-label="Открыть голосовой чат" title="Голосовой чат"><span class="mini-orb"><i></i><i></i></span></button>
         <textarea id="message" rows="1" maxlength="6000" placeholder="Напиши OXYGEN UNI..." aria-label="Сообщение"></textarea>
