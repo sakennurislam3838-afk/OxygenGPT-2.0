@@ -3,39 +3,57 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08090d">
-  <meta name="description" content="OxygenGPT — локальный ИИ, который работает прямо в браузере.">
+  <meta name="theme-color" content="#050a10">
+  <meta name="description" content="OxygenGPT 2.0 — самостоятельный AI-проект">
+  <title>OxygenGPT 2.0</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <title>OxygenGPT 2.0</title>
 </head>
 <body>
-  <main class="app">
-    <header class="topbar">
-      <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted">GPT</span></span></a>
-      <div class="top-actions"><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
-    </header>
-    <section class="hero" id="welcome">
-      <div class="orb-wrap"><div class="orb"><div class="orb-core"></div><div class="orb-glow"></div></div></div>
-      <p class="eyebrow">BLEN × OXYGEN</p>
-      <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
-      <p class="intro">OxygenGPT запускает языковую модель прямо в браузере. Без OpenRouter, платных AI API и собственного облачного сервера.</p>
-      <div class="model-panel">
-        <div class="model-info"><strong>Oxygen Brain · 0.5B</strong><small>Qwen 2.5 Instruct · WebGPU · локально</small></div>
-        <button id="loadBtn" class="primary">Загрузить ИИ</button>
+  <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="OxygenGPT home"><span class="brand-mark">O₂</span><span><b>OxygenGPT</b><small>BY BLEN · AI ASSISTANT</small></span></a>
+    <div class="top-status"><i></i><span>CORE 2.0</span></div>
+  </header>
+  <main class="shell">
+    <section class="welcome" id="welcome">
+      <div class="atom-wrap" aria-hidden="true"><div class="atom-core"></div><i class="orbit orbit-one"></i><i class="orbit orbit-two"></i><i class="orbit orbit-three"></i></div>
+      <p class="eyebrow">WELCOME TO OXYGEN</p>
+      <h1>Чем займёмся<br><span>сегодня?</span></h1>
+      <p class="subline">Твой интеллектуальный помощник. Новое ядро — новые возможности.</p>
+      <div class="suggestions">
+        <button class="suggestion" data-prompt="Объясни сложную тему простыми словами">✳ <span>Объяснить тему</span></button>
+        <button class="suggestion" data-prompt="Реши математическую задачу и покажи ход решения">∑ <span>Решить задачу</span></button>
+        <button class="suggestion" data-prompt="Помоги написать и проверить код">⌘ <span>Помочь с кодом</span></button>
       </div>
-      <p id="loadStatus" class="load-status">При первой загрузке потребуется интернет и свободная память. Файлы модели сохраняются в браузере.</p>
-      <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
     </section>
-    <section class="chat" id="chat" hidden>
-      <div class="chat-head"><div class="chat-identity"><span class="mini-orb" id="miniOrb"><i></i></span><span><strong>OxygenGPT</strong><small id="chatModel">Локальная модель · готов к работе</small></span></div><button id="clearBtn" class="text-btn">Очистить</button></div>
-      <div id="messages" class="messages" aria-live="polite"></div>
-      <div class="attachment-area"><div class="atom-launcher" id="atomLauncher"><button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false"><span></span></button><button class="orbit-item orbit-photo" id="photoBtn" type="button" aria-label="Выбрать фото">▧</button><button class="orbit-item orbit-file" id="fileBtn" type="button" aria-label="Выбрать файл">▤</button></div><div class="attachment-hint" id="attachmentHint">Атом вложений · нажми на центр</div><input id="photoInput" type="file" accept="image/*" multiple hidden><input id="fileInput" type="file" multiple hidden><div id="attachmentPreview" class="attachment-preview" hidden></div></div><form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea><button id="sendBtn" class="send" type="submit" aria-label="Отправить">↑</button><button id="stopBtn" class="stop-btn" type="button" hidden>Стоп</button></form>
-      <div class="voice-tools"><button id="micBtn" class="voice-btn" type="button"><span>🎙</span> Голосовой ввод</button><button id="speakToggle" class="voice-btn active" type="button"><span>◖</span> Озвучивать ответы</button><span id="voiceStatus" class="voice-status">Голос готов</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
+    <section class="chat-panel" aria-label="Чат OxygenGPT">
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <div class="thinking" id="thinking" hidden><span></span><span></span><span></span><em>Oxygen думает...</em></div>
+      <form class="composer" id="chat-form">
+        <button type="button" class="tool-button" id="voice-open" aria-label="Открыть голосовой чат" title="Голосовой чат"><span class="mini-orb"><i></i><i></i></span></button>
+        <textarea id="message" rows="1" maxlength="6000" placeholder="Спроси что-нибудь у Oxygen..." aria-label="Сообщение"></textarea>
+        <button class="send-button" type="submit" aria-label="Отправить">➤</button>
+      </form>
+      <p class="disclaimer">OxygenGPT 2.0 · Ответы локального ядра могут быть ограничены</p>
     </section>
-    <footer>OXYGENGPT 2.0 <span>·</span> LOCAL-FIRST AI</footer>
   </main>
-  <script type="module" src="./app.js"></script>
+  <section class="voice-screen" id="voice-screen" hidden aria-label="Голосовой чат">
+    <button class="voice-close" id="voice-close" aria-label="Закрыть голосовой чат">×</button>
+    <div class="voice-content">
+      <p class="eyebrow">OXYGEN VOICE INTERFACE</p>
+      <div class="voice-orb" id="voice-orb" role="button" tabindex="0" aria-label="Нажми, чтобы начать или остановить прослушивание">
+        <span class="eye eye-left"></span><span class="eye eye-right"></span>
+      </div>
+      <h2 id="voice-state">Oxygen готов</h2>
+      <p id="voice-caption">Нажми на сферу, чтобы начать разговор</p>
+      <div class="voice-transcript" id="voice-transcript"></div>
+      <div class="voice-controls"><button id="voice-toggle" class="voice-action">НАЧАТЬ РАЗГОВОР</button><button id="voice-mute" class="voice-secondary" aria-label="Отключить голос">ГОЛОС: ВКЛ</button></div>
+      <p class="voice-note">Голосовой режим использует возможности браузера. Доступность распознавания речи зависит от устройства.</p>
+    </div>
+  </section>
+  <footer>OxygenGPT by Blen <span>·</span> Version 2.0</footer>
+  <script src="./app.js" defer></script>
 </body>
 </html>
