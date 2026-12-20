@@ -1,8 +1,8 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.blen.oxygengpt',
-  appName: 'OxygenGPT 2.0',
+  appId: 'com.blen.oxygen',
+  appName: 'Oxygen 1.1',
   webDir: 'src/public',
   backgroundColor: '#08090d',
   android: {
