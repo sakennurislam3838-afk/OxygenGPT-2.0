@@ -9,6 +9,32 @@ let recognition = null;
 let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
 const history = [];
+const CHAT_STORAGE_KEY = "oxygen-chat-state-v2";
+const DRAFT_STORAGE_KEY = "oxygen-chat-draft-v1";
+function saveConversation(){
+  try{
+    const messages=[...$("messages").querySelectorAll(".message")].map(node=>({role:node.classList.contains("user")?"user":"assistant",content:node.textContent||""})).slice(-60);
+    localStorage.setItem(CHAT_STORAGE_KEY,JSON.stringify({history:history.slice(-30),messages,savedAt:Date.now()}));
+    localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-30)));
+  }catch(error){console.warn("Conversation autosave failed",error);}
+}
+function restoreConversation(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY)||"null");
+    if(saved&&Array.isArray(saved.messages)){
+      history.push(...(Array.isArray(saved.history)?saved.history.slice(-30):[]));
+      const wrap=$("messages");wrap.replaceChildren();
+      saved.messages.forEach(item=>{if(item&&["user","assistant"].includes(item.role))addMessage(item.role,String(item.content||""));});
+      return;
+    }
+    const legacy=JSON.parse(localStorage.getItem("oxygen-history")||"[]");
+    if(Array.isArray(legacy)&&legacy.length){
+      history.push(...legacy.slice(-30));
+      $("messages").replaceChildren();
+      legacy.slice(-30).forEach(item=>{if(item&&["user","assistant"].includes(item.role))addMessage(item.role,String(item.content||""));});
+    }
+  }catch(error){console.warn("Conversation restore failed",error);}
+}
 const MEMORY_KEY = "oxygen-karim-memory-v1";
 let memories = loadMemories();
 function loadMemories(){try{return JSON.parse(localStorage.getItem(MEMORY_KEY)||"[]");}catch{return [];}}
@@ -35,7 +61,9 @@ setInterval(()=>{quoteIndex=(quoteIndex+1)%OXYGEN_QUOTES.length;showQuote();},12
 
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
-function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
+function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;saveConversation();return el;}
+restoreConversation();
+try{$("prompt").value=localStorage.getItem(DRAFT_STORAGE_KEY)||"";}catch{}
 function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;$("chat").classList.toggle("thinking",value);if(value)setOrbMode("thinking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
 function setOrbMode(mode){$("miniOrb").classList.remove("listening","thinking");if(mode)$("miniOrb").classList.add(mode);}
 function setupRecognition(){
@@ -202,7 +230,7 @@ async function startKarim(){
     try{
       const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
       engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{
-        $("loadStatus").textContent=p.text||("Подготовка Карима: "+Math.round((p.progress||0)*100)+"%");
+        const percent=Math.max(0,Math.min(100,Math.round((p.progress||0)*100)));const bar=$("modelProgressFill"),meter=$("modelProgress");if(bar)bar.style.width=percent+"%";if(meter)meter.setAttribute("aria-valuenow",String(percent));$("loadStatus").textContent=(p.text||"Загрузка модели")+" · "+percent+"%";try{localStorage.setItem("oxygen-model-last-progress",String(percent));}catch{}
       }});
       setState("Карим готов",true);
       $("loadStatus").textContent="Карим готов. Локальная модель работает на устройстве.";
@@ -242,15 +270,15 @@ $("chatForm").addEventListener("submit",async e=>{
     });
     for await(const chunk of stream){
       const piece=chunk.choices?.[0]?.delta?.content||"";
-      if(piece){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;}
+      if(piece){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;if(answer.length%80<piece.length)saveConversation();}
       if(stopRequested)break;
     }
     if(answer){if(sources.length){answer+="\n\nИнтернет-источники:\n"+sources.map((s,i)=>"["+String(i+1)+"] ["+s.source+"] "+s.title+" — "+s.url).join("\n");bubble.textContent=answer;}history.push({role:"assistant",content:answer});}
     else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
-    try{localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-30)));}catch{}
+    saveConversation();
   }catch(err){
     bubble.textContent=answer?answer+"\n\n[Генерация остановлена]":"Ошибка локальной генерации: "+(err?.message||"неизвестная ошибка");
-  }finally{setGenerating(false);$("prompt").disabled=false;$("prompt").focus();}
+  }finally{saveConversation();setGenerating(false);$("prompt").disabled=false;$("prompt").focus();}
 });
 
 $("stopBtn").addEventListener("click",()=>{
@@ -259,8 +287,10 @@ $("stopBtn").addEventListener("click",()=>{
   $("stopBtn").disabled=true;$("stopBtn").textContent="Остановка…";
   setTimeout(()=>{$("stopBtn").disabled=false;$("stopBtn").textContent="Стоп";},700);
 });
-$("prompt").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px";});
-$("clearBtn").addEventListener("click",()=>{$("messages").replaceChildren();history.length=0;try{localStorage.removeItem("oxygen-history");}catch{}});
+$("prompt").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px";try{localStorage.setItem(DRAFT_STORAGE_KEY,e.target.value);}catch{}});
+window.addEventListener("pagehide",()=>{saveConversation();try{localStorage.setItem(DRAFT_STORAGE_KEY,$("prompt").value);}catch{}});
+window.addEventListener("beforeunload",saveConversation);
+$("clearBtn").addEventListener("click",()=>{$("messages").replaceChildren();history.length=0;try{localStorage.removeItem("oxygen-history");localStorage.removeItem(CHAT_STORAGE_KEY);}catch{}saveConversation();});
 $("memoryBtn").addEventListener("click",()=>showMemoryPanel(true));
 $("closeMemoryBtn").addEventListener("click",()=>showMemoryPanel(false));
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));
@@ -279,13 +309,21 @@ $("micBtn").addEventListener("click",()=>{
 
 
  
-// Orbital attachment picker: files remain local in this browser session.
+// Orbital attachment picker: robust tap handling for Android WebView.
 const atomLauncher=$("atomLauncher");
 const selectedAttachments=[];
 function closeAtom(){atomLauncher.classList.remove("open");$("atomBtn").setAttribute("aria-expanded","false");}
-$("atomBtn").addEventListener("click",()=>{const open=atomLauncher.classList.toggle("open");$("atomBtn").setAttribute("aria-expanded",String(open));$("attachmentHint").textContent=open?"Выбери фото или файл":"Атом вложений · нажми на центр";});
-$("photoBtn").addEventListener("click",()=>{$("photoInput").click();closeAtom();});
-$("fileBtn").addEventListener("click",()=>{$("fileInput").click();closeAtom();});
+function toggleAtom(){
+  const open=!atomLauncher.classList.contains("open");
+  atomLauncher.classList.toggle("open",open);
+  $("atomBtn").setAttribute("aria-expanded",String(open));
+  $("attachmentHint").textContent=open?"Выбери фото или файл":"Атом вложений · нажми на центр";
+}
+$("atomBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggleAtom();});
+$("photoBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeAtom();$("photoInput").click();});
+$("fileBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeAtom();$("fileInput").click();});
+atomLauncher.addEventListener("keydown",e=>{if(e.key==="Escape")closeAtom();});
+document.addEventListener("click",e=>{if(!atomLauncher.contains(e.target))closeAtom();});
 function renderAttachments(){
  const wrap=$("attachmentPreview");wrap.replaceChildren();wrap.hidden=selectedAttachments.length===0;
  selectedAttachments.forEach((file,index)=>{
