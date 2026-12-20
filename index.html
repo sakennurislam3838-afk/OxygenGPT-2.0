@@ -28,6 +28,11 @@
       <p id="loadStatus" class="load-status">При первой загрузке потребуется интернет и свободная память. Файлы модели сохраняются в браузере.</p>
       <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
     </section>
+    <section class="web-tools" aria-label="Интернет-поиск">
+      <label for="webQuery">Интернет-поиск</label>
+      <div class="web-search-row"><input id="webQuery" type="search" placeholder="Искать в Google, Wikipedia или Brainly"><select id="webProvider" aria-label="Источник"><option value="google">Google</option><option value="wikipedia">Wikipedia</option><option value="brainly">Brainly</option></select><button id="webSearchBtn" type="button">Найти</button></div>
+      <p id="webSearchStatus">Поиск открывает выбранный источник. Wikipedia также используется Каримом для справочного контекста в чате.</p>
+    </section>
     <section class="chat" id="chat" hidden>
       <div class="chat-head"><div class="chat-identity"><span class="mini-orb" id="miniOrb"><i></i></span><span><strong>OxygenGPT</strong><small id="chatModel">Локальная модель · готов к работе</small></span></div><div class="chat-actions"><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
       <div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"></div>
