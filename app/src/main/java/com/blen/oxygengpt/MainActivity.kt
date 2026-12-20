@@ -1,6 +1,11 @@
 package com.blen.oxygengpt
 
 import android.os.Bundle
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -28,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.blen.oxygengpt.core.OxygenCore
 import com.blen.oxygengpt.voice.OxygenVoice
+import com.blen.oxygengpt.voice.OxygenSpeechInput
 
 private val Night = Color(0xFF05080D)
 private val Panel = Color(0xFF101923)
@@ -51,6 +57,11 @@ private fun OxygenApp() {
     var prompt by remember { mutableStateOf("") }
     var memoryInput by remember { mutableStateOf("") }
     var lastReply by remember { mutableStateOf("OxygenGPT на связи.") }
+    var speechStatus by remember { mutableStateOf("Голосовой ввод готов") }
+    var speechInput by remember { mutableStateOf<OxygenSpeechInput?>(null) }
+    val speechPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) speechInput?.start() else speechStatus = "Разрешение на микрофон не предоставлено"
+    }
     var memories by remember { mutableStateOf(core.memory.all()) }
     val messages = remember {
         mutableStateListOf(
