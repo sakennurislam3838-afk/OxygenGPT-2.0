@@ -1,4 +1,4 @@
-const MODEL_ID = "Qwen3-0.6B-q4f16_1-MLC";
+const MODEL_ID = "onnx-community/Qwen3-0.6B-ONNX";
 const $ = (id) => document.getElementById(id);
 let engine = null;
 let enginePromise = null;
@@ -87,35 +87,38 @@ setupRecognition();
 $("voiceLanguage").addEventListener("change",e=>{preferredVoiceLanguage=e.target.value;if(recognition)recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Авто: язык ответа определяется по тексту":"Язык речи: "+e.target.options[e.target.selectedIndex].text;});
 
 async function checkDevice(){
-  const supported=!!navigator.gpu;
-  const memory=navigator.deviceMemory||0;
   const cores=navigator.hardwareConcurrency||0;
-  let note=supported?"WebGPU доступен. Вычисления будут выполняться на устройстве.":"WebGPU не обнаружен. Попробуй актуальный Chrome; поддержка зависит от телефона.";
-  if(memory&&memory<6) note+=" У браузера мало доступной памяти — модель может не загрузиться.";
-  else if(cores&&cores<=4) note+=" Устройство может генерировать медленно.";
-  $("capability").textContent=note;
-  $("loadBtn").disabled=!supported;
-  if(!supported)$("loadStatus").textContent="Без WebGPU эта локальная модель в браузере не запустится. Серверный AI API не используется.";
+  $("capability").textContent="OxygenGPT использует совместимый CPU/WASM-режим. WebGPU не требуется. Первый запуск автоматически скачает модель и сохранит её в кеше приложения.";
+  if(cores&&cores<=4)$("capability").textContent+=" На этом устройстве ответы могут генерироваться медленнее.";
 }
 checkDevice();
 
-$("loadBtn").addEventListener("click",async()=>{
-  if(engine||enginePromise)return;
-  $("loadBtn").disabled=true;$("loadStatus").textContent="Загружаем локальный движок и модель. Первая загрузка может занять время и потребовать много памяти.";setState("Загрузка модели…");
+async function startEngine(){
+  if(engine||enginePromise)return enginePromise;
+  $("loadStatus").textContent="OxygenGPT автоматически подготавливает локальный ИИ. При первом запуске потребуется интернет; модель сохранится в кеше приложения.";
+  setState("Подготовка ИИ…");
   enginePromise=(async()=>{
     try{
-      const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
-      engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{$("loadStatus").textContent=p.text||("Загрузка модели: "+Math.round((p.progress||0)*100)+"%");}});
-      setState("Локальный ИИ готов",true);$("loadStatus").textContent="Модель готова. Генерация выполняется на этом устройстве.";
+      const {pipeline,TextStreamer,env}=await import("https://esm.run/@huggingface/transformers");
+      env.useBrowserCache=true;
+      if(env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;
+      engine=await pipeline("text-generation","onnx-community/Qwen3-0.6B-ONNX",{dtype:"q4"});
+      window.OxygenTextStreamer=TextStreamer;
+      setState("Oxygen Brain готов",true);
+      $("loadStatus").textContent="Oxygen Brain готов. Модель работает локально на процессоре и сохраняется в кеше приложения.";
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
-      addMessage("assistant","Привет! Я OxygenGPT. Я работаю локально в браузере — без внешнего AI API.");
+      addMessage("assistant","Привет! Я OxygenGPT. Локальный ИИ готов к работе.");
+      try{await navigator.storage?.persist?.();}catch{}
+      return engine;
     }catch(err){
-      console.error(err);setState("Модель не запущена");$("loadStatus").textContent="Не удалось запустить модель: "+(err?.message||"ошибка WebGPU")+". Проверь поддержку WebGPU и свободную память.";
-      $("loadBtn").disabled=false;enginePromise=null;
+      console.error(err);engine=null;setState("Не удалось запустить ИИ");
+      $("loadStatus").textContent="Автоматический запуск не удался: "+(err?.message||"ошибка модели")+". Проверь интернет и свободное место, затем перезапусти приложение.";
+      enginePromise=null;return null;
     }
   })();
-  await enginePromise;
-});
+  return enginePromise;
+}
+startEngine();
 
 $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||!engine||generating)return;
@@ -123,15 +126,11 @@ $("chatForm").addEventListener("submit",async e=>{
   const bubble=addMessage("assistant","");setGenerating(true);stopRequested=false;
   let answer="";
   try{
-    const stream=await engine.chat.completions.create({
-      messages:[{role:"system",content:"Ты OxygenGPT — полезный, честный и дружелюбный ИИ-помощник. Отвечай на языке пользователя. Пиши кратко и по делу. Не утверждай, что умеешь выполнять действия, которых не выполнял."},...history.slice(-12)],
-      temperature:0.65,max_tokens:256,stream:true
-    });
-    for await(const chunk of stream){
-      const piece=chunk.choices?.[0]?.delta?.content||"";
-      if(piece){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;}
-      if(stopRequested)break;
-    }
+    const messages=[{role:"system",content:"Ты OxygenGPT — полезный, честный и дружелюбный ИИ-помощник. Отвечай на языке пользователя. Пиши кратко и по делу. Не утверждай, что умеешь выполнять действия, которых не выполнял."},...history.slice(-12)];
+    const streamer=new window.OxygenTextStreamer(engine.tokenizer,{skip_prompt:true,skip_special_tokens:true,callback_function:piece=>{
+      if(piece&&!stopRequested){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;}
+    }});
+    await engine(messages,{max_new_tokens:256,do_sample:true,temperature:0.65,streamer});
     if(answer){history.push({role:"assistant",content:answer});speakText(answer);}
     else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
     try{localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-30)));}catch{}
