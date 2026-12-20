@@ -1,0 +1,18 @@
+{
+  "name": "OXYGEN UNI",
+  "short_name": "OXYGEN UNI",
+  "description": "AI assistant by BLEN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050a08",
+  "theme_color": "#050a08",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
