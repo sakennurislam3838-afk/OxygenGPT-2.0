@@ -70,7 +70,7 @@ private fun OxygenApp() {
     }
 
     DisposableEffect(voice) {
-        onDispose { voice.release() }
+        onDispose { voice.release(); speechInput?.release() }
     }
 
     fun sendMessage() {
@@ -129,7 +129,16 @@ private fun OxygenApp() {
                     )
                 )
                 Spacer(Modifier.height(8.dp))
+                Text(speechStatus, color = Color(0xFF8A9AA8), fontSize = 10.sp, modifier = Modifier.padding(start = 6.dp, bottom = 5.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = {
+                        if (speechInput == null) speechInput = OxygenSpeechInput(context) { result, error ->
+                            if (result != null) { prompt = result; speechStatus = "Речь распознана" }
+                            else speechStatus = error ?: "Не удалось распознать речь"
+                        }
+                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) speechInput?.start()
+                        else speechPermission.launch(Manifest.permission.RECORD_AUDIO)
+                    }, modifier = Modifier.weight(1f).height(50.dp)) { Text("МИКРОФОН", color = Cyan) }
                     OutlinedButton(onClick = { voice.speak(lastReply) }, modifier = Modifier.weight(1f).height(50.dp)) {
                         Text("ГОЛОС", color = Cyan)
                     }
