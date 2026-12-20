@@ -25,14 +25,14 @@ Do not deploy the old `src` Node/Ollama service for this browser-only version.
 ## Local AI
 
 - Browser runtime: WebLLM (loaded as an ES module)
-- Default model: `Qwen2.5-0.5B-Instruct-q4f16_1-MLC`
+- Default model: `Qwen3-0.6B-q4f16_1-MLC`
 - Inference: WebGPU on the user's device
-- The model is downloaded on first use and cached by the browser where supported.
+- Approximate WebGPU memory requirement: 1.4 GB (device-dependent); model files are downloaded on first use and cached by the browser where supported.
 - Initial download requires internet. Device/browser support and available memory vary; some phones may not be able to load the model or may run it slowly.
 
 ## PWA
 
-The manifest and service worker provide an installable app shell. The AI runtime and model must be available/cached separately; offline first-time setup is not possible.
+The manifest and service worker provide an installable app shell. The AI runtime and model are downloaded separately; the model is not bundled into the Android APK. Offline use is possible only after the required files have been downloaded and cached successfully.
 
 ## Important limitations
 
