@@ -3,34 +3,42 @@ const form=$("chat-form"),input=$("message"),messages=$("messages"),welcome=$("w
 const modelSelect=$("model-select"),sidebar=$("sidebar"),historyNav=$("chat-history"),screen=$("voice-screen");
 let busy=false,recognition=null,listening=false,voiceEnabled=true;
 const MODEL_INFO={
- k:{name:"Karim",color:"#45c8ff",role:"Ты Karim (UNI K): универсальный помощник. Отвечай ясно, логично и по делу."},
- c:{name:"Civic",color:"#ff5964",role:"Ты Civic (UNI C): спокойный, точный и структурный помощник. Проверяй логику и объясняй решения."},
- l:{name:"Lora",color:"#b68aff",role:"Ты Lora (UNI L): творческий, внимательный помощник. Предлагай ясные идеи и бережно объясняй."},
- y:{name:"Yan",color:"#59d98b",role:"Ты Yan (UNI Y): технический помощник. Разбивай сложные задачи на практические шаги."},
- v:{name:"Valeriy",color:"#ff9d45",role:"Ты Valeriy (UNI V): аналитический помощник. Сравнивай варианты и аргументируй выводы."},
- j:{name:"JARVIS",color:"#ffd65c",role:"Ты JARVIS (UNI J): голосовой помощник в стиле лаконичного цифрового ассистента. Отвечай естественно и кратко."}
+ k:{name:"UNI K",color:"#45c8ff",role:"Ты UNI K — универсальный помощник Oxygen. Отвечай ясно, логично и по делу."},
+ y:{name:"UNI Y",color:"#a855f7",role:"Ты UNI Y — помощник Oxygen. Разбивай сложные задачи на понятные шаги."},
+ c:{name:"UNI C",color:"#00e676",role:"Ты UNI C — помощник Oxygen. Помогай с техническими и структурными задачами."},
+ l:{name:"UNI L",color:"#ffb300",role:"Ты UNI L — творческий помощник Oxygen. Предлагай ясные идеи и варианты."},
+ j:{name:"JARVIS",color:"#ff334f",role:"Ты JARVIS — голосовой помощник Oxygen. Отвечай естественно и кратко."},
+ s:{name:"UNI S",color:"#f4faff",role:"Ты UNI S — интеллектуальный помощник Oxygen. Анализируй запрос и давай продуманные ответы."}
 };
 function activeModel(){return MODEL_INFO[modelSelect?.value||"k"]||MODEL_INFO.k;}
-// OXYGEN CORE: choose one specialist for each request; fall back to Karim.
+// OXYGEN CORE: select one of the six UNI identities for each request.
 function routeModel(message){
  const text=String(message||"").toLowerCase();
  if(/(jarvis|джарвис)|голосов(ая|ой) команд|включи|выключи|открой|поставь таймер|позвони/.test(text)) return "j";
  if(/(code|coding|python|javascript|kotlin|java|html|css|sql|код|программ|скрипт|алгоритм|ошибк[аи] в коде)/.test(text)) return "c";
  if(/(математ|математика|реши|уравнен|вычисл|посчитай|сколько будет|корень|дроб|геометр|алгебр|math|equation|calculate|solve|homework|задач[уа] по)/.test(text)) return "y";
  if(/(напиши рассказ|истори[яю]|стих|сценари|придумай|креатив|слоган|пост|эссе|write a story|poem|creative|brainstorm)/.test(text)) return "l";
- if(/(сравни|проанализируй|анализ|плюсы и минусы|оцени|суммируй|сделай вывод|compare|analy[sz]e|pros and cons|summari[sz]e)/.test(text)) return "v";
+ if(/(сравни|проанализируй|анализ|плюсы и минусы|оцени|суммируй|сделай вывод|compare|analy[sz]e|pros and cons|summari[sz]e)/.test(text)) return "s";
  return "k";
 }
 function syncModelUI(){
  const model=activeModel(),key=modelSelect?.value||"k";
  document.querySelectorAll(".model-chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.model===key));
- const atom=document.querySelector(".atom-wrap");if(atom){atom.style.setProperty("--model-color",model.color);atom.dataset.model=key;}
+ document.querySelectorAll(".atom-wrap").forEach(atom=>{atom.style.setProperty("--model-color",model.color);atom.dataset.model=key;});
  const brandAtom=document.querySelector(".brand-atom");if(brandAtom)brandAtom.style.setProperty("--model-color",model.color);
- if(thinking){const label=thinking.querySelector("em");if(label)label.textContent="UNI "+key.toUpperCase()+" — "+model.name+" думает...";}
+ if(thinking){const label=thinking.querySelector("em");if(label)label.textContent=model.name+" думает...";}
+}
+function runAtomIntro(atom){
+ if(!atom)return;
+ atom.classList.remove("rainbow-intro");
+ void atom.offsetWidth;
+ atom.classList.add("rainbow-intro");
+ window.setTimeout(()=>atom.classList.remove("rainbow-intro"),1900);
 }
 modelSelect?.addEventListener("change",syncModelUI);
 document.querySelectorAll(".model-chip").forEach(chip=>chip.addEventListener("click",()=>{if(modelSelect){modelSelect.value=chip.dataset.model;syncModelUI();}}));
 syncModelUI();
+runAtomIntro(document.querySelector('.welcome .atom-wrap'));
 
 let nativeRequestId=0;
 const nativePending=new Map();
@@ -73,7 +81,7 @@ function newChat(){currentId=null;messages.replaceChildren();welcome.hidden=fals
 async function sendMessage(text){
  const message=String(text||"").trim();if(!message||busy)return;
  if(modelSelect){modelSelect.value=routeModel(message);syncModelUI();}
- ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;syncModelUI();$("welcome").querySelector(".atom-wrap")?.classList.add("sending");
+ ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;syncModelUI();const thinkingAtom=thinking.querySelector(".thinking-atom");runAtomIntro(thinkingAtom);thinkingAtom?.classList.add("sending");
  try{
   let answer;
   if(window.OxygenNative){
