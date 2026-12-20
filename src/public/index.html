@@ -25,7 +25,12 @@
         <div class="model-info"><strong>Oxygen Brain · 0.6B</strong><small>Qwen3 0.6B · CPU/WASM · локально</small></div>
         <span class="auto-start">Автозапуск ИИ</span>
       </div>
-      <p id="loadStatus" class="load-status">Первый запуск автоматически загрузит модель через интернет. После этого она будет использовать кеш приложения; скорость зависит от свободной оперативной памяти и процессора.</p>
+      <p id="loadStatus" class="load-status">Первый запуск автоматически загрузит модель через интернет. После этого она будет использовать кеш приложения.</p>
+      <section class="oxygen-loading" id="oxygenLoading" aria-live="polite">
+        <div class="loading-caption"><strong id="loadingStage">Oxygen подготавливает файлы…</strong><span id="loadingPercent">0%</span></div>
+        <div class="loading-track" role="progressbar" aria-label="Подготовка Oxygen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="loadingProgress"><span id="loadingBar"></span></div>
+        <small id="loadingDetail">Ожидание загрузки модели</small>
+      </section>
       <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
     </section>
     <section class="chat" id="chat" hidden>
