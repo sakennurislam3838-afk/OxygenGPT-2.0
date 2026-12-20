@@ -11,15 +11,27 @@ const MODEL_INFO={
  s:{name:"UNI S",color:"#f4faff",role:"Ты UNI S — интеллектуальный помощник Oxygen. Анализируй запрос и давай продуманные ответы."}
 };
 function activeModel(){return MODEL_INFO[modelSelect?.value||"k"]||MODEL_INFO.k;}
-// OXYGEN CORE: select one of the six UNI identities for each request.
+// OXYGEN AUTO ROUTER: score the intent, then select the best specialist.
 function routeModel(message){
- const text=String(message||"").toLowerCase();
- if(/(jarvis|джарвис)|голосов(ая|ой) команд|включи|выключи|открой|поставь таймер|позвони/.test(text)) return "j";
- if(/(code|coding|python|javascript|kotlin|java|html|css|sql|код|программ|скрипт|алгоритм|ошибк[аи] в коде)/.test(text)) return "c";
- if(/(математ|математика|реши|уравнен|вычисл|посчитай|сколько будет|корень|дроб|геометр|алгебр|math|equation|calculate|solve|homework|задач[уа] по)/.test(text)) return "y";
- if(/(напиши рассказ|истори[яю]|стих|сценари|придумай|креатив|слоган|пост|эссе|write a story|poem|creative|brainstorm)/.test(text)) return "l";
- if(/(сравни|проанализируй|анализ|плюсы и минусы|оцени|суммируй|сделай вывод|compare|analy[sz]e|pros and cons|summari[sz]e)/.test(text)) return "s";
- return "k";
+ const text=String(message||"").toLowerCase().replace(/ё/g,"е");
+ const rules=[
+  ["j",[/\\bjarvis\\b|джарвис|голосов(ая|ой) команд|включи|выключи|открой приложение|поставь таймер|напомни|создай напоминан|управляй|запусти/gi]],
+  ["c",[/\\b(code|coding|python|javascript|kotlin|java|html|css|sql|api)\\b|код|программирован|напиши скрипт|отлад|исправь ошибк|функци[яию]|компонент|разработ|собери apk/gi]],
+  ["y",[/математ|уравнен|вычисл|посчитай|сколько будет|кор(ень|ня)|дроб|геометр|алгебр|\\b(math|equation|calculate|solve)\\b|реши пример|найди значение/gi]],
+  ["l",[/напиши рассказ|истори[яю]|стих|сценари|придумай|креатив|слоган|пост для|эссе|\\b(poem|creative|brainstorm)\\b|название бренда|иде[яи] для/gi]],
+  ["s",[/сравни|проанализируй|анализ|плюсы и минусы|оцени|суммируй|сделай вывод|\\b(compare|analy[sz]e|pros and cons|summari[sz]e)\\b|исследован|разбер[иь] подробно|стратеги[яю]/gi]]
+ ];
+ const scores={k:0,y:0,c:0,l:0,j:0,s:0};
+ for(const [key,patterns] of rules){
+  for(const pattern of patterns){
+   const matches=text.match(pattern);
+   if(matches)scores[key]+=matches.length*2;
+  }
+ }
+ // Multi-intent technical + analytical requests lean toward analysis only when analysis is explicit.
+ if(scores.c&&scores.s)scores.s+=1;
+ const specialist=Object.entries(scores).filter(([key])=>key!=="k").sort((a,b)=>b[1]-a[1])[0];
+ return specialist&&specialist[1]>0?specialist[0]:"k";
 }
 function syncModelUI(){
  const model=activeModel(),key=modelSelect?.value||"k";
