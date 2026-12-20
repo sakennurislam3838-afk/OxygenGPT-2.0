@@ -52,11 +52,33 @@ jobs:
       - name: Copy app files into Android project
         run: npx cap sync android
 
+      - name: Configure Maven Central mirror
+        run: |
+          cat > gradle-mirror.init.gradle <<'EOF'
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          settingsEvaluated { settings ->
+            settings.pluginManagement.repositories {
+              maven { url = uri(mirrorUrl) }
+            }
+            settings.dependencyResolutionManagement.repositories {
+              maven { url = uri(mirrorUrl) }
+            }
+          }
+          gradle.beforeProject { project ->
+            project.buildscript.repositories {
+              maven { url = uri(mirrorUrl) }
+            }
+            project.repositories {
+              maven { url = uri(mirrorUrl) }
+            }
+          }
+          EOF
+
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew --no-daemon -I ../gradle-mirror.init.gradle assembleDebug
 
       - name: Prepare APK with requested filename
         run: |
