@@ -22,10 +22,10 @@
       <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
       <p class="intro">OxygenGPT запускает языковую модель прямо в браузере. Без OpenRouter, платных AI API и собственного облачного сервера.</p>
       <div class="model-panel">
-        <div class="model-info"><strong>Oxygen Brain · 0.6B</strong><small>Qwen3 0.6B · WebGPU · локально</small></div>
-        <button id="loadBtn" class="primary">Загрузить ИИ</button>
+        <div class="model-info"><strong>Oxygen Brain · 0.6B</strong><small>Qwen3 0.6B · CPU/WASM · локально</small></div>
+        <span class="auto-start">Автозапуск ИИ</span>
       </div>
-      <p id="loadStatus" class="load-status">При первой загрузке потребуется интернет: модель занимает примерно 1 ГБ и сохраняется в браузере. Для запуска нужно около 1,4 ГБ видеопамяти; поддержка зависит от телефона.</p>
+      <p id="loadStatus" class="load-status">Первый запуск автоматически загрузит модель через интернет. После этого она будет использовать кеш приложения; скорость зависит от свободной оперативной памяти и процессора.</p>
       <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
     </section>
     <section class="chat" id="chat" hidden>
