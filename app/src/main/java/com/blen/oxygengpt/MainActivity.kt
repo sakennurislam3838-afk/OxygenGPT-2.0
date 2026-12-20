@@ -71,7 +71,7 @@ private fun OxygenApp() {
         )
     }
 
-    DisposableEffect(voice) {
+    DisposableEffect(voice, speechInput) {
         onDispose { voice.release(); speechInput?.release() }
     }
 
