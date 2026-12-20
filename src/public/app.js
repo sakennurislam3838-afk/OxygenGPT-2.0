@@ -229,6 +229,7 @@ const atomLauncher=$("atomLauncher");
 const selectedAttachments=[];
 function closeAtom(){atomLauncher.classList.remove("open");$("atomBtn").setAttribute("aria-expanded","false");}
 $("atomBtn").addEventListener("click",()=>{const open=atomLauncher.classList.toggle("open");$("atomBtn").setAttribute("aria-expanded",String(open));$("attachmentHint").textContent=open?"Выбери фото или файл":"Атом вложений · нажми на центр";});
+$("cameraBtn").addEventListener("click",()=>{$("cameraInput").click();closeAtom();});
 $("photoBtn").addEventListener("click",()=>{$("photoInput").click();closeAtom();});
 $("fileBtn").addEventListener("click",()=>{$("fileInput").click();closeAtom();});
 function renderAttachments(){
@@ -242,5 +243,6 @@ function renderAttachments(){
  if(selectedAttachments.length){const note=document.createElement("div");note.className="attachment-note";note.textContent="Фото и файлы можно выбрать и просмотреть; текущая текстовая модель пока не анализирует их содержимое.";wrap.append(note);}
 }
 function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();$("attachmentHint").textContent=selectedAttachments.length?"Выбрано: "+selectedAttachments.length+" · до 5 файлов":"Атом вложений · нажми на центр";}
+$("cameraInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("photoInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("fileInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
