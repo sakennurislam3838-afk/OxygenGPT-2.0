@@ -1,4 +1,4 @@
-const MODEL_ID = "Qwen3-1.7B-q4f16_1-MLC";
+const MODEL_ID = "Qwen3-0.6B-q4f16_1-MLC";
 const $ = (id) => document.getElementById(id);
 let engine = null;
 let enginePromise = null;
