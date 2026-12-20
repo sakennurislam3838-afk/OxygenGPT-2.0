@@ -6,8 +6,9 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js",
-    "android:sync": "cap sync android"
+    "check": "node --check server.js && node --check app.js",
+    "android:sync": "cap sync android",
+    "build:web": "node scripts/build-web.mjs"
   },
   "engines": {
     "node": ">=20"
