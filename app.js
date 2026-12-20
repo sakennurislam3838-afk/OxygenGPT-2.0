@@ -108,7 +108,7 @@ $("loadBtn").addEventListener("click",async()=>{
     try{
       const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
       engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{$("loadStatus").textContent=p.text||("Загрузка модели: "+Math.round((p.progress||0)*100)+"%");}});
-      setState("Karim готов · локальный ИИ",true);$("loadStatus").textContent="Karim готов. Остальные UNI-профили доступны через переключатель.";
+      document.querySelector(".orb")?.classList.remove("rainbow");setState("Karim готов · локальный ИИ",true);$("loadStatus").textContent="Karim готов. Остальные UNI-профили доступны через переключатель.";
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
       addMessage("assistant","Привет! Я Karim — основная универсальная команда Oxygen. Остальные UNI-профили можно выбрать сверху.");
     }catch(err){
