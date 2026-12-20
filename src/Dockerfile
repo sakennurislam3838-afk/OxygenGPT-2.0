@@ -6,6 +6,7 @@ RUN curl -fsSL https://ollama.com/install.sh | sh
 WORKDIR /app
 COPY package.json ./
 COPY server.js ./
+COPY public ./public
 COPY start.sh ./
 RUN chmod +x /app/start.sh
 
