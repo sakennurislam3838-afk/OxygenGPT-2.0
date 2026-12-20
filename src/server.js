@@ -1,4 +1,11 @@
 import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(__dirname, "public");
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".webmanifest": "application/manifest+json", ".json": "application/json; charset=utf-8" };
 
 const PORT = Number(process.env.PORT || 10000);
 const OLLAMA_URL = (process.env.OLLAMA_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
@@ -34,20 +41,21 @@ const server = http.createServer(async (req, res) => {
 
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
 
-  if (req.method === "GET" && ["/", "/health"].includes(url.pathname)) {
-    let engine = "starting";
-    try {
-      const r = await fetch(`${OLLAMA_URL}/api/tags`, { signal: AbortSignal.timeout(2500) });
-      engine = r.ok ? "local_model_server_ready" : "local_model_server_unavailable";
-    } catch { engine = "local_model_server_unavailable"; }
-    return send(res, 200, {
-      name: "OxygenGPT",
-      version: "2.0.0",
-      status: "online",
-      architecture: "self-hosted-local-model",
-      engine,
-      model: MODEL
-    });
+  if (req.method === "GET" && url.pathname === "/health") {
+    return send(res, 200, { status: "ok", service: "OxygenGPT" });
+  }
+
+  // Serve the PWA from this Render service's own build context.
+  if (req.method === "GET") {
+    const requested = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
+    const safePath = path.resolve(PUBLIC_DIR, requested);
+    if (safePath.startsWith(PUBLIC_DIR + path.sep) || safePath === path.join(PUBLIC_DIR, "index.html")) {
+      try {
+        const data = await fs.promises.readFile(safePath);
+        res.writeHead(200, { "Content-Type": MIME[path.extname(safePath)] || "application/octet-stream", "Cache-Control": safePath.endsWith("index.html") ? "no-cache" : "public, max-age=3600" });
+        return res.end(data);
+      } catch {}
+    }
   }
 
   if (req.method === "POST" && url.pathname === "/api/chat") {
