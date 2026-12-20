@@ -14,11 +14,11 @@ function activeModel(){return MODEL_INFO[modelSelect?.value||"k"]||MODEL_INFO.k;
 // OXYGEN CORE: choose one specialist for each request; fall back to Karim.
 function routeModel(message){
  const text=String(message||"").toLowerCase();
- if(/\\b(jarvis|джарвис)\\b|голосов(ая|ой) команд|включи|выключи|открой|поставь таймер|позвони/.test(text)) return "j";
- if(/\\b(code|coding|python|javascript|kotlin|java|html|css|sql|код|программ|скрипт|алгоритм|ошибк[аи] в коде)\\b/.test(text)) return "c";
- if(/\\b(математ|математика|реши|уравнен|вычисл|посчитай|сколько будет|корень|дроб|геометр|алгебр|math|equation|calculate|solve|homework|задач[уа] по)\\b/.test(text)) return "y";
- if(/\\b(напиши рассказ|истори[яю]|стих|сценари|придумай|креатив|слоган|пост|эссе|write a story|poem|creative|brainstorm)\\b/.test(text)) return "l";
- if(/\\b(сравни|проанализируй|анализ|плюсы и минусы|оцени|суммируй|сделай вывод|compare|analy[sz]e|pros and cons|summari[sz]e)\\b/.test(text)) return "v";
+ if(/(jarvis|джарвис)|голосов(ая|ой) команд|включи|выключи|открой|поставь таймер|позвони/.test(text)) return "j";
+ if(/(code|coding|python|javascript|kotlin|java|html|css|sql|код|программ|скрипт|алгоритм|ошибк[аи] в коде)/.test(text)) return "c";
+ if(/(математ|математика|реши|уравнен|вычисл|посчитай|сколько будет|корень|дроб|геометр|алгебр|math|equation|calculate|solve|homework|задач[уа] по)/.test(text)) return "y";
+ if(/(напиши рассказ|истори[яю]|стих|сценари|придумай|креатив|слоган|пост|эссе|write a story|poem|creative|brainstorm)/.test(text)) return "l";
+ if(/(сравни|проанализируй|анализ|плюсы и минусы|оцени|суммируй|сделай вывод|compare|analy[sz]e|pros and cons|summari[sz]e)/.test(text)) return "v";
  return "k";
 }
 function syncModelUI(){
