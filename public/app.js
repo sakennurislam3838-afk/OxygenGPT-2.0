@@ -94,7 +94,7 @@ async function sendMessage(text){
   addMessage(answer,"bot");
   if(voiceEnabled&&screen.hidden===false)speak(answer);
  }catch(error){addMessage("Не удалось связаться с ядром: "+error.message,"bot");}
- finally{thinking.hidden=true;busy=false;$("welcome").querySelector(".atom-wrap")?.classList.remove("sending");}
+ finally{thinking.hidden=true;busy=false;thinking.querySelector(".thinking-atom")?.classList.remove("sending");}
 }
 form.addEventListener("submit",e=>{e.preventDefault();sendMessage(input.value);});
 input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px";});
