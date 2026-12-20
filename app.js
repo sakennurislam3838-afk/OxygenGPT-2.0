@@ -73,11 +73,38 @@ function updateConnectionState(){
 window.addEventListener("online",updateConnectionState);
 window.addEventListener("offline",updateConnectionState);
 updateConnectionState();
+const SEARCH_SERVER_KEY="oxygen-search-server-v1";
+function loadSearchServer(){try{return localStorage.getItem(SEARCH_SERVER_KEY)||"";}catch{return "";}}
+let searchServer=loadSearchServer();
 function searchStatus(message){const el=$("webSearchStatus");if(el)el.textContent=message;}
+function getSearchEndpoint(query){
+  const base=searchServer.trim()||((location.protocol==="http:"||location.protocol==="https:")?location.origin:"");
+  if(!base)throw new Error("Укажи адрес сервера OxygenGPT в настройках поиска.");
+  const root=new URL(base);
+  if(!["http:","https:"].includes(root.protocol))throw new Error("Адрес сервера должен начинаться с http:// или https://.");
+  return new URL("/api/search?q="+encodeURIComponent(query.slice(0,300)),root).toString();
+}
+function saveSearchServer(){
+  const input=$("searchServerUrl");
+  const value=input.value.trim().replace(/\/+$/,"");
+  if(value){
+    try{const parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw new Error("bad protocol");}
+    catch{searchStatus("Укажи корректный адрес сервера OxygenGPT (https://…).");return;}
+  }
+  searchServer=value;
+  try{localStorage.setItem(SEARCH_SERVER_KEY,value);}catch{}
+  searchStatus(value?"Адрес сервера поиска сохранён на этом устройстве.":"Будет использоваться сервер текущего сайта.");
+}
+const serverInput=$("searchServerUrl");
+const saveServerButton=$("saveSearchServer");
+if(serverInput&&saveServerButton){
+  serverInput.value=searchServer;
+  saveServerButton.addEventListener("click",saveSearchServer);
+}
 async function searchSearxng(query){
   if(!navigator.onLine||query.trim().length<2)return [];
   try{
-    const response=await fetch("/api/search?q="+encodeURIComponent(query.slice(0,300)),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
+    const response=await fetch(getSearchEndpoint(query),{headers:{Accept:"application/json"},signal:AbortSignal.timeout(12000)});
     const data=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(data.error||("HTTP "+response.status));
     return Array.isArray(data.results)?data.results:[];
