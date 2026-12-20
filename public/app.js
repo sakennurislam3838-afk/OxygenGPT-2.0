@@ -2,6 +2,7 @@ const $ = (id) => document.getElementById(id);
 const form = $("chat-form"), input = $("message"), messages = $("messages");
 const welcome = $("welcome"), thinking = $("thinking");
 let busy = false, recognition = null, listening = false, voiceEnabled = true;
+const modelSelect = $("model-select");
 function addMessage(text, role) {
   const el = document.createElement("div");
   el.className = "message " + role;
@@ -18,7 +19,7 @@ async function sendMessage(text) {
   input.style.height = "auto";
   busy = true; thinking.hidden = false;
   try {
-    const response = await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message})});
+    const response = await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message,model:modelSelect?.value || "k"})});
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Ошибка запроса");
     const answer = data.reply || data.response || data.message || "Я получил запрос, но ядро пока не вернуло текстовый ответ.";
@@ -32,9 +33,9 @@ form.addEventListener("submit",e=>{e.preventDefault();sendMessage(input.value)})
 input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px"});
 document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>sendMessage(b.dataset.prompt)));
 const screen=$("voice-screen"), orb=$("voice-orb"), state=$("voice-state"), caption=$("voice-caption"), transcript=$("voice-transcript"), toggle=$("voice-toggle"), mute=$("voice-mute");
-$("voice-open").addEventListener("click",()=>{screen.hidden=false;state.textContent="Oxygen готов";caption.textContent="Нажми на сферу, чтобы начать разговор";});
+$("voice-open").addEventListener("click",()=>{screen.hidden=false;state.textContent="OXYGEN UNI готов";caption.textContent="Нажми на сферу, чтобы начать разговор";});
 $("voice-close").addEventListener("click",stopVoice);
-function setListening(on){listening=on;orb.classList.toggle("listening",on);state.textContent=on?"Слушаю тебя":"Oxygen готов";caption.textContent=on?"Говори — я тебя слушаю":"Нажми на сферу, чтобы продолжить";toggle.textContent=on?"ОСТАНОВИТЬ":"НАЧАТЬ РАЗГОВОР";}
+function setListening(on){listening=on;orb.classList.toggle("listening",on);state.textContent=on?"Слушаю тебя":"OXYGEN UNI готов";caption.textContent=on?"Говори — я тебя слушаю":"Нажми на сферу, чтобы продолжить";toggle.textContent=on?"ОСТАНОВИТЬ":"НАЧАТЬ РАЗГОВОР";}
 function stopVoice(){if(recognition){try{recognition.stop()}catch{}}listening=false;orb.classList.remove("listening","speaking");screen.hidden=true;if("speechSynthesis"in window)window.speechSynthesis.cancel();}
 function setupRecognition(){
  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
