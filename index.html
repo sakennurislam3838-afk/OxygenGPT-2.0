@@ -29,10 +29,9 @@
       <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
     </section>
     <section class="web-tools" aria-label="Интернет-поиск">
-      <label for="webQuery">Интернет-поиск</label>
-      <div class="web-search-row"><input id="webQuery" type="search" placeholder="Искать в Google, Wikipedia или Brainly"><select id="webProvider" aria-label="Источник"><option value="google">Google</option><option value="wikipedia">Wikipedia</option><option value="brainly">Brainly</option></select><button id="webSearchBtn" type="button">Найти</button></div>
-      <details class="search-settings"><summary>Подключить Google и Brainly к Кариму</summary><p>Для автоматической передачи результатов Google и поиска по Brainly нужен Google Programmable Search Engine API key и Search engine ID. Ключ хранится только в локальном хранилище этого браузера.</p><input id="googleApiKey" type="password" autocomplete="off" placeholder="Google API key"><input id="googleCx" type="text" autocomplete="off" placeholder="Search engine ID (cx)"><button id="saveSearchConfig" type="button">Сохранить настройки поиска</button></details>
-      <p id="webSearchStatus">Wikipedia ищется автоматически. Google и Brainly можно подключить через настройки поиска.</p>
+      <label for="webQuery">Интернет-поиск · SearXNG</label>
+      <div class="web-search-row"><input id="webQuery" type="search" placeholder="Искать по всему открытому интернету"><select id="webProvider" aria-label="Источник"><option value="searxng">Весь интернет · SearXNG</option><option value="wikipedia">Wikipedia</option><option value="brainly">Brainly</option></select><button id="webSearchBtn" type="button">Открыть поиск</button></div>
+      <p id="webSearchStatus">Карим автоматически ищет через SearXNG и Wikipedia, когда сервер поиска подключён и есть интернет. API-ключ не требуется.</p>
     </section>
     <section class="chat" id="chat">
       <div class="chat-head"><div class="chat-identity"><span class="mini-orb" id="miniOrb"><i></i></span><span><strong>OxygenGPT</strong><small id="chatModel">Карим подключается · чат уже открыт</small></span></div><div class="chat-actions"><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
