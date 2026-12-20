@@ -1,18 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs>
- <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101b35"/><stop offset=".52" stop-color="#050912"/><stop offset="1" stop-color="#02040a"/></linearGradient>
- <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#9db9e8"/><stop offset=".55" stop-color="#f8fcff"/><stop offset="1" stop-color="#5479b9"/></linearGradient>
- <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#57e8ff"/><stop offset=".5" stop-color="#167bff"/><stop offset="1" stop-color="#2850e8"/></linearGradient>
- <filter id="glow"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-</defs>
-<rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<rect x="10" y="10" width="492" height="492" rx="104" fill="none" stroke="#234c94" stroke-width="3" opacity=".75"/>
-<circle cx="256" cy="219" r="151" fill="none" stroke="#153d80" stroke-width="2" opacity=".45"/>
-<path d="M124 230c26-82 106-136 190-116 49 12 83 45 99 87" fill="none" stroke="url(#blue)" stroke-width="15" stroke-linecap="round" filter="url(#glow)"/>
-<path d="M388 202c-20 80-99 136-184 120-50-10-88-43-106-88" fill="none" stroke="url(#metal)" stroke-width="13" stroke-linecap="round"/>
-<path d="M159 260c13-65 61-111 119-111 46 0 83 25 101 65-29-17-61-24-93-18-51 10-86 44-127 64Z" fill="url(#metal)" opacity=".95"/>
-<path d="M353 178c-8 61-57 108-117 108-36 0-68-16-89-43 32 14 67 15 99 3 45-17 74-51 107-68Z" fill="url(#blue)" opacity=".95"/>
-<path d="M117 355h278" stroke="#31528a" stroke-width="2" opacity=".7"/>
-<text x="256" y="391" fill="#f4f8ff" font-family="Arial,sans-serif" font-size="47" font-weight="800" letter-spacing="2" text-anchor="middle">OXYGEN</text>
-<text x="256" y="438" fill="url(#blue)" font-family="Arial,sans-serif" font-size="37" font-weight="800" letter-spacing="5" text-anchor="middle">UNI 2.0</text>
+<rect width="512" height="512" rx="112" fill="#030609"/>
+<g fill="none" stroke="#38bdf8" stroke-width="13" stroke-linecap="round">
+ <ellipse cx="256" cy="256" rx="174" ry="68"/>
+ <ellipse cx="256" cy="256" rx="174" ry="68" transform="rotate(60 256 256)"/>
+ <ellipse cx="256" cy="256" rx="174" ry="68" transform="rotate(-60 256 256)"/>
+</g>
+<circle cx="256" cy="256" r="17" fill="#7dd3fc"/>
 </svg>
