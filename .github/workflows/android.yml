@@ -48,6 +48,19 @@ jobs:
         run: npm run build:web
       - name: Generate Android project
         run: npx cap add android
+      - name: Add Maven Central mirror fallback
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          mirror = 'maven { url = uri("https://maven-central-eu.storage-download.googleapis.com/maven2/") }'
+          for path in Path("android").rglob("*.gradle*"):
+              try:
+                  source = path.read_text()
+              except UnicodeDecodeError:
+                  continue
+              if "mavenCentral()" in source and mirror not in source:
+                  path.write_text(source.replace("mavenCentral()", mirror + "\\n        mavenCentral()"))
+          PY
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
