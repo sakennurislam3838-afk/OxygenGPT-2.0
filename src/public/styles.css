@@ -5,17 +5,19 @@
 
 /* Orbital attachment picker */
 .attachment-area{display:flex;flex-direction:column;align-items:center;gap:5px;margin:14px 0 8px}
-.atom-launcher{width:92px;height:72px;position:relative;display:grid;place-items:center}
-.atom-core{width:34px;height:34px;border-radius:50%;border:1px solid #a9b3c5;background:radial-gradient(circle at 32% 25%,#505967,#08090d 65%,#000);box-shadow:0 0 18px #35c9ff35;position:relative;z-index:2}
+.atom-launcher{width:132px;height:96px;position:relative;display:grid;place-items:center;isolation:isolate}
+.atom-core{width:36px;height:36px;border-radius:50%;border:1px solid #a9b3c5;background:radial-gradient(circle at 32% 25%,#505967,#08090d 65%,#000);box-shadow:0 0 18px #35c9ff35;position:relative;z-index:2}
 .atom-core span{position:absolute;inset:9px;border-radius:50%;background:#050608;box-shadow:0 0 8px #35c9ff55}
 .atom-core:before,.atom-core:after{content:"";position:absolute;inset:5px -9px;border:1px solid #35c9ff88;border-radius:50%;transform:rotate(55deg)}
 .atom-core:after{transform:rotate(-55deg);border-color:#9da9c5aa}
-.orbit-item{position:absolute;width:27px;height:27px;border-radius:50%;border:1px solid #414958;background:#151922;color:#dce3ef;font-size:15px;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .25s;z-index:3}
-.orbit-photo{left:4px;top:4px}.orbit-file{right:4px;top:4px}
-.atom-launcher.open .orbit-item{opacity:1;pointer-events:auto}
-.atom-launcher.open .orbit-photo{transform:translate(-8px,-2px)}
-.atom-launcher.open .orbit-file{transform:translate(8px,-2px)}
+.orbit-item{position:absolute;width:31px;height:31px;border-radius:50%;border:1px solid #414958;background:#151922;color:#dce3ef;font-size:16px;display:grid;place-items:center;opacity:0;pointer-events:none;z-index:3;left:calc(50% - 15.5px);top:calc(50% - 15.5px);transform:translate(0,0) scale(.55);transition:opacity .2s,transform .3s;box-shadow:0 0 12px #35c9ff22}
+.atom-launcher.open .orbit-item{opacity:1;pointer-events:auto;animation:attachmentOrbit 5s linear infinite}
+.atom-launcher.open .orbit-camera{--orbit-angle:0deg;animation-delay:0s}
+.atom-launcher.open .orbit-photo{--orbit-angle:120deg;animation-delay:-1.66s}
+.atom-launcher.open .orbit-file{--orbit-angle:240deg;animation-delay:-3.33s}
+@keyframes attachmentOrbit{from{transform:rotate(var(--orbit-angle)) translateY(-43px) rotate(calc(-1 * var(--orbit-angle)))}to{transform:rotate(calc(var(--orbit-angle) + 360deg)) translateY(-43px) rotate(calc(-1 * (var(--orbit-angle) + 360deg)))}}
 .atom-launcher.open .atom-core{box-shadow:0 0 24px #35c9ff66}
+@media(prefers-reduced-motion:reduce){.atom-launcher.open .orbit-item{animation:none;transform:translateY(-43px)}}
 .attachment-hint{font-size:9px;color:var(--muted)}
 .attachment-preview{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
 .attachment-chip{display:flex;align-items:center;gap:7px;padding:6px 8px;border:1px solid var(--line);border-radius:10px;background:#11131a;font-size:10px;color:#cbd1dc;max-width:100%}
