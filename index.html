@@ -14,10 +14,17 @@
   <main class="app">
     <header class="topbar">
       <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted">GPT</span></span></a>
-      <div class="top-actions"><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
+      <div class="top-actions"><span id="engineState" class="state"><i></i> Запуск Oxygen…</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
     </header>
+    <nav class="uni-switcher" id="uniSwitcher" aria-label="Команды Oxygen">
+      <button type="button" data-uni="K" class="uni-chip" aria-pressed="true"><span>⚛</span><b>UNI K</b><small>Karim</small></button>
+      <button type="button" data-uni="C" class="uni-chip" aria-pressed="false"><span>⚛</span><b>UNI C</b><small>Civic</small></button>
+      <button type="button" data-uni="S" class="uni-chip" aria-pressed="false"><span>⚛</span><b>UNI S</b><small>Shon</small></button>
+      <button type="button" data-uni="V" class="uni-chip" aria-pressed="false"><span>⚛</span><b>UNI V</b><small>VAC</small></button>
+      <button type="button" data-uni="J" class="uni-chip" aria-pressed="false"><span>⚛</span><b>UNI J</b><small>JARVIS</small></button>
+    </nav>
     <section class="hero" id="welcome">
-      <div class="orb-wrap"><div class="orb"><div class="orb-core"></div><div class="orb-glow"></div></div></div>
+      <div class="orb-wrap"><div class="orb"><span class="atom-orbit orbit-one"></span><span class="atom-orbit orbit-two"></span><span class="atom-orbit orbit-three"></span><div class="orb-core">⚛</div><div class="orb-glow"></div></div></div>
       <p class="eyebrow">BLEN × OXYGEN</p>
       <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
       <p class="intro">OxygenGPT запускает языковую модель прямо в браузере. Без OpenRouter, платных AI API и собственного облачного сервера.</p>
@@ -29,13 +36,13 @@
       <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
     </section>
     <section class="chat" id="chat" hidden>
-      <div class="chat-head"><div class="chat-identity"><span class="mini-orb" id="miniOrb"><i></i></span><span><strong>OxygenGPT</strong><small id="chatModel">Локальная модель · готов к работе</small></span></div><button id="clearBtn" class="text-btn">Очистить</button></div>
+      <div class="chat-head"><div class="chat-identity"><span class="mini-orb" id="miniOrb"><i></i></span><span><strong>Oxygen</strong><small id="chatModel">UNI K · Karim · локальная модель</small><small id="activeTeamLabel">UNI K · Karim</small></span></div><div class="chat-head-actions"><span id="webStatus" class="web-status">Веб-поиск: Wikipedia</span><button id="clearBtn" class="text-btn">Очистить</button></div></div>
       <div id="messages" class="messages" aria-live="polite"></div>
       <div class="attachment-area"><div class="atom-launcher" id="atomLauncher"><button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false"><span></span></button><button class="orbit-item orbit-photo" id="photoBtn" type="button" aria-label="Выбрать фото">▧</button><button class="orbit-item orbit-file" id="fileBtn" type="button" aria-label="Выбрать файл">▤</button></div><div class="attachment-hint" id="attachmentHint">Атом вложений · нажми на центр</div><input id="photoInput" type="file" accept="image/*" multiple hidden><input id="fileInput" type="file" multiple hidden><div id="attachmentPreview" class="attachment-preview" hidden></div></div><form id="chatForm" class="composer"><textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea><button id="sendBtn" class="send" type="submit" aria-label="Отправить">↑</button><button id="stopBtn" class="stop-btn" type="button" hidden>Стоп</button></form>
       <div class="voice-tools"><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой ввод</button><button id="speakToggle" class="voice-btn active" type="button"><span>◖</span> Озвучивать ответы</button><label class="voice-language-label" for="voiceLanguage">Язык</label><select id="voiceLanguage" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><label class="voice-language-label" for="outputVoice">Голос</label><select id="outputVoice" class="voice-language"><option value="auto">Автовыбор · стиль JARVIS</option></select><button id="voiceTest" class="voice-btn" type="button">Тест голоса</button><span id="voiceStatus" class="voice-status">Голос готов</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
     </section>
     <footer>OXYGEN 1.1 <span>·</span> LOCAL-FIRST AI</footer>
   </main>
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./uni.js"></script>\n  <script type="module" src="./app.js"></script>
 </body>
 </html>
