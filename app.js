@@ -89,7 +89,7 @@ function setupRecognition(){
   if(!SpeechRecognition){$("micBtn").disabled=true;$("voiceStatus").textContent="Распознавание не поддерживается";return;}
   recognition=new SpeechRecognition();recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;recognition.continuous=false;recognition.interimResults=true;
   recognition.onstart=()=>{recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Слушаю… (авто — базовый язык русский)":"Слушаю…";$("micBtn").classList.add("active");setOrbMode("listening");};
-  recognition.onresult=e=>{let finalText="";let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}$("prompt").value=(finalText||interim).trim();};
+  recognition.onresult=e=>{let finalText="";let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}const value=(finalText||interim).trim();$("prompt").value=value;if(finalText.trim()){recognition.stop();$("chatForm").requestSubmit();}};
   recognition.onerror=e=>{$("voiceStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону":"Ошибка микрофона: "+e.error;};
   recognition.onend=()=>{$("micBtn").classList.remove("active");setOrbMode("");if($("voiceStatus").textContent==="Слушаю…")$("voiceStatus").textContent="Голос готов";};
 }
