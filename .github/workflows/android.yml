@@ -1,4 +1,4 @@
-name: Build OxygenGPT Android APK
+name: Build Oxygen 1.1 Android APK
 
 on:
   workflow_dispatch:
@@ -54,11 +54,11 @@ jobs:
       - name: Prepare APK with requested filename
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/OxygenGPT_Prilozhenie.Apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/Oxygen_1.1.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OxygenGPT_Prilozhenie
+          name: Oxygen_1.1
           path: release/OxygenGPT_Prilozhenie.Apk
           if-no-files-found: error
