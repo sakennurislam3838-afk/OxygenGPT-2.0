@@ -22,3 +22,5 @@
 .attachment-chip img{width:30px;height:30px;object-fit:cover;border-radius:6px}
 .attachment-chip button{border:0;background:none;color:#ffaaaa;padding:2px 4px}
 .attachment-note{font-size:9px;color:#8d93a3;text-align:center;width:100%}
+
+.voice-language-label{font-size:10px;color:var(--muted)}.voice-language{max-width:100%;background:#11131a;color:#dce3ef;border:1px solid var(--line);border-radius:10px;padding:9px;font:inherit;font-size:10px}.voice-tools{row-gap:9px}
