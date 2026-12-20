@@ -2,6 +2,20 @@ const $ = (id) => document.getElementById(id);
 const form=$("chat-form"),input=$("message"),messages=$("messages"),welcome=$("welcome"),thinking=$("thinking");
 const modelSelect=$("model-select"),sidebar=$("sidebar"),historyNav=$("chat-history"),screen=$("voice-screen");
 let busy=false,recognition=null,listening=false,voiceEnabled=true;
+let nativeRequestId=0;
+const nativePending=new Map();
+window.OxygenNativeResult=(id,answer)=>{
+ const resolve=nativePending.get(id);
+ if(resolve){nativePending.delete(id);resolve(answer);}
+};
+function runLocalAI(message){
+ return new Promise((resolve,reject)=>{
+  if(!window.OxygenNative||!window.OxygenNative.isReady()){reject(new Error("Локальная модель ещё загружается."));return;}
+  const id=++nativeRequestId;
+  nativePending.set(id,resolve);
+  window.OxygenNative.chat(message,id);
+ });
+}
 const STORAGE_KEY="oxygen-uni-chat-library-v1";
 let chats=[];
 try{const saved=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");if(Array.isArray(saved))chats=saved;}catch{}
@@ -30,9 +44,8 @@ async function sendMessage(text){
  const message=String(text||"").trim();if(!message||busy)return;
  ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;$("welcome").querySelector(".atom-wrap")?.classList.add("sending");
  try{
-  const response=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message,model:modelSelect?.value||"k"})});
-  const data=await response.json();if(!response.ok)throw new Error(data.error||"Ошибка запроса");
-  const answer=data.reply||data.response||data.message||"Я получил запрос, но ядро пока не вернуло текстовый ответ.";addMessage(answer,"bot");
+  const answer=await runLocalAI(message);
+  addMessage(answer,"bot");
   if(voiceEnabled&&screen.hidden===false)speak(answer);
  }catch(error){addMessage("Не удалось связаться с ядром: "+error.message,"bot");}
  finally{thinking.hidden=true;busy=false;$("welcome").querySelector(".atom-wrap")?.classList.remove("sending");}
