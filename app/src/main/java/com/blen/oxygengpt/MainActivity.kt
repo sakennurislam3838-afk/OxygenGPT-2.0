@@ -15,6 +15,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -57,10 +58,11 @@ private fun OxygenApp() {
     var prompt by remember { mutableStateOf("") }
     var memoryInput by remember { mutableStateOf("") }
     var lastReply by remember { mutableStateOf("OxygenGPT на связи.") }
-    var speechStatus by remember { mutableStateOf("Голосовой ввод готов") }
+    var speechStatus by remember { mutableStateOf("Нажми на облачко, чтобы поговорить") }
+    var isListening by remember { mutableStateOf(false) }
     var speechInput by remember { mutableStateOf<OxygenSpeechInput?>(null) }
     val speechPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) speechInput?.start() else speechStatus = "Разрешение на микрофон не предоставлено"
+        if (granted) { speechInput?.start(); isListening = true; speechStatus = "Слушаю тебя…" } else speechStatus = "Разрешение на микрофон не предоставлено"
     }
     var memories by remember { mutableStateOf(core.memory.all()) }
     val messages = remember {
@@ -101,7 +103,24 @@ private fun OxygenApp() {
             if (screen == "chat") {
                 Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(8.dp))
-                    OxygenCloud()
+                    OxygenCloud(isListening = isListening, onClick = {
+                        if (isListening) {
+                            speechInput?.stop()
+                            isListening = false
+                            speechStatus = "Обработка речи…"
+                        } else {
+                            if (speechInput == null) speechInput = OxygenSpeechInput(context) { result, error ->
+                                isListening = false
+                                if (result != null) { prompt = result; speechStatus = "Речь распознана — проверь текст и нажми «Отправить»" }
+                                else speechStatus = error ?: "Не удалось распознать речь"
+                            }
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                                speechInput?.start()
+                                isListening = true
+                                speechStatus = "Слушаю тебя…"
+                            } else speechPermission.launch(Manifest.permission.RECORD_AUDIO)
+                        }
+                    })
                     Text("OxygenGPT", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
                     Text("PERSONAL AI SYSTEM", color = Color(0xFF7D8998), fontSize = 9.sp, letterSpacing = 2.5.sp)
                     Spacer(Modifier.height(12.dp))
@@ -131,16 +150,8 @@ private fun OxygenApp() {
                 Spacer(Modifier.height(8.dp))
                 Text(speechStatus, color = Color(0xFF8A9AA8), fontSize = 10.sp, modifier = Modifier.padding(start = 6.dp, bottom = 5.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
-                        if (speechInput == null) speechInput = OxygenSpeechInput(context) { result, error ->
-                            if (result != null) { prompt = result; speechStatus = "Речь распознана" }
-                            else speechStatus = error ?: "Не удалось распознать речь"
-                        }
-                        if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) speechInput?.start()
-                        else speechPermission.launch(Manifest.permission.RECORD_AUDIO)
-                    }, modifier = Modifier.weight(1f).height(50.dp)) { Text("МИКРОФОН", color = Cyan) }
                     OutlinedButton(onClick = { voice.speak(lastReply) }, modifier = Modifier.weight(1f).height(50.dp)) {
-                        Text("ГОЛОС", color = Cyan)
+                        Text("ОЗВУЧИТЬ", color = Cyan)
                     }
                     Button(onClick = { sendMessage() }, modifier = Modifier.weight(1f).height(50.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF15394A)),
@@ -189,17 +200,17 @@ private fun NavigationChip(label: String, selected: Boolean, onClick: () -> Unit
 
 /** Minimal dark floating mascot with two cyan eyes; no mouth. */
 @Composable
-private fun OxygenCloud() {
+private fun OxygenCloud(isListening: Boolean, onClick: () -> Unit) {
     val transition = rememberInfiniteTransition(label = "oxygen-cloud")
     val pulse by transition.animateFloat(
-        initialValue = .96f, targetValue = 1.04f,
+        initialValue = if (isListening) 1.02f else .96f, targetValue = if (isListening) 1.10f else 1.04f,
         animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "cloud-pulse"
     )
-    Box(Modifier.size(166.dp), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(166.dp).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Box(
             Modifier.size(132.dp).scale(pulse * 1.2f).blur(28.dp)
-                .background(Brush.radialGradient(listOf(Cyan.copy(alpha = .27f), Color.Transparent)), CircleShape)
+                .background(Brush.radialGradient(listOf(Cyan.copy(alpha = if (isListening) .58f else .27f), Color.Transparent)), CircleShape)
         )
         Box(
             Modifier.size(108.dp).scale(pulse)
