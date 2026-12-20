@@ -8,22 +8,22 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <title>Oxygen 1.1</title>
+  <title>OxygenGPT 1.1</title>
 </head>
 <body>
   <main class="app">
     <header class="topbar">
       <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted">GPT</span></span></a>
-      <div class="top-actions"><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
+      <div class="top-actions"><span id="connectionState" class="connection-state">Проверка сети…</span><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
     </header>
     <section class="hero" id="welcome">
       <div class="orb-wrap"><div class="orb"><div class="orb-core"></div><div class="orb-glow"></div></div></div>
       <p class="eyebrow">BLEN × OXYGEN</p>
       <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
-      <p class="intro">OxygenGPT запускает языковую модель прямо в браузере. Без OpenRouter, платных AI API и собственного облачного сервера.</p>
+      <p class="intro">Карим запускает локальную языковую модель на устройстве. Интернет-поиск подключается отдельно, когда сеть доступна.</p>
       <div class="model-panel">
         <div class="model-info"><strong>Oxygen Brain · 1.7B</strong><small>Qwen3 Instruct · WebGPU · локально</small></div>
-        <button id="loadBtn" class="primary">Загрузить ИИ</button>
+        <button id="loadBtn" class="primary">Запустить Карима</button>
       </div>
       <p id="loadStatus" class="load-status">При первой загрузке потребуется интернет и свободная память. Файлы модели сохраняются в браузере.</p>
       <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
