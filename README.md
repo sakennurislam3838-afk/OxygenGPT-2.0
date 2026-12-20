@@ -1,6 +1,15 @@
-# OxygenGPT 2.0
+# OXYGEN UNI — Project 2.0
 
-**OxygenGPT by BLEN** is an independent local-first AI project. It is not a Gemini, OpenRouter, or ChatGPT wrapper.
+**OXYGEN UNI by BLEN** is the public product identity for this independent AI project. The GitHub repository keeps its existing name, `OxygenGPT-2.0`, as an internal project identifier.
+
+## Model family
+
+- **UNI K** — first/free model target; current interface prototype.
+- **UNI V** — planned premium model.
+- **UNI Z** — planned premium model.
+- **UNI Y** — planned premium model.
+
+The interface uses a consistent atom mark with a distinct color for each model: green, blue, purple, and yellow. Only UNI K is currently selectable in the prototype. The other versions are displayed as planned and are not represented as trained or available models.
 
 ## Current status
 
@@ -9,14 +18,16 @@ This repository contains an early software foundation, not a finished trained la
 Working now:
 - Node.js HTTP server and chat API.
 - Local math engine.
-- Dark chat interface and browser speech controls.
+- OXYGEN UNI dark chat interface, animated atom identity, model-family display, and browser speech controls.
 - A local-runtime adapter using the llama.cpp-compatible chat-completions protocol.
+- Experimental from-scratch training scaffold in `training/`.
 
 Not yet included:
-- Oxygen's own trained language model weights.
+- Oxygen's own capable trained language model weights.
 - An Android native runtime that packages model weights inside the APK.
 - On-device inference on iOS.
 - Long-term memory and agent tools.
+- Distinct trained UNI V, UNI Z, or UNI Y models.
 
 ## Local model runtime
 
@@ -37,8 +48,8 @@ npm start
 ## API
 
 - `GET /health` reports server and local-runtime configuration.
-- `POST /api/chat` accepts `{"message":"..." }`.
+- `POST /api/chat` accepts `{"message":"..."}`.
 
-## Security
+## Security and licensing
 
-Do not commit API keys or model credentials. The local runtime adapter intentionally has no cloud provider fallback.
+Do not commit API keys or model credentials. The local runtime adapter intentionally has no cloud provider fallback. Any third-party model or dataset must be used according to its license and attribution requirements.

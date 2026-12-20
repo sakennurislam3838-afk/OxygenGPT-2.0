@@ -39,7 +39,7 @@ const server = createServer(async (req,res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
   if (req.method === "GET" && url.pathname === "/health") {
     const runtime = getRuntimeStatus();
-    return send(res,200,{ok:true,name:"OxygenGPT",version:"2.0.0",mode:"local-first",runtime});
+    return send(res,200,{ok:true,name:"OXYGEN UNI",version:"2.0.0",mode:"local-first",runtime});
   }
   if (req.method === "POST" && url.pathname === "/api/chat") {
     try {
@@ -55,4 +55,4 @@ const server = createServer(async (req,res) => {
   if (req.method === "GET" && !url.pathname.startsWith("/api/")) return serveStatic(url.pathname,res);
   return send(res,404,{error:"Маршрут не найден."});
 });
-server.listen(PORT,HOST,() => console.log(`OxygenGPT 2.0 listening on ${HOST}:${PORT}`));
+server.listen(PORT,HOST,() => console.log(`OXYGEN UNI 2.0 listening on ${HOST}:${PORT}`));
