@@ -165,17 +165,28 @@ $("webQuery").addEventListener("keydown",e=>{if(e.key==="Enter")openSelectedWebS
 async function searchWikipedia(query){
   if(!navigator.onLine||query.trim().length<4)return [];
   try{
-    const url="https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(query.slice(0,180))+"&format=json&origin=*&srlimit=3";
-    const response=await fetch(url,{signal:AbortSignal.timeout(6000)});
+    const base="https://ru.wikipedia.org/w/api.php?origin=*&format=json&";
+    const searchUrl=base+"action=query&list=search&srsearch="+encodeURIComponent(query.slice(0,180))+"&srlimit=3";
+    const response=await fetch(searchUrl,{signal:AbortSignal.timeout(7000)});
     if(!response.ok)return [];
     const data=await response.json();
     const matches=(data?.query?.search||[]).slice(0,3);
-    return matches.map(item=>({
-      source:"Wikipedia",
-      title:String(item.title||"").slice(0,140),
-      snippet:String(item.snippet||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").slice(0,450),
-      url:"https://ru.wikipedia.org/?curid="+encodeURIComponent(item.pageid)
-    }));
+    if(!matches.length)return [];
+    const ids=matches.map(item=>item.pageid).join("|");
+    const extractUrl=base+"action=query&prop=extracts&exintro=1&explaintext=1&exchars=1200&pageids="+encodeURIComponent(ids);
+    const extractResponse=await fetch(extractUrl,{signal:AbortSignal.timeout(7000)});
+    const extractData=extractResponse.ok?await extractResponse.json():null;
+    return matches.map(item=>{
+      const page=extractData?.query?.pages?.[item.pageid];
+      const extract=String(page?.extract||"").trim();
+      const snippet=String(item.snippet||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").trim();
+      return {
+        source:"Wikipedia",
+        title:String(item.title||"").slice(0,140),
+        snippet:(extract||snippet).slice(0,1200),
+        url:"https://ru.wikipedia.org/?curid="+encodeURIComponent(item.pageid)
+      };
+    });
   }catch(error){console.warn("Wikipedia unavailable",error);return [];}
 }
 
