@@ -170,7 +170,7 @@ async function startEngine(){
 startEngine();
 
 $("chatForm").addEventListener("submit",async e=>{
-  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||!engine||generating)return;
+  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;
   input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
   const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
@@ -178,6 +178,7 @@ $("chatForm").addEventListener("submit",async e=>{
   if(/(помнишь|вспомни|вспоминаешь|мы обсуждали|я говорил|я рассказывал|что я просил|что ты помнишь)/i.test(content)){
     animateMemorySearch();const found=findMemory(content);setTimeout(()=>{finishMemorySearch();if(found)addMessage("assistant","Ооо, вспомнил! 🤔\\n"+found.text);else addMessage("assistant","Блин, такого не нашёл 🤔\\nНапомни мне, и если хочешь — попроси сохранить это в память.");},850);return;
   }
+  if(!engine){addMessage("assistant","Сейчас Карим офлайн или модель ещё не запущена. Я могу проверить сохранённую память, но для нового ответа локальную модель нужно подготовить заранее.");return;}
   const bubble=addMessage("assistant","");setGenerating(true);stopRequested=false;
   let answer="";
   try{
