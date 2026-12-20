@@ -127,14 +127,26 @@ async function gatherWebSources(query){
  const results=await Promise.allSettled([searchSearxng(query),searchWikipedia(query)]);
  return results.flatMap(r=>r.status==="fulfilled"?r.value:[]).slice(0,8);
 }
-function openSelectedWebSearch(){
+function renderWebResults(results){
+ const wrap=$("webSearchResults");if(!wrap)return;wrap.replaceChildren();
+ if(!results.length){const empty=document.createElement("p");empty.textContent="По этому запросу ничего не найдено.";wrap.append(empty);return;}
+ results.slice(0,8).forEach(item=>{
+  const card=document.createElement("article");card.className="web-result";
+  const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title||"Открыть источник";
+  const source=document.createElement("small");source.textContent=item.source||"Источник";
+  const snippet=document.createElement("p");snippet.textContent=item.snippet||"";
+  card.append(source,link,snippet);wrap.append(card);
+ });
+}
+async function openSelectedWebSearch(){
  const query=$("webQuery").value.trim();if(!query){searchStatus("Введи запрос для поиска.");return;}
  const provider=$("webProvider").value;
- const url=provider==="wikipedia"
-   ?"https://ru.wikipedia.org/w/index.php?search="+encodeURIComponent(query)
-   :"https://www.google.com/search?q="+encodeURIComponent(provider==="brainly"?"site:brainly.com "+query:query);
- window.open(url,"_blank","noopener,noreferrer");
- searchStatus(provider==="wikipedia"?"Открыт поиск Wikipedia.":"Открыт внешний поиск. Автоматическая передача результатов Кариму идёт через подключённый SearXNG.");
+ searchStatus("Ищу материалы…");
+ let results=[];
+ if(provider==="wikipedia")results=await searchWikipedia(query);
+ else results=await searchSearxng(provider==="brainly"?"site:brainly.com "+query:query);
+ renderWebResults(results);
+ searchStatus(results.length?"Найдено источников: "+results.length+".":"Поиск не вернул результатов. Проверь подключение SearXNG.");
 }
 $("webSearchBtn").addEventListener("click",openSelectedWebSearch);
 $("webQuery").addEventListener("keydown",e=>{if(e.key==="Enter")openSelectedWebSearch();});
