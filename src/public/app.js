@@ -155,7 +155,7 @@ async function startEngine(){
       $("loadStatus").textContent="Oxygen Brain готов. Модель работает локально на процессоре и сохраняется в кеше приложения.";
       $("loadingPercent").textContent="100%";$("loadingBar").style.width="100%";$("loadingProgress").setAttribute("aria-valuenow","100");$("loadingStage").textContent="Oxygen готов к работе!";$("loadingDetail").textContent="Подготовка завершена";
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
-      addMessage("assistant","Привет! Я OxygenGPT. Локальный ИИ готов к работе.");
+      addMessage("assistant","Привет! Это OxygenGPT! ⚛️\\n\\nЯ KARIM — главный помощник команды UNI. Моя локальная модель готова к работе.\\n\\nЗнакомься с командой:\\n🔵 UNI K — KARIM: универсальный помощник, память и координация команды.\\n🩵 UNI C — CIVIC: общество, история, география и гражданское право.\\n🟢 UNI S — SHON: школьные предметы, домашние задания и подготовка к СОР/СОЧ.\\n🟣 UNI V — VAC: программирование, приложения и технические задачи.\\n🔴 UNI J — JARVIS: голосовые команды, организация и функции Oxygen.\\n🩵 UNI M — MORPHEUS: косметика и базовый уход за кожей и волосами.\\n\\nСейчас эти UNI — специализированные режимы в разработке, а не шесть отдельных загруженных ИИ-моделей. Я буду помогать тебе и постепенно подключать их функции. Чем займёмся?");
       try{await navigator.storage?.persist?.();}catch{}
       return engine;
     }catch(err){
