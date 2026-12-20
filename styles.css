@@ -266,3 +266,13 @@ body{
 @media(max-width:600px){
   .chat{border-color:#29445a}
 }
+
+/* Android touch fixes for the orbital attachment picker + model download progress. */
+.atom-launcher{isolation:isolate;touch-action:manipulation}
+.atom-core,.orbit-item{appearance:none;-webkit-appearance:none;cursor:pointer;touch-action:manipulation;z-index:4}
+.atom-core{display:grid;place-items:center;padding:0;pointer-events:auto}
+.orbit-item{pointer-events:none}
+.atom-launcher.open .orbit-item{pointer-events:auto;z-index:6}
+.attachment-area{position:relative;z-index:2}
+.model-progress{height:6px;width:min(100%,420px);margin:10px auto 0;border-radius:99px;overflow:hidden;background:#1b2b39;border:1px solid #29445a}
+.model-progress span{display:block;width:0;height:100%;border-radius:inherit;background:linear-gradient(90deg,#329ed8,#75d8ff);box-shadow:0 0 12px #55c8ff66;transition:width .25s ease}
