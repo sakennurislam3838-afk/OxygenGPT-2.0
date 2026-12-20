@@ -34,7 +34,7 @@
 .uni-chip[data-uni="K"]{--team-color:#a855f7}.uni-chip[data-uni="C"]{--team-color:#3b82f6}.uni-chip[data-uni="S"]{--team-color:#ef4444}.uni-chip[data-uni="V"]{--team-color:#22c55e}.uni-chip[data-uni="J"]{--team-color:#eab308}
 .uni-chip.active{border-color:var(--team-color);background:color-mix(in srgb,var(--team-color) 13%,#11131a);box-shadow:0 0 20px color-mix(in srgb,var(--team-color) 17%,transparent)}
 .uni-chip:active{transform:scale(.97)}
-.orb{--team-color:#a855f7;overflow:visible;animation:float 4s ease-in-out infinite,atomHue 8s linear infinite}
+.orb{--team-color:#a855f7;overflow:visible;animation:float 4s ease-in-out infinite}.orb.rainbow{animation:float 4s ease-in-out infinite,atomHue 8s linear infinite}
 .orb-core{display:grid;place-items:center;color:var(--team-color);font-size:38px;text-shadow:0 0 18px var(--team-color);z-index:2}
 .atom-orbit{position:absolute;inset:24px -12px;border:1.5px solid var(--team-color);border-radius:50%;opacity:.85;box-shadow:0 0 12px color-mix(in srgb,var(--team-color) 45%,transparent)}
 .orbit-one{transform:rotate(0deg);animation:orbitSpin 5s linear infinite}
