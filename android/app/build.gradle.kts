@@ -14,4 +14,12 @@ android {
         versionCode = 1
         versionName = "2.0.0"
     }
+
+    androidResources {
+        noCompress += "gguf"
+    }
+}
+
+dependencies {
+    implementation(project(":lib"))
 }
