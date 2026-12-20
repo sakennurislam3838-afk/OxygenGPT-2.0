@@ -11,6 +11,16 @@ let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
 let preferredOutputVoice = "auto";
 const history = [];
+const MEMORY_KEY = "oxygen-karim-memory-v1";
+let memories = loadMemories();
+function loadMemories(){try{return JSON.parse(localStorage.getItem(MEMORY_KEY)||"[]");}catch{return [];}}
+function saveMemories(){try{localStorage.setItem(MEMORY_KEY,JSON.stringify(memories));}catch{}}
+function renderMemories(){const wrap=$("memoryItems");if(!wrap)return;wrap.replaceChildren();if(!memories.length){const p=document.createElement("p");p.className="memory-empty";p.textContent="Пока ничего не сохранено.";wrap.append(p);return;}memories.forEach((item,index)=>{const row=document.createElement("div");row.className="memory-item";const content=document.createElement("span");content.textContent=item.text;const remove=document.createElement("button");remove.type="button";remove.textContent="Удалить";remove.addEventListener("click",()=>{memories.splice(index,1);saveMemories();renderMemories();});row.append(content,remove);wrap.append(row);});}
+function showMemoryPanel(show=true){$("memoryPanel").hidden=!show;if(show)renderMemories();}
+function memoryTokens(text){return text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(w=>w.length>2&&!/[ьъ]/.test(w));}
+function findMemory(query){const q=memoryTokens(query).filter(w=>!/(помнишь|вспомни|вспомнил|память|помни|говорил|обсуждали|такое|это|что|когда|где|как)/.test(w));if(!q.length)return null;let best=null,score=0;for(const item of memories){const words=new Set(memoryTokens(item.text));const hits=q.filter(w=>words.has(w)).length;const ratio=hits/q.length;if(hits>score&&ratio>=0.25){score=hits;best=item;}}return best;}
+function animateMemorySearch(){const chat=$("chat");chat.classList.add("memory-searching");$("memoryPanel").hidden=true;}
+function finishMemorySearch(){$("chat").classList.remove("memory-searching");}
 const state = $("engineState");
 const modelFileProgress = new Map();
 function updateLoadingProgress(percent, stage, detail){
@@ -159,6 +169,12 @@ startEngine();
 $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||!engine||generating)return;
   input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
+  const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
+  if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
+  if(/^(?:карим[, ]*)?(?:забудь всё|очисти память)$/i.test(content.trim())){memories=[];saveMemories();addMessage("assistant","Готово, сохранённые воспоминания очищены.");return;}
+  if(/(помнишь|вспомни|вспоминаешь|мы обсуждали|я говорил|я рассказывал|что я просил|что ты помнишь)/i.test(content)){
+    animateMemorySearch();const found=findMemory(content);setTimeout(()=>{finishMemorySearch();if(found)addMessage("assistant","Ооо, вспомнил! 🤔\\n"+found.text);else addMessage("assistant","Блин, такого не нашёл 🤔\\nНапомни мне, и если хочешь — попроси сохранить это в память.");},850);return;
+  }
   const bubble=addMessage("assistant","");setGenerating(true);stopRequested=false;
   let answer="";
   try{
@@ -183,6 +199,8 @@ $("stopBtn").addEventListener("click",()=>{
 });
 $("prompt").addEventListener("input",e=>{e.target.style.height="auto";e.target.style.height=Math.min(e.target.scrollHeight,130)+"px";});
 $("clearBtn").addEventListener("click",()=>{$("messages").replaceChildren();history.length=0;try{localStorage.removeItem("oxygen-history");}catch{}});
+$("memoryBtn").addEventListener("click",()=>showMemoryPanel(true));
+$("closeMemoryBtn").addEventListener("click",()=>showMemoryPanel(false));
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("installBtn").hidden=false;});
 $("installBtn").addEventListener("click",async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice;deferredInstall=null;$("installBtn").hidden=true;});
