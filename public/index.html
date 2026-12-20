@@ -11,13 +11,16 @@
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="История чатов"><div class="sidebar-head"><span class="sidebar-brand">OXYGEN <b>UNI</b></span><button id="sidebar-close" class="icon-btn mobile-only" aria-label="Закрыть меню">×</button></div><button id="new-chat" class="new-chat">＋ Новый чат</button><div class="history-title">ИСТОРИЯ</div><nav id="chat-history" class="chat-history"></nav><div class="sidebar-bottom"><button id="open-pricing" class="sidebar-link">✧ Подписка и тарифы</button><div class="sidebar-credit">BY BLEN · CORE 2.0</div></div></aside>
+    <div class="app-main">
   <div class="ambient ambient-a"></div><div class="ambient ambient-b"></div>
   <header class="topbar">
     <a class="brand" href="/" aria-label="OXYGEN UNI home">
       <span class="brand-atom atom-k" aria-hidden="true"><i></i><b></b></span>
       <span><b>OXYGEN UNI</b><small>BY BLEN · AI ASSISTANT</small></span>
     </a>
-    <div class="top-actions">
+    <div class="top-actions"><button id="sidebar-open" class="icon-btn menu-btn" aria-label="Открыть историю">☰</button>
       <label class="model-picker-label" for="model-select">МОДЕЛЬ</label>
       <select id="model-select" class="model-select" aria-label="Выбрать модель">
         <option value="k">UNI K · FREE</option>
@@ -71,7 +74,9 @@
       <p class="voice-note">Голосовой режим использует возможности браузера. Доступность распознавания речи зависит от устройства.</p>
     </div>
   </section>
+  <section class="pricing-screen" id="pricing-screen" hidden><div class="pricing-panel"><button class="pricing-close" id="pricing-close" aria-label="Закрыть">×</button><p class="eyebrow">OXYGEN UNI · MEMBERSHIP</p><h2>Выбери свой уровень</h2><p class="pricing-intro">Три тарифа развития OXYGEN UNI. Оплата пока не подключена.</p><div class="plans"><article class="plan-card"><span class="plan-tag">START</span><h3>UNI START</h3><div class="plan-price">1 790 <small>₸ / мес.</small></div><p>Базовый доступ к расширенным возможностям.</p><button class="plan-button" disabled>СКОРО</button></article><article class="plan-card featured"><span class="plan-tag">POPULAR</span><h3>UNI PLUS</h3><div class="plan-price">2 290 <small>₸ / мес.</small></div><p>Больше возможностей и приоритет в развитии.</p><button class="plan-button" disabled>СКОРО</button></article><article class="plan-card"><span class="plan-tag">MAX</span><h3>UNI ULTRA</h3><div class="plan-price">4 990 <small>₸ / мес.</small></div><p>Максимальный уровень доступа по мере запуска моделей.</p><button class="plan-button" disabled>СКОРО</button></article></div><p class="pricing-note">Тарифы пока отображаются как макет: платёжная система и реальные ограничения доступа ещё не подключены. Перед оплатой попроси родителя или опекуна помочь проверить условия.</p></div></section>
   <footer>OXYGEN UNI <span>·</span> by BLEN <span>·</span> Project 2.0</footer>
+  </div>
   <script src="/app.js" defer></script>
 </body>
 </html>
