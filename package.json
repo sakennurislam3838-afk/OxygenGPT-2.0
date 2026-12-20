@@ -1,8 +1,8 @@
 {
-  "name": "oxygengpt-2",
-  "version": "2.0.0",
+  "name": "oxygen",
+  "version": "1.1.0",
   "private": true,
-  "description": "OxygenGPT by BLEN — Android and web AI assistant",
+  "description": "Oxygen by BLEN — AI assistant",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
