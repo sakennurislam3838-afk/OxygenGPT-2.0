@@ -119,6 +119,17 @@ function updateConnectionState(){
 window.addEventListener("online",updateConnectionState);
 window.addEventListener("offline",updateConnectionState);
 updateConnectionState();
+function openSelectedWebSearch(){
+  const query=$("webQuery").value.trim();if(!query){$("webSearchStatus").textContent="Введи запрос для поиска.";return;}
+  const provider=$("webProvider").value;let url;
+  if(provider==="wikipedia")url="https://ru.wikipedia.org/w/index.php?search="+encodeURIComponent(query);
+  else if(provider==="brainly")url="https://www.google.com/search?q="+encodeURIComponent("site:brainly.com "+query);
+  else url="https://www.google.com/search?q="+encodeURIComponent(query);
+  $("webSearchStatus").textContent=provider==="brainly"?"Открываю результаты Brainly через Google.":"Открываю результаты поиска.";
+  window.open(url,"_blank","noopener,noreferrer");
+}
+$("webSearchBtn").addEventListener("click",openSelectedWebSearch);
+$("webQuery").addEventListener("keydown",e=>{if(e.key==="Enter")openSelectedWebSearch();});
 async function searchWikipedia(query){
   if(!navigator.onLine||query.trim().length<4)return [];
   try{
