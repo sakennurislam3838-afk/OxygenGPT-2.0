@@ -60,5 +60,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Oxygen_1.1
-          path: release/OxygenGPT_Prilozhenie.Apk
+          path: release/Oxygen_1.1.apk
           if-no-files-found: error
