@@ -192,3 +192,77 @@ button:active{transform:scale(.97)}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
 }
+
+
+/* OxygenGPT signature blue theme */
+:root{
+  --bg:#070b12;
+  --panel:#101824;
+  --panel-2:#142131;
+  --line:#26394b;
+  --text:#edf6ff;
+  --muted:#8498aa;
+  --accent:#55c8ff;
+}
+body{
+  background:
+    radial-gradient(ellipse at 50% -18%,#102b43 0%,transparent 48%),
+    radial-gradient(ellipse at 100% 55%,#102c4055 0%,transparent 35%),var(--bg);
+}
+.brand-mark{
+  border-color:#55c8ff88;
+  background:linear-gradient(145deg,#173b55,#101a28);
+  color:#75d5ff;
+  box-shadow:0 0 22px #35baff20;
+}
+.state.ready i{background:#55c8ff;box-shadow:0 0 10px #55c8ff}
+.chat{
+  border-color:#29445a;
+  background:linear-gradient(160deg,#101b28ed,#0b1420f5 55%,#0b1520f5);
+}
+.mini-orb{
+  border-color:#55c8ff;
+  background:radial-gradient(circle at 35% 28%,#45677f,#111e2b 58%,#050a11);
+  box-shadow:0 0 22px #55c8ff25;
+}
+.mini-orb i{background:radial-gradient(circle at 35% 30%,#7bd8ff,#172b3b 72%)}
+.quote-card{
+  border-color:#3c5265;
+  background:radial-gradient(ellipse at 50% 0%,#55c8ff18,transparent 72%),linear-gradient(130deg,#141d29,#101925 78%);
+}
+.quote-card p{color:#e5f5ff}
+.quote-card span{color:#79cfff}
+.message.assistant{background:#142131;border-color:#29445a}
+.message.user{background:linear-gradient(135deg,#193a55,#162b41);border-color:#315b78}
+.atom-core{
+  border-color:#78d5ff;
+  background:radial-gradient(circle at 35% 25%,#426c89,#142638 68%,#070b12);
+  box-shadow:0 0 18px #55c8ff35;
+}
+.atom-core span{background:#b5eaff;box-shadow:0 0 9px #55c8ff99}
+.atom-core:before,.atom-core:after{border-color:#55c8ffbb}
+.orbit-item{background:#142638;border-color:#3c6684;color:#d9f3ff}
+.composer{border-color:#35566e;background:#111f2d}
+.composer:focus-within{border-color:#55c8ff;box-shadow:0 0 0 3px #55c8ff18,0 10px 30px #0005}
+.send{background:linear-gradient(145deg,#a5e7ff,#43bfff);color:#071522;box-shadow:0 4px 16px #45bfff30}
+.voice-tools{border-color:#29445a;background:#0e1925}
+.voice-btn{background:#152638;border-color:#31516b;color:#d6edfa}
+.voice-btn.active{background:#173b55;border-color:#55c8ff;color:#a9e7ff}
+.voice-language{background:#111f2d;border-color:#2c4960}
+.web-tools{border-color:#29445a;background:linear-gradient(135deg,#111f2d,#0d1723)}
+.web-tools>label{color:#a5e4ff}
+.web-search-row input,.web-search-row select{background:#0a1420;border-color:#2d4960}
+.web-search-row button,.search-settings button{background:#55c8ff;color:#071522;box-shadow:0 4px 14px #55c8ff22}
+.web-result{background:#111f2d;border-color:#29445a}
+.web-result a{color:#8bdcff}
+.search-settings input{background:#0a1420;border-color:#2d4960}
+.memory-panel{background:#111f2d;border-color:#31546c}
+.chat.memory-searching .mini-orb,.mini-orb.thinking{box-shadow:0 0 0 5px #55c8ff22,0 0 28px #55c8ff88}
+.connection-state.online{color:#8bdcff;border-color:#28516b;background:#102131}
+.chat.thinking .mini-orb{box-shadow:0 0 0 5px #55c8ff20,0 0 28px #55c8ff88}
+.chat.thinking .atom-core{box-shadow:0 0 28px #55c8ff88}
+.chat.voice-active .atom-core{box-shadow:0 0 30px #55c8ffaa;border-color:#55c8ff}
+.chat.voice-active .atom-core:before,.chat.voice-active .atom-core:after{border-color:#55c8ff}
+@media(max-width:600px){
+  .chat{border-color:#29445a}
+}
