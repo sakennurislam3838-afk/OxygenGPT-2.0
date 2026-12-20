@@ -2,16 +2,22 @@
   "name": "oxygengpt-2",
   "version": "2.0.0",
   "private": true,
-  "description": "OxygenGPT by Blen — AI Assistant",
+  "description": "OxygenGPT by BLEN — Android and web AI assistant",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js"
+    "check": "node --check server.js",
+    "android:sync": "cap sync android"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
     "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.4.3"
   }
 }
