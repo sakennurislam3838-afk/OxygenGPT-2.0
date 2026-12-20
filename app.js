@@ -169,7 +169,9 @@ async function searchWikipedia(query){
     const response=await fetch(url,{signal:AbortSignal.timeout(6000)});
     if(!response.ok)return [];
     const data=await response.json();
-    return (data?.query?.search||[]).slice(0,3).map(item=>({
+    const matches=(data?.query?.search||[]).slice(0,3);
+    return matches.map(item=>({
+      source:"Wikipedia",
       title:String(item.title||"").slice(0,140),
       snippet:String(item.snippet||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").slice(0,450),
       url:"https://ru.wikipedia.org/?curid="+encodeURIComponent(item.pageid)
