@@ -1,65 +1,68 @@
-name: Build Oxygen 1.1 Android APK
+name: Build OxygenGPT Android APK
 
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
-      - 'src/public/**'
-      - 'capacitor.config.ts'
-      - 'package.json'
-      - '.github/workflows/android.yml'
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - "sw.js"
+      - "manifest.webmanifest"
+      - "icon.svg"
+      - "package.json"
+      - "package-lock.json"
+      - "capacitor.config.ts"
+      - "scripts/**"
+      - ".github/workflows/android.yml"
 
 permissions:
   contents: read
 
 jobs:
-  build:
+  android-debug:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - name: Checkout source
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set up Node.js
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: 20
-
-      - name: Install Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
-
-      - name: Set up Android SDK
+          java-version: 21
+      - name: Install Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
       - name: Install dependencies
         run: npm install
-
+      - name: Check JavaScript
+        run: node --check app.js
+      - name: Build web assets
+        run: npm run build:web
       - name: Generate Android project
         run: npx cap add android
-
-      - name: Copy app files into Android project
+      - name: Sync Capacitor
         run: npx cap sync android
-
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
-
-      - name: Prepare APK with requested filename
+      - name: Prepare APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/Oxygen_1.1.apk
-
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/OxygenGPT_1.1.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Oxygen_1.1
-          path: release/Oxygen_1.1.apk
+          name: OxygenGPT-1.1-debug-apk
+          path: release/OxygenGPT_1.1.apk
           if-no-files-found: error
+          retention-days: 14
