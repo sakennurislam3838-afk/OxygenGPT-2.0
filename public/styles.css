@@ -119,3 +119,15 @@ footer span{color:#55caff}
 .voice-orb{background:radial-gradient(circle at 50% 45%,#101923 0%,#030609 68%);border:1px solid #45c8ff55}
 .voice-orb:after{content:"";position:absolute;inset:18%;border:1px solid #45c8ff22;border-radius:50%;animation:jarvis-ring 4s linear infinite}
 @keyframes jarvis-ring{to{transform:rotate(360deg) scale(1.04)}}
+
+/* Six Oxygen UNI identities — preserve the black/ice-blue core design */
+.model-chip .mini-atom{color:var(--model-color,#45c8ff)}
+.mini-atom.cyan{color:#45c8ff}.mini-atom.red{color:#ff5964}.mini-atom.purple{color:#b68aff}.mini-atom.green{color:#59d98b}.mini-atom.orange{color:#ff9d45}.mini-atom.yellow{color:#ffd65c}
+.atom-wrap .orbit{border-color:var(--model-color,#45c8ff);box-shadow:0 0 10px var(--model-color,#45c8ff66)}
+.atom-wrap .atom-core{box-shadow:0 0 16px #fff,0 0 32px var(--model-color,#45c8ff)}
+.brand-atom:before,.brand-atom:after,.brand-atom i{border-color:var(--model-color,#45c8ff)}
+.brand-atom b{box-shadow:0 0 9px var(--model-color,#45c8ff)}
+.atom-wrap.sending .orbit{animation:atom-spin 1.1s linear infinite}
+.atom-wrap.sending .orbit-two{animation-direction:reverse}
+.atom-wrap.sending .orbit-three{animation-duration:1.6s}
+.atom-wrap.sending .atom-core{animation:core-pulse .7s ease-in-out infinite alternate}
