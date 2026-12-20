@@ -12,6 +12,38 @@ let preferredVoiceLanguage = "auto";
 let preferredOutputVoice = "auto";
 const history = [];
 const state = $("engineState");
+const modelFileProgress = new Map();
+function updateLoadingProgress(percent, stage, detail){
+  const safe=Math.max(0,Math.min(99,Math.round(percent||0)));
+  const label=$("loadingPercent");if(label)label.textContent=safe+"%";
+  const bar=$("loadingBar");if(bar)bar.style.width=safe+"%";
+  const progress=$("loadingProgress");if(progress)progress.setAttribute("aria-valuenow",String(safe));
+  if(stage&&$("loadingStage"))$("loadingStage").textContent=stage;
+  if(detail&&$("loadingDetail"))$("loadingDetail").textContent=detail;
+}
+function handleModelProgress(event){
+  if(!event)return;
+  const file=event.file||event.name||event.status||"model";
+  if(event.status==="progress"){
+    const total=Number(event.total)||0;
+    const loaded=Number(event.loaded)||0;
+    if(total>0)modelFileProgress.set(file,{loaded:Math.min(loaded,total),total});
+    else if(Number.isFinite(event.progress))modelFileProgress.set(file,{percent:event.progress});
+    let loadedBytes=0,totalBytes=0,knownPercent=0,knownFiles=0;
+    for(const item of modelFileProgress.values()){
+      if(item.total){loadedBytes+=item.loaded;totalBytes+=item.total;}
+      else if(Number.isFinite(item.percent)){knownPercent+=item.percent;knownFiles++;}
+    }
+    const percent=totalBytes?loadedBytes/totalBytes*100:(knownFiles?knownPercent/knownFiles:0);
+    const fileName=String(file).split("/").pop();
+    updateLoadingProgress(percent,"Oxygen загружает файлы…",fileName+" · загрузка модели");
+  }else if(event.status==="initiate"||event.status==="download"){
+    updateLoadingProgress(0,"Oxygen подготавливает файлы…",String(file).split("/").pop());
+  }else if(event.status==="done"){
+    const previous=modelFileProgress.get(file);
+    if(previous?.total)modelFileProgress.set(file,{loaded:previous.total,total:previous.total});
+  }
+}
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
 function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
@@ -102,10 +134,13 @@ async function startEngine(){
       const {pipeline,TextStreamer,env}=await import("https://esm.run/@huggingface/transformers");
       env.useBrowserCache=true;
       if(env.backends?.onnx?.wasm)env.backends.onnx.wasm.numThreads=1;
-      engine=await pipeline("text-generation","onnx-community/Qwen3-0.6B-ONNX",{dtype:"q4"});
+      modelFileProgress.clear();
+      updateLoadingProgress(0,"Oxygen подготавливает файлы…","Подключаем локальную модель");
+      engine=await pipeline("text-generation","onnx-community/Qwen3-0.6B-ONNX",{dtype:"q4",progress_callback:handleModelProgress});
       window.OxygenTextStreamer=TextStreamer;
       setState("Oxygen Brain готов",true);
       $("loadStatus").textContent="Oxygen Brain готов. Модель работает локально на процессоре и сохраняется в кеше приложения.";
+      $("loadingPercent").textContent="100%";$("loadingBar").style.width="100%";$("loadingProgress").setAttribute("aria-valuenow","100");$("loadingStage").textContent="Oxygen готов к работе!";$("loadingDetail").textContent="Подготовка завершена";
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
       addMessage("assistant","Привет! Я OxygenGPT. Локальный ИИ готов к работе.");
       try{await navigator.storage?.persist?.();}catch{}
@@ -113,6 +148,7 @@ async function startEngine(){
     }catch(err){
       console.error(err);engine=null;setState("Не удалось запустить ИИ");
       $("loadStatus").textContent="Автоматический запуск не удался: "+(err?.message||"ошибка модели")+". Проверь интернет и свободное место, затем перезапусти приложение.";
+      $("loadingStage").textContent="Не удалось подготовить Oxygen";$("loadingDetail").textContent="Проверь подключение и попробуй перезапустить приложение.";
       enginePromise=null;return null;
     }
   })();
