@@ -44,7 +44,14 @@ async function sendMessage(text){
  const message=String(text||"").trim();if(!message||busy)return;
  ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;$("welcome").querySelector(".atom-wrap")?.classList.add("sending");
  try{
-  const answer=await runLocalAI(message);
+  let answer;
+  if(window.OxygenNative){
+   answer=await runLocalAI(message);
+  }else{
+   const response=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message,model:modelSelect?.value||"k"})});
+   const data=await response.json();if(!response.ok)throw new Error(data.error||"Ошибка запроса");
+   answer=data.reply||data.response||data.message||"Я получил запрос, но ядро пока не вернуло текстовый ответ.";
+  }
   addMessage(answer,"bot");
   if(voiceEnabled&&screen.hidden===false)speak(answer);
  }catch(error){addMessage("Не удалось связаться с ядром: "+error.message,"bot");}
