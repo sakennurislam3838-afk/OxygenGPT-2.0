@@ -25,7 +25,7 @@ const state = $("engineState");
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
 function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
-function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;}
+function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;$("chat").classList.toggle("thinking",value);if(value)setOrbMode("speaking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
 function setOrbMode(mode){$("miniOrb").classList.remove("listening","speaking");if(mode)$("miniOrb").classList.add(mode);}
 function detectSpeechLanguage(text){
   if(preferredVoiceLanguage!=="auto")return preferredVoiceLanguage;
@@ -88,10 +88,10 @@ function setupRecognition(){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SpeechRecognition){$("micBtn").disabled=true;$("voiceStatus").textContent="Распознавание не поддерживается";return;}
   recognition=new SpeechRecognition();recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;recognition.continuous=false;recognition.interimResults=true;
-  recognition.onstart=()=>{recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Слушаю… (авто — базовый язык русский)":"Слушаю…";$("micBtn").classList.add("active");setOrbMode("listening");};
+  recognition.onstart=()=>{recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Слушаю… (базовый язык русский)":"Слушаю…";$("chat").classList.add("voice-active");$("micBtn").classList.add("active");setOrbMode("listening");};
   recognition.onresult=e=>{let finalText="";let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}const value=(finalText||interim).trim();$("prompt").value=value;if(finalText.trim()){recognition.stop();$("chatForm").requestSubmit();}};
-  recognition.onerror=e=>{$("voiceStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону":"Ошибка микрофона: "+e.error;};
-  recognition.onend=()=>{$("micBtn").classList.remove("active");setOrbMode("");if($("voiceStatus").textContent==="Слушаю…")$("voiceStatus").textContent="Голос готов";};
+  recognition.onerror=e=>{$("chat").classList.remove("voice-active");$("voiceStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону":"Ошибка микрофона: "+e.error;};
+  recognition.onend=()=>{$("micBtn").classList.remove("active");$("chat").classList.remove("voice-active");setOrbMode("");if($("voiceStatus").textContent.startsWith("Слушаю"))$("voiceStatus").textContent="Нажми микрофон, чтобы говорить";};
 }
 setupRecognition();
 
@@ -209,7 +209,7 @@ async function startKarim(){
   if(engine||enginePromise)return enginePromise;
   $("loadBtn").disabled=true;
   $("loadStatus").textContent="Карим автоматически запускается. При первом запуске потребуется интернет для загрузки локальной модели.";
-  setState("Запуск Карима…");
+  setState("Запуск Карима…");$("chatModel").textContent="Загрузка локальной модели…";
   enginePromise=(async()=>{
     try{
       const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
@@ -221,7 +221,7 @@ async function startKarim(){
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
       addMessage("assistant","Привет! Я Карим — главный ИИ OxygenGPT. Сейчас подготовлю помощников UNI. ⚛️");
     }catch(err){
-      console.error(err);setState("Карим не запущен");
+      console.error(err);setState("Карим не запущен");$("chatModel").textContent="Не удалось запустить модель · проверь WebGPU и память";
       $("loadStatus").textContent="Не удалось запустить локальную модель: "+(err?.message||"ошибка WebGPU")+". Проверь подключение и свободную память.";
       $("loadBtn").disabled=false;enginePromise=null;
     }
