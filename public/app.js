@@ -78,6 +78,6 @@ function startVoice(){if(!recognition&&!setupRecognition())return;if(!recognitio
 function toggleVoice(){if(listening){recognition?.stop();setListening(false);}else startVoice();}
 orb.addEventListener("click",toggleVoice);orb.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleVoice();}});
 toggle.addEventListener("click",toggleVoice);
-function speak(text){if(!voiceEnabled||!("speechSynthesis"in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ru-RU";utterance.rate=.92;utterance.pitch=.82;utterance.onstart=()=>orb.classList.add("speaking");utterance.onend=()=>orb.classList.remove("speaking");utterance.onerror=()=>orb.classList.remove("speaking");window.speechSynthesis.speak(utterance);}
+function speak(text){if(!voiceEnabled||!("speechSynthesis"in window))return;window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang="ru-RU";utterance.rate=.88;utterance.pitch=.72;utterance.onstart=()=>orb.classList.add("speaking");utterance.onend=()=>orb.classList.remove("speaking");utterance.onerror=()=>orb.classList.remove("speaking");window.speechSynthesis.speak(utterance);}
 mute.addEventListener("click",()=>{voiceEnabled=!voiceEnabled;mute.textContent="ГОЛОС: "+(voiceEnabled?"ВКЛ":"ВЫКЛ");if(!voiceEnabled&&"speechSynthesis"in window)window.speechSynthesis.cancel();});
 renderHistory();if(currentId)openChat(currentId);
