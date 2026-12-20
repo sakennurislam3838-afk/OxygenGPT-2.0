@@ -9,6 +9,7 @@ let recognition = null;
 let speakReplies = true;
 let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
+let preferredOutputVoice = "auto";
 const history = [];
 const state = $("engineState");
 
@@ -29,26 +30,50 @@ function detectSpeechLanguage(text){
   if(/[ğışçöü]/i.test(text))return "tr-TR";
   return "en-GB";
 }
+function getOutputVoice(lang){
+  const voices=window.speechSynthesis.getVoices();
+  if(preferredOutputVoice!=="auto"){
+    const selected=voices.find(v=>v.voiceURI===preferredOutputVoice);
+    if(selected)return selected;
+  }
+  const prefix=lang.toLowerCase().slice(0,2);
+  const candidates=voices.filter(v=>v.lang.toLowerCase().startsWith(prefix));
+  return (prefix==="en"?candidates.find(v=>v.lang.toLowerCase().startsWith("en-gb")):null)
+    ||candidates.find(v=>/natural|premium|enhanced/i.test(v.name))
+    ||candidates.find(v=>/daniel|george|arthur|oliver|male/i.test(v.name))
+    ||candidates.find(v=>v.localService)||candidates[0]||null;
+}
+function refreshOutputVoices(){
+  if(!("speechSynthesis" in window))return;
+  const select=$("outputVoice");if(!select)return;
+  const current=preferredOutputVoice;
+  const voices=window.speechSynthesis.getVoices();
+  select.replaceChildren(new Option("Автовыбор · стиль JARVIS","auto"));
+  voices.forEach(v=>select.add(new Option(v.name+" · "+v.lang,v.voiceURI)));
+  select.value=voices.some(v=>v.voiceURI===current)?current:"auto";
+}
 function speakText(text){
   if(!speakReplies||!("speechSynthesis" in window)||!text)return;
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.lang=detectSpeechLanguage(text);
+  // Original JARVIS-inspired delivery: measured pace and a restrained, lower pitch.
   utterance.rate=0.88;utterance.pitch=0.72;utterance.volume=0.92;
-  const voices=window.speechSynthesis.getVoices();
-  const langPrefix=utterance.lang.toLowerCase().slice(0,2);
-  const candidates=voices.filter(v=>v.lang.toLowerCase().startsWith(langPrefix));
-  const voice=candidates.find(v=>/natural|premium|enhanced/i.test(v.name))
-    ||(langPrefix==="en"?candidates.find(v=>v.lang.toLowerCase().startsWith("en-gb")):null)
-    ||candidates.find(v=>/daniel|george|arthur|oliver|male/i.test(v.name))
-    ||candidates.find(v=>v.localService)
-    ||candidates[0];
-  if(voice)utterance.voice=voice;
+  const voice=getOutputVoice(utterance.lang);if(voice)utterance.voice=voice;
   utterance.onstart=()=>setOrbMode("speaking");
   utterance.onend=()=>setOrbMode("");
   utterance.onerror=()=>setOrbMode("");
   window.speechSynthesis.speak(utterance);
 }
+if("speechSynthesis" in window){
+  refreshOutputVoices();
+  window.speechSynthesis.onvoiceschanged=refreshOutputVoices;
+}
+$("outputVoice").addEventListener("change",e=>{preferredOutputVoice=e.target.value;});
+$("voiceTest").addEventListener("click",()=>{
+  const sample=preferredVoiceLanguage==="kk-KZ"?"Сәлем. Мен OxygenGPT. Қалай көмектесе аламын?":preferredVoiceLanguage==="en-US"?"Good day. Oxygen systems are ready. How may I assist?":"Здравствуйте. Я OxygenGPT. Системы готовы. Чем могу помочь?";
+  speakText(sample);
+});
 function setupRecognition(){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SpeechRecognition){$("micBtn").disabled=true;$("voiceStatus").textContent="Распознавание не поддерживается";return;}
