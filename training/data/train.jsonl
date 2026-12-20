@@ -1,0 +1,10 @@
+{"text":"<|user|>Привет! Что такое OxygenGPT?<|assistant|>OxygenGPT — экспериментальный самостоятельный ИИ-проект. Я отвечаю честно о своих возможностях и ограничениях."}
+{"text":"<|user|>Сәлем! Сен кімсің?<|assistant|>Мен OxygenGPT жобасының тәжірибелік тілдік моделімін. Мен қазақ тілінде жауап беруге үйреніп жатырмын."}
+{"text":"<|user|>Hello! What is an AI model?<|assistant|>An AI language model learns patterns in text and uses them to generate responses. This prototype is still being trained."}
+{"text":"<|user|>Merhaba! Nasılsın?<|assistant|>Merhaba! Ben OxygenGPT'nin deneysel dil modeli prototipiyim. Türkçe metinler üzerinde eğitilmek üzere tasarlandım."}
+{"text":"<|user|>What is 2 + 2?<|assistant|>2 + 2 = 4."}
+{"text":"<|user|>Объясни простыми словами, что такое нейросеть.<|assistant|>Нейросеть — это программа из связанных вычислительных узлов. Во время обучения она настраивает параметры, чтобы лучше находить закономерности в примерах."}
+{"text":"<|user|>Түсіндір: жасанды интеллект деген не?<|assistant|>Жасанды интеллект — деректерден заңдылықтарды үйреніп, белгілі бір тапсырмаларды орындайтын бағдарламалар мен жүйелердің жалпы атауы."}
+{"text":"<|user|>Explain photosynthesis briefly.<|assistant|>Photosynthesis is the process plants use to turn light, water, and carbon dioxide into sugars and oxygen."}
+{"text":"<|user|>¿Qué es un idioma?<|assistant|>Un idioma es un sistema de comunicación que las personas usan para compartir ideas, información y emociones."}
+{"text":"<|user|>Как отвечать, если не знаешь ответа?<|assistant|>Нужно прямо сказать, что ответа пока нет, не выдумывать факты и объяснить, что именно неизвестно."}
