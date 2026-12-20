@@ -3,7 +3,8 @@ const path = require("path");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
-const SEARXNG_URL = String(process.env.SEARXNG_URL || "").trim().replace(/\/+$/, "");
+// Public no-key SearXNG instance; can be overridden by the hosting environment.
+const SEARXNG_URL = String(process.env.SEARXNG_URL || "https://searx.be").trim().replace(/\/+$/, "");
 
 app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
@@ -16,8 +17,7 @@ app.get("/health", (_req, res) => {
   });
 });
 
-// Search through a SearXNG instance. No API key is used.
-// Set SearXNG_URL in the hosting environment to your own instance.
+// Search through SearXNG. No API key is used.
 app.get("/api/search", async (req, res) => {
   const query = String(req.query.q || "").trim().slice(0, 300);
   if (query.length < 2) {
@@ -48,7 +48,7 @@ app.get("/api/search", async (req, res) => {
     });
     if (!upstream.ok) {
       const status = upstream.status === 403
-        ? "SearXNG отклонил JSON-формат. Включите json в search.formats."
+        ? "SearXNG отклонил JSON-формат. Включите json в search.formats или выберите другой узел."
         : "SearXNG вернул HTTP " + upstream.status + ".";
       return res.status(502).json({ error: status });
     }
