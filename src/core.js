@@ -43,7 +43,7 @@ export async function handleMessage(message) {
   const status = getRuntimeStatus();
   if (!status.available) {
     const searchSummary = sources.length
-      ? "\\n\\nSmartNet нашёл материалы, но локальная языковая модель пока не запущена, поэтому сформировать полноценное объяснение сейчас не может.\\n" + sources.map((item, index) => "[" + (index + 1) + "] " + item.title + "\\n" + item.url + (item.snippet ? "\\n" + item.snippet : "")).join("\\n\\n")
+      ? "\n\nSmartNet нашёл материалы, но локальная языковая модель пока не запущена, поэтому сформировать полноценное объяснение сейчас не может.\n" + sources.map((item, index) => "[" + (index + 1) + "] " + item.title + "\n" + item.url + (item.snippet ? "\n" + item.snippet : "")).join("\n\n")
       : "";
     return {
       reply: "Я получил сообщение, но локальная языковая модель ещё не установлена и не запущена. OxygenGPT не отправляет запросы сторонним облачным ИИ." + searchSummary,
