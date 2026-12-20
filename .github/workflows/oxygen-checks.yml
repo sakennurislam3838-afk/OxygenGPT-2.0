@@ -1,0 +1,20 @@
+name: Oxygen checks
+on:
+  push:
+    branches: [main, oxygen-1.1-uni-system]
+  pull_request:
+    branches: [main]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check app.js
+          node --check uni.js
+      - name: Run Oxygen smoke checks
+        run: node scripts/smoke-check.mjs
