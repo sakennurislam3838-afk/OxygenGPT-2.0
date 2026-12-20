@@ -17,7 +17,7 @@ function tryMath(message) {
 }
 
 function needsWebSearch(message) {
-  return /\\b(сегодня|сейчас|свеж(ие|ая|ую)|последн(ие|яя|юю)|актуальн(ые|ая|ую)|новости|курс|погода|цена|расписание)\\b|найди в интернете|поищи в интернете|поиск в интернете|найди источники|найди сайты|что произошло|на данный момент/i.test(message);
+  return /\b(сегодня|сейчас|свеж(ие|ая|ую)|последн(ие|яя|юю)|актуальн(ые|ая|ую)|новости|курс|погода|цена|расписание)\b|найди в интернете|поищи в интернете|поиск в интернете|найди источники|найди сайты|что произошло|на данный момент/i.test(message);
 }
 
 export async function handleMessage(message) {
@@ -26,16 +26,16 @@ export async function handleMessage(message) {
   if (needsWebSearch(message)) {
     sources = await searchWeb(message);
     webContext = sources.map((item, index) =>
-      "[" + (index + 1) + "] " + item.title + "\\nURL: " + item.url +
-      (item.snippet ? "\\nОписание: " + item.snippet : "") +
-      (item.content ? "\\nМатериал страницы: " + item.content : "")
-    ).join("\\n\\n");
+      "[" + (index + 1) + "] " + item.title + "\nURL: " + item.url +
+      (item.snippet ? "\nОписание: " + item.snippet : "") +
+      (item.content ? "\nМатериал страницы: " + item.content : "")
+    ).join("\n\\n");
     if (!webContext) {
       return { reply: "Oxygen SmartNet не нашёл доступных страниц по этому запросу. Попробуй сформулировать его иначе.", engine: "oxygen-smartnet", capability: "web-search", sources: [] };
     }
   }
   const request = webContext
-    ? "Ты OxygenGPT — независимый локальный ИИ. Используй найденные ниже материалы, сопоставь сведения, объясни ответ своими словами и укажи источники по номерам. Не выдумывай факты; если источники расходятся или данных мало, скажи об этом.\\n\\nЗапрос пользователя: " + message + "\\n\\nНайденные материалы:\\n" + webContext
+    ? "Ты OxygenGPT — независимый локальный ИИ. Используй найденные ниже материалы, сопоставь сведения, объясни ответ своими словами и укажи источники по номерам. Не выдумывай факты; если источники расходятся или данных мало, скажи об этом.\\n\\nЗапрос пользователя: " + message + "\n\\nНайденные материалы:\\n" + webContext
     : message;
 
   const math = tryMath(message);
@@ -48,6 +48,7 @@ export async function handleMessage(message) {
       capability: "local-model-unavailable"
     };
   }
-  const reply = await generateLocalReply(message);
-  return { reply, engine: "oxygen-local-runtime", capability: "language-model" };
+  const reply = await generateLocalReply(request);
+  const sourceList = sources.length ? "\n\nИсточники:\n" + sources.map((item, index) => "[" + (index + 1) + "] " + item.title + " — " + item.url).join("\n") : "";
+  return { reply: reply + sourceList, engine: sources.length ? "oxygen-smartnet+local-runtime" : "oxygen-local-runtime", capability: sources.length ? "web-research-and-explanation" : "language-model", sources: sources.map(({ title, url }) => ({ title, url })) };
 }
