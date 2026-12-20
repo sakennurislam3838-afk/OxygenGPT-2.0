@@ -6,10 +6,8 @@ let deferredInstall = null;
 let generating = false;
 let stopRequested = false;
 let recognition = null;
-let speakReplies = true;
 let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
-let preferredOutputVoice = "auto";
 const history = [];
 const MEMORY_KEY = "oxygen-karim-memory-v1";
 let memories = loadMemories();
@@ -22,68 +20,24 @@ function findMemory(query){const q=memoryTokens(query).filter(w=>!/(помниш
 function animateMemorySearch(){const chat=$("chat");chat.classList.add("memory-searching");$("memoryPanel").hidden=true;}
 function finishMemorySearch(){ $("chat").classList.remove("memory-searching"); }
 const state = $("engineState");
+const OXYGEN_QUOTES=[
+  {text:"Большие открытия начинаются с правильного вопроса.",author:"OxygenGPT"},
+  {text:"Знание становится силой, когда его применяют.",author:"Научная мысль"},
+  {text:"Не бойся сложных вопросов — разбирай их по шагам.",author:"Карим"},
+  {text:"Любопытство — начало каждого открытия.",author:"OxygenGPT"},
+  {text:"Точность важнее поспешности.",author:"Принцип исследования"},
+  {text:"Каждая новая идея начинается с попытки понять.",author:"Карим"}
+];
+let quoteIndex=Math.floor(Math.random()*OXYGEN_QUOTES.length);
+function showQuote(){const q=OXYGEN_QUOTES[quoteIndex];const text=$("quoteText"),author=$("quoteAuthor");if(text&&author){text.textContent="“"+q.text+"”";author.textContent="— "+q.author;}}
+showQuote();
+setInterval(()=>{quoteIndex=(quoteIndex+1)%OXYGEN_QUOTES.length;showQuote();},12000);
+
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
 function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
-function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;$("chat").classList.toggle("thinking",value);if(value)setOrbMode("speaking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
-function setOrbMode(mode){$("miniOrb").classList.remove("listening","speaking");if(mode)$("miniOrb").classList.add(mode);}
-function detectSpeechLanguage(text){
-  if(preferredVoiceLanguage!=="auto")return preferredVoiceLanguage;
-  if(/[әғқңөұүі]/i.test(text))return "kk-KZ";
-  if(/[а-яё]/i.test(text))return "ru-RU";
-  if(/[\u0600-\u06FF]/.test(text))return "ar-SA";
-  if(/[\u0900-\u097F]/.test(text))return "hi-IN";
-  if(/[\u4E00-\u9FFF]/.test(text))return "zh-CN";
-  if(/[áéíóúñ¿¡]/i.test(text))return "es-ES";
-  if(/[àâçéèêëîïôûùüÿœ]/i.test(text))return "fr-FR";
-  if(/[äöüß]/i.test(text))return "de-DE";
-  if(/[ğışçöü]/i.test(text))return "tr-TR";
-  return "en-GB";
-}
-function getOutputVoice(lang){
-  const voices=window.speechSynthesis.getVoices();
-  if(preferredOutputVoice!=="auto"){
-    const selected=voices.find(v=>v.voiceURI===preferredOutputVoice);
-    if(selected)return selected;
-  }
-  const prefix=lang.toLowerCase().slice(0,2);
-  const candidates=voices.filter(v=>v.lang.toLowerCase().startsWith(prefix));
-  return (prefix==="en"?candidates.find(v=>v.lang.toLowerCase().startsWith("en-gb")):null)
-    ||candidates.find(v=>/natural|premium|enhanced/i.test(v.name))
-    ||candidates.find(v=>/daniel|george|arthur|oliver|male/i.test(v.name))
-    ||candidates.find(v=>v.localService)||candidates[0]||null;
-}
-function refreshOutputVoices(){
-  if(!("speechSynthesis" in window))return;
-  const select=$("outputVoice");if(!select)return;
-  const current=preferredOutputVoice;
-  const voices=window.speechSynthesis.getVoices();
-  select.replaceChildren(new Option("Автовыбор · стиль JARVIS","auto"));
-  voices.forEach(v=>select.add(new Option(v.name+" · "+v.lang,v.voiceURI)));
-  select.value=voices.some(v=>v.voiceURI===current)?current:"auto";
-}
-function speakText(text){
-  if(!speakReplies||!("speechSynthesis" in window)||!text)return;
-  window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);
-  utterance.lang=detectSpeechLanguage(text);
-  // Original JARVIS-inspired delivery: measured pace and a restrained, lower pitch.
-  utterance.rate=0.88;utterance.pitch=0.72;utterance.volume=0.92;
-  const voice=getOutputVoice(utterance.lang);if(voice)utterance.voice=voice;
-  utterance.onstart=()=>setOrbMode("speaking");
-  utterance.onend=()=>setOrbMode("");
-  utterance.onerror=()=>setOrbMode("");
-  window.speechSynthesis.speak(utterance);
-}
-if("speechSynthesis" in window){
-  refreshOutputVoices();
-  window.speechSynthesis.onvoiceschanged=refreshOutputVoices;
-}
-$("outputVoice").addEventListener("change",e=>{preferredOutputVoice=e.target.value;});
-$("voiceTest").addEventListener("click",()=>{
-  const sample=preferredVoiceLanguage==="kk-KZ"?"Сәлем. Мен OxygenGPT. Қалай көмектесе аламын?":preferredVoiceLanguage==="en-US"?"Good day. Oxygen systems are ready. How may I assist?":"Здравствуйте. Я OxygenGPT. Системы готовы. Чем могу помочь?";
-  speakText(sample);
-});
+function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;$("chat").classList.toggle("thinking",value);if(value)setOrbMode("thinking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
+function setOrbMode(mode){$("miniOrb").classList.remove("listening","thinking");if(mode)$("miniOrb").classList.add(mode);}
 function setupRecognition(){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SpeechRecognition){$("micBtn").disabled=true;$("voiceStatus").textContent="Распознавание не поддерживается";return;}
@@ -232,7 +186,7 @@ $("loadBtn").addEventListener("click",startKarim);
 
 
 $("chatForm").addEventListener("submit",async e=>{
-  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||!engine||generating)return;
+  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;if(!engine){addMessage("assistant","Карим ещё не подключился. Проверь статус запуска модели и нажми «Повторить запуск», если кнопка доступна.");return;}
   input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
   const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
@@ -256,7 +210,7 @@ $("chatForm").addEventListener("submit",async e=>{
       if(piece){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;}
       if(stopRequested)break;
     }
-    if(answer){if(sources.length){answer+="\n\nИнтернет-источники:\n"+sources.map((s,i)=>"["+String(i+1)+"] ["+s.source+"] "+s.title+" — "+s.url).join("\n");bubble.textContent=answer;}history.push({role:"assistant",content:answer});speakText(answer);}
+    if(answer){if(sources.length){answer+="\n\nИнтернет-источники:\n"+sources.map((s,i)=>"["+String(i+1)+"] ["+s.source+"] "+s.title+" — "+s.url).join("\n");bubble.textContent=answer;}history.push({role:"assistant",content:answer});}
     else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
     try{localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-30)));}catch{}
   }catch(err){
@@ -287,11 +241,7 @@ $("micBtn").addEventListener("click",()=>{
   try{if($("micBtn").classList.contains("active"))recognition.stop();else recognition.start();}
   catch(err){$("voiceStatus").textContent="Микрофон сейчас занят";}
 });
-$("speakToggle").addEventListener("click",()=>{
-  speakReplies=!speakReplies;$("speakToggle").classList.toggle("active",speakReplies);
-  $("speakToggle").innerHTML=speakReplies?"<span>◖</span> Озвучивать ответы":"<span>◖</span> Без озвучки";
-  if(!speakReplies&&"speechSynthesis"in window)window.speechSynthesis.cancel();
-});
+
 
  
 // Orbital attachment picker: files remain local in this browser session.
