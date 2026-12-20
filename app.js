@@ -8,6 +8,7 @@ let stopRequested = false;
 let recognition = null;
 let speakReplies = true;
 let voiceEnabled = false;
+let preferredVoiceLanguage = "auto";
 const history = [];
 const state = $("engineState");
 
@@ -15,11 +16,24 @@ function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.cla
 function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;return el;}
 function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=value;}
 function setOrbMode(mode){$("miniOrb").classList.remove("listening","speaking");if(mode)$("miniOrb").classList.add(mode);}
+function detectSpeechLanguage(text){
+  if(preferredVoiceLanguage!=="auto")return preferredVoiceLanguage;
+  if(/[әғқңөұүі]/i.test(text))return "kk-KZ";
+  if(/[а-яё]/i.test(text))return "ru-RU";
+  if(/[\u0600-\u06FF]/.test(text))return "ar-SA";
+  if(/[\u0900-\u097F]/.test(text))return "hi-IN";
+  if(/[\u4E00-\u9FFF]/.test(text))return "zh-CN";
+  if(/[áéíóúñ¿¡]/i.test(text))return "es-ES";
+  if(/[àâçéèêëîïôûùüÿœ]/i.test(text))return "fr-FR";
+  if(/[äöüß]/i.test(text))return "de-DE";
+  if(/[ğışçöü]/i.test(text))return "tr-TR";
+  return "en-US";
+}
 function speakText(text){
   if(!speakReplies||!("speechSynthesis" in window)||!text)return;
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
-  utterance.lang=/[а-яё]/i.test(text)?"ru-RU":"en-US";
+  utterance.lang=detectSpeechLanguage(text);
   utterance.rate=0.92;utterance.pitch=0.82;utterance.volume=0.9;
   const voices=window.speechSynthesis.getVoices();
   const voice=voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().slice(0,2))&&/natural|premium|enhanced/i.test(v.name))
@@ -33,13 +47,14 @@ function speakText(text){
 function setupRecognition(){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SpeechRecognition){$("micBtn").disabled=true;$("voiceStatus").textContent="Распознавание не поддерживается";return;}
-  recognition=new SpeechRecognition();recognition.lang="ru-RU";recognition.continuous=false;recognition.interimResults=true;
-  recognition.onstart=()=>{$("voiceStatus").textContent="Слушаю…";$("micBtn").classList.add("active");setOrbMode("listening");};
+  recognition=new SpeechRecognition();recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;recognition.continuous=false;recognition.interimResults=true;
+  recognition.onstart=()=>{recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Слушаю… (авто — базовый язык русский)":"Слушаю…";$("micBtn").classList.add("active");setOrbMode("listening");};
   recognition.onresult=e=>{let finalText="";let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}$("prompt").value=(finalText||interim).trim();};
   recognition.onerror=e=>{$("voiceStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону":"Ошибка микрофона: "+e.error;};
   recognition.onend=()=>{$("micBtn").classList.remove("active");setOrbMode("");if($("voiceStatus").textContent==="Слушаю…")$("voiceStatus").textContent="Голос готов";};
 }
 setupRecognition();
+$("voiceLanguage").addEventListener("change",e=>{preferredVoiceLanguage=e.target.value;if(recognition)recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Авто: язык ответа определяется по тексту":"Язык речи: "+e.target.options[e.target.selectedIndex].text;});
 
 async function checkDevice(){
   const supported=!!navigator.gpu;
