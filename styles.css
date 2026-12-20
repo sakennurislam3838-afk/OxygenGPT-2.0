@@ -38,3 +38,11 @@
 .quote-card span{margin-top:12px;color:#c49b45;font-size:10px;letter-spacing:.12em;text-transform:uppercase}
 .mini-orb.thinking{box-shadow:0 0 0 5px #f5b82e20,0 0 28px #f5b82e88;animation:orbPulse .85s ease-in-out infinite}
 .mini-orb.speaking{animation:none}
+
+.web-search-results{display:grid;gap:9px;margin-top:12px}
+.web-result{padding:11px 12px;border:1px solid var(--line,#292b34);border-radius:12px;background:#11131a}
+.web-result small{display:block;color:var(--muted);font-size:9px;margin-bottom:4px}
+.web-result a{color:var(--accent);font-size:12px;font-weight:700;text-decoration:none;overflow-wrap:anywhere}
+.web-result p{font-size:10px;line-height:1.5;color:var(--muted);margin:6px 0 0}
+.search-settings input{width:100%;margin:6px 0;padding:10px;border:1px solid var(--line,#292b34);border-radius:9px;background:#0b0d12;color:var(--text,#fff)}
+.search-settings button{margin:5px 0;padding:9px 12px;border:0;border-radius:9px;background:var(--accent);color:#10140b;font-weight:700}
