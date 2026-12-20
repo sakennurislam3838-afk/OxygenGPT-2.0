@@ -11,6 +11,8 @@ let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
 let preferredOutputVoice = "auto";
 const history = [];
+const UNI = window.OxygenUNI;
+let activeTeam = UNI?.getSavedTeam?.() || "K";
 const state = $("engineState");
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
@@ -97,7 +99,7 @@ async function checkDevice(){
   $("loadBtn").disabled=!supported;
   if(!supported)$("loadStatus").textContent="Без WebGPU эта локальная модель в браузере не запустится. Серверный AI API не используется.";
 }
-checkDevice();
+checkDevice().then(()=>{ if(navigator.gpu) $("loadBtn").click(); });
 
 $("loadBtn").addEventListener("click",async()=>{
   if(engine||enginePromise)return;
@@ -106,9 +108,9 @@ $("loadBtn").addEventListener("click",async()=>{
     try{
       const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
       engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{$("loadStatus").textContent=p.text||("Загрузка модели: "+Math.round((p.progress||0)*100)+"%");}});
-      setState("Локальный ИИ готов",true);$("loadStatus").textContent="Модель готова. Генерация выполняется на этом устройстве.";
+      document.querySelector(".orb")?.classList.remove("rainbow");setState("Karim готов · локальный ИИ",true);$("loadStatus").textContent="Karim готов. Остальные UNI-профили доступны через переключатель.";
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
-      addMessage("assistant","Привет! Я OxygenGPT. Я работаю локально в браузере — без внешнего AI API.");
+      addMessage("assistant","Привет! Я Karim — основная универсальная команда Oxygen. Остальные UNI-профили можно выбрать сверху.");
     }catch(err){
       console.error(err);setState("Модель не запущена");$("loadStatus").textContent="Не удалось запустить модель: "+(err?.message||"ошибка WebGPU")+". Проверь поддержку WebGPU и свободную память.";
       $("loadBtn").disabled=false;enginePromise=null;
@@ -122,9 +124,17 @@ $("chatForm").addEventListener("submit",async e=>{
   input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
   const bubble=addMessage("assistant","");setGenerating(true);stopRequested=false;
   let answer="";
+  let sourceResults=[];
   try{
+    if(UNI?.shouldSearch?.(content)){
+      $("webStatus").textContent="Ищу в Wikipedia…";
+      try{ sourceResults=await UNI.searchWeb(content); }
+      catch(searchError){ console.warn("Web search unavailable",searchError); $("webStatus").textContent="Поиск временно недоступен"; }
+    }
+    const webContext=sourceResults.map((item,i)=>(i+1)+". "+item.title+" — "+item.snippet+" ("+item.url+")").join("\n");
+    const systemPrompt=UNI?.buildSystemPrompt?.(activeTeam,webContext) || "Ты Oxygen, честный ИИ-помощник.";
     const stream=await engine.chat.completions.create({
-      messages:[{role:"system",content:"Ты OxygenGPT — полезный, честный и дружелюбный ИИ-помощник. Отвечай на языке пользователя. Пиши кратко и по делу. Не утверждай, что умеешь выполнять действия, которых не выполнял."},...history.slice(-12)],
+      messages:[{role:"system",content:systemPrompt},...history.slice(-12)],
       temperature:0.65,max_tokens:256,stream:true
     });
     for await(const chunk of stream){
@@ -132,10 +142,14 @@ $("chatForm").addEventListener("submit",async e=>{
       if(piece){answer+=piece;bubble.textContent=answer;$("messages").scrollTop=$("messages").scrollHeight;}
       if(stopRequested)break;
     }
-    if(answer){history.push({role:"assistant",content:answer});speakText(answer);}
-    else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
+    if(answer){
+      if(sourceResults.length){ answer+="\n\nИсточники:\n"+sourceResults.map((item,i)=>(i+1)+". "+item.title+" — "+item.url).join("\n"); bubble.textContent=answer; }
+      history.push({role:"assistant",content:answer});speakText(answer);
+    } else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
+    $("webStatus").textContent=sourceResults.length?"Найдено источников: "+sourceResults.length:"Веб-поиск: Wikipedia";
     try{localStorage.setItem("oxygen-history",JSON.stringify(history.slice(-30)));}catch{}
   }catch(err){
+    $("webStatus").textContent="Веб-поиск: Wikipedia";
     bubble.textContent=answer?answer+"\n\n[Генерация остановлена]":"Ошибка локальной генерации: "+(err?.message||"неизвестная ошибка");
   }finally{setGenerating(false);$("prompt").disabled=false;$("prompt").focus();}
 });
@@ -187,3 +201,9 @@ function renderAttachments(){
 function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();$("attachmentHint").textContent=selectedAttachments.length?"Выбрано: "+selectedAttachments.length+" · до 5 файлов":"Атом вложений · нажми на центр";}
 $("photoInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("fileInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
+
+window.addEventListener("oxygen:teamchange", event => {
+  activeTeam = event.detail.key;
+  const modelLabel = $("chatModel");
+  if (modelLabel) modelLabel.textContent = "UNI " + event.detail.key + " · " + event.detail.name + " · общий локальный движок";
+});

@@ -1,41 +1,45 @@
-# OxygenGPT 2.0 — Blen
+# Oxygen 1.1
 
-OxygenGPT is a **local-first browser AI**. The website is a static PWA; language-model inference runs in the visitor's browser using WebGPU and WebLLM. Chat prompts are not sent to OpenRouter, Gemini, or another hosted AI API.
+Oxygen is a local-first browser AI. The language model runs on the visitor's device through WebGPU and WebLLM.
 
-## Run locally
+## Start
 
-Serve the repository root over localhost (WebGPU requires a secure context; localhost is allowed):
+Serve the repository root on localhost or deploy it as a static site:
 
 ```bash
 python -m http.server 8000
 ```
 
-Open http://localhost:8000 in a recent Chromium-based browser with WebGPU enabled.
+Open `http://localhost:8000` in a recent Chromium browser with WebGPU support.
 
-## Deploy the website for free
+## AI runtime
 
-Deploy the **repository root** as a static site on GitHub Pages or Cloudflare Pages:
+- Local model: `Qwen3-1.7B-q4f16_1-MLC`
+- Runtime: WebLLM, loaded from the public ESM CDN.
+- Inference runs on the user's device; prompts are not sent to a hosted AI model API.
+- Oxygen 1.1 begins model initialization automatically when the app opens. The interface appears immediately, but the model cannot answer until the first model download and WebGPU initialization finish.
+- Model files may be cached by the browser after a successful download. Offline startup depends on the browser cache and previously downloaded runtime/model files.
 
-- Build command: none
-- Output directory: `/` (repository root)
-- No environment variables or API keys required
+## UNI team selector
 
-Do not deploy the old `src` Node/Ollama service for this browser-only version.
+- UNI K — Karim (purple), default universal fallback
+- UNI C — Civic (blue)
+- UNI S — Shon (red)
+- UNI V — VAC (green)
+- UNI J — JARVIS (yellow)
 
-## Local AI
+All five profiles currently share the same local Qwen model and use different system instructions/team state. They are not five separate trained models yet. Team-specific task routing can be refined when specializations are defined.
 
-- Browser runtime: WebLLM (loaded as an ES module)
-- Default model: `Qwen3-0.6B-q4f16_1-MLC`
-- Inference: WebGPU on the user's device
-- Approximate WebGPU memory requirement: 1.4 GB (device-dependent); model files are downloaded on first use and cached by the browser where supported.
-- Initial download requires internet. Device/browser support and available memory vary; some phones may not be able to load the model or may run it slowly.
+## Online search
+
+The first web-search adapter uses the public Russian Wikipedia MediaWiki API. It returns up to five article snippets and source links when the user explicitly asks to search. Internet access is required. This is not yet a full-web search engine; see [WEB_SEARCH.md](./WEB_SEARCH.md).
 
 ## PWA
 
-The manifest and service worker provide an installable app shell. The AI runtime and model are downloaded separately; the model is not bundled into the Android APK. Offline use is possible only after the required files have been downloaded and cached successfully.
+The manifest and service worker provide an installable app shell. The model is downloaded separately and is not bundled into the APK.
 
-## Important limitations
+## Limitations
 
-This is not an infinite computer: the device supplies the RAM, GPU and battery. Static hosting serves the website only; it does not perform AI inference. No cloud AI service or API key is configured.
-
-Never commit private credentials or large model weights to this repository.
+- WebGPU support and available device memory vary; some phones may fail to load a 1.7B model or may generate slowly.
+- The first-time model download can be large and cannot be skipped while still claiming the model is ready.
+- Never commit private credentials or large model weights to this repository.
