@@ -2,6 +2,26 @@ const $ = (id) => document.getElementById(id);
 const form=$("chat-form"),input=$("message"),messages=$("messages"),welcome=$("welcome"),thinking=$("thinking");
 const modelSelect=$("model-select"),sidebar=$("sidebar"),historyNav=$("chat-history"),screen=$("voice-screen");
 let busy=false,recognition=null,listening=false,voiceEnabled=true;
+const MODEL_INFO={
+ k:{name:"Karim",color:"#45c8ff",role:"Ты Karim (UNI K): универсальный помощник. Отвечай ясно, логично и по делу."},
+ c:{name:"Civic",color:"#ff5964",role:"Ты Civic (UNI C): спокойный, точный и структурный помощник. Проверяй логику и объясняй решения."},
+ l:{name:"Lora",color:"#b68aff",role:"Ты Lora (UNI L): творческий, внимательный помощник. Предлагай ясные идеи и бережно объясняй."},
+ y:{name:"Yan",color:"#59d98b",role:"Ты Yan (UNI Y): технический помощник. Разбивай сложные задачи на практические шаги."},
+ v:{name:"Valeriy",color:"#ff9d45",role:"Ты Valeriy (UNI V): аналитический помощник. Сравнивай варианты и аргументируй выводы."},
+ j:{name:"JARVIS",color:"#ffd65c",role:"Ты JARVIS (UNI J): голосовой помощник в стиле лаконичного цифрового ассистента. Отвечай естественно и кратко."}
+};
+function activeModel(){return MODEL_INFO[modelSelect?.value||"k"]||MODEL_INFO.k;}
+function syncModelUI(){
+ const model=activeModel(),key=modelSelect?.value||"k";
+ document.querySelectorAll(".model-chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.model===key));
+ const atom=document.querySelector(".atom-wrap");if(atom){atom.style.setProperty("--model-color",model.color);atom.dataset.model=key;}
+ const brandAtom=document.querySelector(".brand-atom");if(brandAtom)brandAtom.style.setProperty("--model-color",model.color);
+ if(thinking){const label=thinking.querySelector("em");if(label)label.textContent="UNI "+key.toUpperCase()+" — "+model.name+" думает...";}
+}
+modelSelect?.addEventListener("change",syncModelUI);
+document.querySelectorAll(".model-chip").forEach(chip=>chip.addEventListener("click",()=>{if(modelSelect){modelSelect.value=chip.dataset.model;syncModelUI();}}));
+syncModelUI();
+
 let nativeRequestId=0;
 const nativePending=new Map();
 window.OxygenNativeResult=(id,answer)=>{
@@ -13,7 +33,7 @@ function runLocalAI(message){
   if(!window.OxygenNative||!window.OxygenNative.isReady()){reject(new Error("Локальная модель ещё загружается."));return;}
   const id=++nativeRequestId;
   nativePending.set(id,resolve);
-  window.OxygenNative.chat(message,id);
+  window.OxygenNative.chat(activeModel().role+"\n\nСообщение пользователя: "+message,id);
  });
 }
 const STORAGE_KEY="oxygen-uni-chat-library-v1";
@@ -42,13 +62,13 @@ function openChat(id){const chat=chats.find(c=>c.id===id);if(!chat)return;curren
 function newChat(){currentId=null;messages.replaceChildren();welcome.hidden=false;thinking.hidden=true;input.value="";renderHistory();sidebar.classList.remove("open");}
 async function sendMessage(text){
  const message=String(text||"").trim();if(!message||busy)return;
- ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;$("welcome").querySelector(".atom-wrap")?.classList.add("sending");
+ ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;syncModelUI();$("welcome").querySelector(".atom-wrap")?.classList.add("sending");
  try{
   let answer;
   if(window.OxygenNative){
    answer=await runLocalAI(message);
   }else{
-   const response=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message,model:modelSelect?.value||"k"})});
+   const response=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:activeModel().role+"\n\n"+message,model:modelSelect?.value||"k"})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Ошибка запроса");
    answer=data.reply||data.response||data.message||"Я получил запрос, но ядро пока не вернуло текстовый ответ.";
   }
