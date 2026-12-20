@@ -1,0 +1,70 @@
+{
+  "product": "OXYGEN UNI",
+  "version": "2.0",
+  "currency": "KZT",
+  "billing_period": "month",
+  "status": "roadmap",
+  "note": "This file defines planned feature entitlements. It does not itself enforce access or activate unavailable tools.",
+  "tiers": [
+    {
+      "id": "k",
+      "name": "UNI K",
+      "color": "green",
+      "price_kzt": 0,
+      "status": "prototype",
+      "features": [
+        "chat_basic",
+        "problem_solving",
+        "drawings_and_schematics",
+        "image_generation",
+        "translation"
+      ]
+    },
+    {
+      "id": "v",
+      "name": "UNI V",
+      "color": "blue",
+      "price_kzt": 1790,
+      "status": "planned",
+      "inherits": "k",
+      "features": [
+        "programming_assistance",
+        "code_generation_and_review",
+        "document_analysis"
+      ]
+    },
+    {
+      "id": "z",
+      "name": "UNI Z",
+      "color": "purple",
+      "price_kzt": 2290,
+      "status": "planned",
+      "inherits": "v",
+      "features": [
+        "video_editing_assistance",
+        "effects_and_transitions_analysis",
+        "color_grading_guidance",
+        "creative_workflows"
+      ]
+    },
+    {
+      "id": "y",
+      "name": "UNI Y",
+      "color": "yellow",
+      "price_kzt": 4990,
+      "status": "planned",
+      "inherits": "z",
+      "features": [
+        "advanced_file_and_project_work",
+        "highest_available_limits",
+        "priority_capacity"
+      ]
+    }
+  ],
+  "implementation_requirements": [
+    "Enforce entitlements on the server for every protected capability; never trust a client-side model selector.",
+    "Keep developer access in a separate authenticated server-side role, not a hidden frontend switch.",
+    "Do not advertise image generation, programming tools, drawing tools, or video tools as available until their providers or local implementations are integrated and tested.",
+    "Connect payment processing only after legal, parental, refund, privacy, and subscription terms are reviewed."
+  ]
+}
