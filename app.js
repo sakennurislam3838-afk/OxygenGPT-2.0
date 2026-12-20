@@ -97,7 +97,7 @@ async function checkDevice(){
   $("loadBtn").disabled=!supported;
   if(!supported)$("loadStatus").textContent="Без WebGPU эта локальная модель в браузере не запустится. Серверный AI API не используется.";
 }
-checkDevice();
+checkDevice().then(()=>{ if(navigator.gpu) $("loadBtn").click(); });
 
 $("loadBtn").addEventListener("click",async()=>{
   if(engine||enginePromise)return;
@@ -187,3 +187,4 @@ function renderAttachments(){
 function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();$("attachmentHint").textContent=selectedAttachments.length?"Выбрано: "+selectedAttachments.length+" · до 5 файлов":"Атом вложений · нажми на центр";}
 $("photoInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("fileInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
+\nwindow.addEventListener("oxygen:teamchange", event => {\n  activeTeam = event.detail.key;\n  const modelLabel = $("chatModel");\n  if (modelLabel) modelLabel.textContent = "UNI " + event.detail.key + " · " + event.detail.name + " · общий локальный движок";\n});\n
