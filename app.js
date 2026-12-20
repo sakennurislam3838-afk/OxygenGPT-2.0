@@ -27,17 +27,22 @@ function detectSpeechLanguage(text){
   if(/[àâçéèêëîïôûùüÿœ]/i.test(text))return "fr-FR";
   if(/[äöüß]/i.test(text))return "de-DE";
   if(/[ğışçöü]/i.test(text))return "tr-TR";
-  return "en-US";
+  return "en-GB";
 }
 function speakText(text){
   if(!speakReplies||!("speechSynthesis" in window)||!text)return;
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.lang=detectSpeechLanguage(text);
-  utterance.rate=0.92;utterance.pitch=0.82;utterance.volume=0.9;
+  utterance.rate=0.88;utterance.pitch=0.72;utterance.volume=0.92;
   const voices=window.speechSynthesis.getVoices();
-  const voice=voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().slice(0,2))&&/natural|premium|enhanced/i.test(v.name))
-    ||voices.find(v=>v.lang.toLowerCase().startsWith(utterance.lang.toLowerCase().slice(0,2)));
+  const langPrefix=utterance.lang.toLowerCase().slice(0,2);
+  const candidates=voices.filter(v=>v.lang.toLowerCase().startsWith(langPrefix));
+  const voice=candidates.find(v=>/natural|premium|enhanced/i.test(v.name))
+    ||(langPrefix==="en"?candidates.find(v=>v.lang.toLowerCase().startsWith("en-gb")):null)
+    ||candidates.find(v=>/daniel|george|arthur|oliver|male/i.test(v.name))
+    ||candidates.find(v=>v.localService)
+    ||candidates[0];
   if(voice)utterance.voice=voice;
   utterance.onstart=()=>setOrbMode("speaking");
   utterance.onend=()=>setOrbMode("");
