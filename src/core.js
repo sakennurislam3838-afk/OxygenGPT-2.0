@@ -1,17 +1,36 @@
 import { calculate } from "./math-engine.js";
-export function handleMessage(message) {
+import { generateReply, isGeminiConfigured } from "./llm.js";
+
+function tryMath(message) {
   const normalized = message.trim().toLowerCase();
-  if (/^(привет|здравствуй|салам|hello|hi)\b/.test(normalized)) {
-    return {reply:"Привет! Я OxygenGPT 2.0. Локальное ядро запущено; сейчас доступны базовые математические вычисления.",engine:"oxygen-core",capability:"greeting"};
+  if (!/\d|sqrt|корень|посчитай|вычисли|умнож|раздели/.test(normalized)) return null;
+  const expression = normalized
+    .replace(/^(посчитай|вычисли|сколько будет)\s*/i, "")
+    .replace(/умножить на/g, "*")
+    .replace(/разделить на/g, "/")
+    .replace(/плюс/g, "+")
+    .replace(/минус/g, "-")
+    .replace(/корень из/g, "sqrt ");
+  try {
+    const result = calculate(expression);
+    return { reply: `Результат: ${result}`, engine: "math-engine", capability: "calculation", result };
+  } catch (error) {
+    return { reply: `Не получилось вычислить выражение: ${error.message}`, engine: "math-engine", capability: "calculation" };
   }
-  if (/\d|sqrt|корень|посчитай|вычисли|умнож|раздели/.test(normalized)) {
-    const expression = normalized.replace(/^(посчитай|вычисли|сколько будет)\s*/i,"").replace(/умножить на/g,"*").replace(/разделить на/g,"/").replace(/плюс/g,"+").replace(/минус/g,"-").replace(/корень из/g,"sqrt ");
-    try {
-      const result = calculate(expression);
-      return {reply:`Результат: ${result}`,engine:"math-engine",capability:"calculation",result};
-    } catch (error) {
-      return {reply:`Математический запрос распознан, но вычислить его не удалось: ${error.message}`,engine:"math-engine",capability:"calculation"};
-    }
+}
+
+export async function handleMessage(message) {
+  const math = tryMath(message);
+  if (math) return math;
+
+  if (!isGeminiConfigured()) {
+    return {
+      reply: "Языковая модель пока не настроена на сервере. Добавьте GEMINI_API_KEY в переменные окружения хостинга. Математическое ядро уже работает локально.",
+      engine: "oxygen-core",
+      capability: "model-not-configured"
+    };
   }
-  return {reply:"Запрос получен. Сейчас работает базовое локальное ядро. Полноценная языковая модель ещё не подключена, поэтому я не буду притворяться, что уже умею рассуждать как большая модель. Следующие этапы — память, планирование и инструменты.",engine:"oxygen-core",capability:"fallback"};
+
+  const reply = await generateReply(message);
+  return { reply, engine: "gemini", model: process.env.GEMINI_MODEL || "gemini-3.8-flash", capability: "language-model" };
 }
