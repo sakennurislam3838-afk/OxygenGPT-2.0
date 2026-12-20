@@ -167,7 +167,7 @@ async function startEngine(){
   })();
   return enginePromise;
 }
-const LEGAL_ACCEPT_KEY = "oxygen-legal-accepted-v1";
+const LEGAL_ACCEPT_KEY = "oxygen-legal-accepted-v2";
 function setupLegalGate(){
   const gate=$("legalGate"),agree=$("legalAgree"),accept=$("legalAccept");
   if(localStorage.getItem(LEGAL_ACCEPT_KEY)==="yes"){startEngine();return;}
