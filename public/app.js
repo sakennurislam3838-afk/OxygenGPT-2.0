@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const form=$("chat-form"),input=$("message"),messages=$("messages"),welcome=$("welcome"),thinking=$("thinking");
 const modelSelect=$("model-select"),sidebar=$("sidebar"),historyNav=$("chat-history"),screen=$("voice-screen");
-let busy=false,recognition=null,listening=false,voiceEnabled=true;
+let activeTasks=0,recognition=null,listening=false,voiceEnabled=true;
 const MODEL_INFO={
  k:{name:"UNI K",color:"#45c8ff",role:"Ты UNI K — универсальный помощник Oxygen. Отвечай ясно, логично и по делу."},
  y:{name:"UNI Y",color:"#a855f7",role:"Ты UNI Y — помощник Oxygen. Разбивай сложные задачи на понятные шаги."},
@@ -58,12 +58,12 @@ window.OxygenNativeResult=(id,answer)=>{
  const resolve=nativePending.get(id);
  if(resolve){nativePending.delete(id);resolve(answer);}
 };
-function runLocalAI(message){
+function runLocalAI(message,model){
  return new Promise((resolve,reject)=>{
   if(!window.OxygenNative||!window.OxygenNative.isReady()){reject(new Error("Локальная модель ещё загружается."));return;}
   const id=++nativeRequestId;
   nativePending.set(id,resolve);
-  window.OxygenNative.chat(activeModel().role+"\n\nСообщение пользователя: "+message,id);
+  window.OxygenNative.chat(model.role+"\n\nСообщение пользователя: "+message,id);
  });
 }
 const STORAGE_KEY="oxygen-uni-chat-library-v1";
@@ -91,22 +91,39 @@ function addMessage(text,role,save=true){
 function openChat(id){const chat=chats.find(c=>c.id===id);if(!chat)return;currentId=id;messages.replaceChildren();chat.messages.forEach(m=>addMessage(m.text,m.role,false));welcome.hidden=chat.messages.length>0;renderHistory();sidebar.classList.remove("open");}
 function newChat(){currentId=null;messages.replaceChildren();welcome.hidden=false;thinking.hidden=true;input.value="";renderHistory();sidebar.classList.remove("open");}
 async function sendMessage(text){
- const message=String(text||"").trim();if(!message||busy)return;
- if(modelSelect){modelSelect.value=routeModel(message);syncModelUI();}
- ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;syncModelUI();const thinkingAtom=thinking.querySelector(".thinking-atom");runAtomIntro(thinkingAtom);thinkingAtom?.classList.add("sending");
+ const message=String(text||"").trim();if(!message)return;
+ const modelKey=routeModel(message),model=MODEL_INFO[modelKey]||MODEL_INFO.k;
+ if(modelSelect){modelSelect.value=modelKey;syncModelUI();}
+ ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";
+ activeTasks++;thinking.hidden=false;
+ const thinkingAtom=thinking.querySelector(".thinking-atom");
+ const label=thinking.querySelector("em");
+ thinking.dataset.taskCount=String(activeTasks);
+ if(label)label.textContent="Переключение на атом...";
+ runAtomIntro(thinkingAtom);
+ window.setTimeout(()=>{
+  if(label)label.textContent=model.name+" подключен · "+model.name+" думает...";
+  thinkingAtom?.style.setProperty("--model-color",model.color);
+  thinkingAtom?.classList.add("sending");
+ },650);
  try{
   let answer;
   if(window.OxygenNative){
-   answer=await runLocalAI(message);
+   answer=await runLocalAI(message,model);
   }else{
-   const response=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:activeModel().role+"\n\n"+message,model:modelSelect?.value||"k"})});
+   const response=await fetch("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({message:model.role+"\\n\\n"+message,model:modelKey})});
    const data=await response.json();if(!response.ok)throw new Error(data.error||"Ошибка запроса");
    answer=data.reply||data.response||data.message||"Я получил запрос, но ядро пока не вернуло текстовый ответ.";
   }
   addMessage(answer,"bot");
   if(voiceEnabled&&screen.hidden===false)speak(answer);
  }catch(error){addMessage("Не удалось связаться с ядром: "+error.message,"bot");}
- finally{thinking.hidden=true;busy=false;thinking.querySelector(".thinking-atom")?.classList.remove("sending");}
+ finally{
+  activeTasks=Math.max(0,activeTasks-1);
+  thinking.dataset.taskCount=String(activeTasks);
+  if(activeTasks===0){thinking.hidden=true;thinkingAtom?.classList.remove("sending","rainbow-intro");}
+  else if(label)label.textContent=activeTasks+" задач выполняются параллельно...";
+ }
 }
 form.addEventListener("submit",e=>{e.preventDefault();sendMessage(input.value);});
 input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,130)+"px";});
