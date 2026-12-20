@@ -59,6 +59,10 @@ class OxygenSpeechInput(
         recognizer?.startListening(intent)
     }
 
+    fun stop() {
+        recognizer?.stopListening()
+    }
+
     fun release() {
         recognizer?.cancel()
         recognizer?.destroy()
