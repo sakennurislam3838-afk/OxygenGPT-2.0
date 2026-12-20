@@ -126,6 +126,9 @@ function setupRecognition(){
   recognition.onend=()=>{$("micBtn").classList.remove("active");setOrbMode("");if($("voiceStatus").textContent==="Слушаю…")$("voiceStatus").textContent="Голос готов";};
 }
 setupRecognition();
+function openWebSearch(){const query=$("webSearchQuery").value.trim();if(!query){$("webSearchStatus").textContent="Введи запрос для поиска";return;}const provider=$("searchProvider").value;let url="";if(provider==="google")url="https://www.google.com/search?q="+encodeURIComponent(query);else if(provider==="wikipedia")url="https://ru.wikipedia.org/w/index.php?search="+encodeURIComponent(query);else url="https://www.google.com/search?q="+encodeURIComponent("site:brainly.com "+query);$("webSearchStatus").textContent=provider==="brainly"?"Открываю поиск Brainly через Google…":"Открываю поиск…";window.open(url,"_blank","noopener,noreferrer");}
+$("webSearchBtn").addEventListener("click",openWebSearch);
+$("webSearchQuery").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();openWebSearch();}});
 $("voiceLanguage").addEventListener("change",e=>{preferredVoiceLanguage=e.target.value;if(recognition)recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Авто: язык ответа определяется по тексту":"Язык речи: "+e.target.options[e.target.selectedIndex].text;});
 
 async function checkDevice(){
