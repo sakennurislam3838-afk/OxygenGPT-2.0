@@ -11,6 +11,16 @@ const MODEL_INFO={
  j:{name:"JARVIS",color:"#ffd65c",role:"Ты JARVIS (UNI J): голосовой помощник в стиле лаконичного цифрового ассистента. Отвечай естественно и кратко."}
 };
 function activeModel(){return MODEL_INFO[modelSelect?.value||"k"]||MODEL_INFO.k;}
+// OXYGEN CORE: choose one specialist for each request; fall back to Karim.
+function routeModel(message){
+ const text=String(message||"").toLowerCase();
+ if(/\\b(jarvis|джарвис)\\b|голосов(ая|ой) команд|включи|выключи|открой|поставь таймер|позвони/.test(text)) return "j";
+ if(/\\b(code|coding|python|javascript|kotlin|java|html|css|sql|код|программ|скрипт|алгоритм|ошибк[аи] в коде)\\b/.test(text)) return "c";
+ if(/\\b(математ|математика|реши|уравнен|вычисл|посчитай|сколько будет|корень|дроб|геометр|алгебр|math|equation|calculate|solve|homework|задач[уа] по)\\b/.test(text)) return "y";
+ if(/\\b(напиши рассказ|истори[яю]|стих|сценари|придумай|креатив|слоган|пост|эссе|write a story|poem|creative|brainstorm)\\b/.test(text)) return "l";
+ if(/\\b(сравни|проанализируй|анализ|плюсы и минусы|оцени|суммируй|сделай вывод|compare|analy[sz]e|pros and cons|summari[sz]e)\\b/.test(text)) return "v";
+ return "k";
+}
 function syncModelUI(){
  const model=activeModel(),key=modelSelect?.value||"k";
  document.querySelectorAll(".model-chip").forEach(chip=>chip.classList.toggle("active",chip.dataset.model===key));
@@ -62,6 +72,7 @@ function openChat(id){const chat=chats.find(c=>c.id===id);if(!chat)return;curren
 function newChat(){currentId=null;messages.replaceChildren();welcome.hidden=false;thinking.hidden=true;input.value="";renderHistory();sidebar.classList.remove("open");}
 async function sendMessage(text){
  const message=String(text||"").trim();if(!message||busy)return;
+ if(modelSelect){modelSelect.value=routeModel(message);syncModelUI();}
  ensureChat();welcome.hidden=true;addMessage(message,"user");input.value="";input.style.height="auto";busy=true;thinking.hidden=false;syncModelUI();$("welcome").querySelector(".atom-wrap")?.classList.add("sending");
  try{
   let answer;
