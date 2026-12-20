@@ -1,4 +1,4 @@
-# OxygenGPT 2.0 — Oxygen 1.1 UNI system
+# Oxygen 1.1
 
 Oxygen is a local-first browser AI. The language model runs on the visitor's device through WebGPU and WebLLM.
 
@@ -17,7 +17,7 @@ Open `http://localhost:8000` in a recent Chromium browser with WebGPU support.
 - Local model: `Qwen3-1.7B-q4f16_1-MLC`
 - Runtime: WebLLM, loaded from the public ESM CDN.
 - Inference runs on the user's device; prompts are not sent to a hosted AI model API.
-- Oxygen begins model initialization automatically when the app opens. The interface appears immediately, but the model cannot answer until the first model download and WebGPU initialization finish.
+- Oxygen 1.1 begins model initialization automatically when the app opens. The interface appears immediately, but the model cannot answer until the first model download and WebGPU initialization finish.
 - Model files may be cached by the browser after a successful download. Offline startup depends on the browser cache and previously downloaded runtime/model files.
 
 ## UNI team selector

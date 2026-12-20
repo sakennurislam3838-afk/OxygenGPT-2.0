@@ -16,5 +16,7 @@ jobs:
         run: |
           node --check app.js
           node --check uni.js
+          node --check src/public/app.js
+          node --check src/public/uni.js
       - name: Run Oxygen smoke checks
         run: node scripts/smoke-check.mjs
