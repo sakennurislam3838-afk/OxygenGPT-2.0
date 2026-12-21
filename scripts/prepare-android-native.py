@@ -35,41 +35,52 @@ main_java.write_text(source)
 gradle = app / "build.gradle"
 text = gradle.read_text()
 if "externalNativeBuild" not in text:
-    # Add ABI restriction inside defaultConfig.
     m = re.search(r"defaultConfig\s*\{", text)
     if not m:
         raise SystemExit("Could not find defaultConfig in android/app/build.gradle")
     start = m.end()
     depth, end = 1, start
     while depth and end < len(text):
-        if text[end] == "{": depth += 1
-        elif text[end] == "}": depth -= 1
+        if text[end] == "{":
+            depth += 1
+        elif text[end] == "}":
+            depth -= 1
         end += 1
-    block = text[start:end-1]
+    block = text[start:end - 1]
     if "abiFilters" not in block:
         block += "\n        ndk { abiFilters 'arm64-v8a' }\n    "
-        text = text[:start] + block + text[end-1:]
-    # Find the android block and append externalNativeBuild before its closing brace.
+        text = text[:start] + block + text[end - 1:]
+
     m = re.search(r"\bandroid\s*\{", text)
+    if not m:
+        raise SystemExit("Could not find android block in android/app/build.gradle")
     start = m.end()
     depth, end = 1, start
     while depth and end < len(text):
-        if text[end] == "{": depth += 1
-        elif text[end] == "}": depth -= 1
+        if text[end] == "{":
+            depth += 1
+        elif text[end] == "}":
+            depth -= 1
         end += 1
-    text = text[:end-1] + """
+    text = text[:end - 1] + """
     externalNativeBuild {
         cmake {
             path file("src/main/cpp/CMakeLists.txt")
             version "3.22.1"
         }
     }
-""" + text[end-1:]
-# Set the Android app version for the 1.3 release.
-text = re.sub(r'versionCode\\s+\\d+', 'versionCode 13', text)
-if re.search(r'versionName\\s+[\"\\\'].*?[\"\\\']', text):
-    text = re.sub(r'versionName\\s+[\"\\\'].*?[\"\\\']', 'versionName "1.3"', text)
+""" + text[end - 1:]
+
+# Set Android versionName/versionCode using real newlines (not escaped backslash-n).
+if re.search(r"versionCode\s+\d+", text):
+    text = re.sub(r"versionCode\s+\d+", "versionCode 14", text, count=1)
 else:
-    text = text.replace("defaultConfig {", 'defaultConfig {\\n        versionCode 13\\n        versionName "1.3"', 1)
+    text = re.sub(r"defaultConfig\s*\{", 'defaultConfig {\n        versionCode 14', text, count=1)
+
+if re.search(r'versionName\s+["\'][^"\']*["\']', text):
+    text = re.sub(r'versionName\s+["\'][^"\']*["\']', 'versionName "1.4"', text, count=1)
+else:
+    text = re.sub(r'(defaultConfig\s*\{)', r'\1\n        versionName "1.4"', text, count=1)
+
 gradle.write_text(text)
-print("Prepared Android Capacitor project with the native llama.cpp plugin.")
+print("Prepared Android Capacitor project with the native llama.cpp plugin (version 1.4).")
