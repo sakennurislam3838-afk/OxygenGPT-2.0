@@ -49,17 +49,17 @@ class LlamaCppPlugin : Plugin() {
                     if (offset > 0) setRequestProperty("Range", "bytes=$offset-")
                 }
                 connection.connect()
-                if (offset > 0 && connection.responseCode != 206) {
+                if (offset > 0 && (connection.responseCode != 206 || !(connection.getHeaderField("Content-Range") ?: "").startsWith("bytes $offset-"))) {
                     connection.disconnect(); part.delete(); offset = 0
                     connection = (URL(modelUrl).openConnection() as HttpURLConnection).apply { connectTimeout = 20000; readTimeout = 60000 }
                     connection.connect()
                 }
                 if (connection.responseCode !in 200..299) throw IllegalStateException("HTTP ${connection.responseCode}")
-                val total = connection.getHeaderFieldLong("Content-Range", -1L).let { range ->
-                    if (range > 0) range else connection.getHeaderFieldLong("Content-Length", -1L) + offset
-                }
+                val contentRange = connection.getHeaderField("Content-Range") ?: ""
+                val rangeTotal = Regex("/([0-9]+)$").find(contentRange)?.groupValues?.get(1)?.toLongOrNull() ?: -1L
+                val total = if (rangeTotal > 0) rangeTotal else connection.getHeaderFieldLong("Content-Length", -1L) + offset
                 connection.inputStream.use { input ->
-                    part.outputStream().buffered().use { output ->
+                    java.io.FileOutputStream(part, offset > 0).buffered().use { output ->
                         val buffer = ByteArray(256 * 1024); var received = offset
                         while (true) {
                             val n = input.read(buffer); if (n < 0) break
