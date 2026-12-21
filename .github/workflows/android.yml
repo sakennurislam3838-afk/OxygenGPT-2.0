@@ -48,6 +48,7 @@ jobs:
         run: npm run build:web
       - name: Generate Android project
         run: npx cap add android
+      # Keep the mirror insertion newline as an actual newline for Gradle syntax.
       - name: Add Maven Central mirror fallback
         run: |
           python3 - <<'PY'
