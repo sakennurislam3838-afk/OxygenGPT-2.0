@@ -9,7 +9,7 @@ let recognition = null;
 let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
 const history = [];
-let manualUNI="";
+let manualUNI=(()=>{try{return localStorage.getItem("oxygen-active-uni-v1")||"";}catch{return "";}})();
 const CHAT_STORAGE_KEY = "oxygen-chat-state-v2";
 const DRAFT_STORAGE_KEY = "oxygen-chat-draft-v1";
 const SESSIONS_KEY="oxygen-chat-sessions-v1";
@@ -135,7 +135,7 @@ function setActiveUNI(unit){
 $("uniSelectorBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("uniSelectorMenu");menu.hidden=!menu.hidden;$("uniSelectorBtn").setAttribute("aria-expanded",String(!menu.hidden));});
 $("uniSelectorMenu").addEventListener("click",e=>{
  const button=e.target.closest("button[data-uni]");if(!button)return;
- const id=button.dataset.uni;manualUNI=id==="AUTO"?"":id;
+ const id=button.dataset.uni;manualUNI=id==="AUTO"?"":id;try{localStorage.setItem("oxygen-active-uni-v1",manualUNI);}catch{}
  const unit=id==="AUTO"?{id:"K",name:"Karim",color:"#55c8ff"}:id==="K"?{id:"K",name:"Karim",color:"#55c8ff"}:{id,...UNI_CONFIG[id]};
  setActiveUNI(unit);$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
 });
@@ -148,7 +148,7 @@ $("atomHubToggle")?.addEventListener("click",()=>{
 $("atomHubPanel")?.addEventListener("click",e=>{
   const button=e.target.closest("button[data-hub-uni]");if(!button)return;
   const id=button.dataset.hubUni;
-  manualUNI=id==="AUTO"?"":id;
+  manualUNI=id==="AUTO"?"":id;try{localStorage.setItem("oxygen-active-uni-v1",manualUNI);}catch{}
   const unit=id==="AUTO"?{id:"K",name:"Karim",color:"#55c8ff"}:id==="K"?{id:"K",name:"Karim",color:"#55c8ff"}:{id,...UNI_CONFIG[id]};
   setActiveUNI(unit);
   $("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
