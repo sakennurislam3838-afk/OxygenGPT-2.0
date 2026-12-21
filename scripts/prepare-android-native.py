@@ -65,5 +65,11 @@ if "externalNativeBuild" not in text:
         }
     }
 """ + text[end-1:]
+# Set the Android app version for the 1.3 release.
+text = re.sub(r'versionCode\\s+\\d+', 'versionCode 13', text)
+if re.search(r'versionName\\s+[\"\\\'].*?[\"\\\']', text):
+    text = re.sub(r'versionName\\s+[\"\\\'].*?[\"\\\']', 'versionName "1.3"', text)
+else:
+    text = text.replace("defaultConfig {", 'defaultConfig {\\n        versionCode 13\\n        versionName "1.3"', 1)
 gradle.write_text(text)
 print("Prepared Android Capacitor project with the native llama.cpp plugin.")
