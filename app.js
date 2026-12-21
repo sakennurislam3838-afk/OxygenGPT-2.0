@@ -399,7 +399,7 @@ function renderAttachments(){
  });
  if(selectedAttachments.length){const note=document.createElement("div");note.className="attachment-note";note.textContent="Фото и файлы можно выбрать и просмотреть; текущая текстовая модель пока не анализирует их содержимое.";wrap.append(note);}
 }
-function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();$("attachmentHint").textContent=selectedAttachments.length?"Выбрано: "+selectedAttachments.length+" · до 5 файлов":"Атом вложений · нажми на центр";}
+function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();}
 $("cameraInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("photoInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("fileInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
