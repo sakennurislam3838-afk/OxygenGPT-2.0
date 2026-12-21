@@ -362,10 +362,33 @@ async function* nativeTokenStream(options){
 
 
 // Проверка запускается автоматически при открытии приложения.
-checkDevice().catch(error=>{
-  console.error("Проверка WebGPU не завершилась",error);
-  $("capability").textContent="Проверка WebGPU завершилась ошибкой: "+(error?.message||"неизвестная ошибка");
-  $("loadStatus").textContent=$("capability").textContent;
-});
+// На Android после успешного обнаружения нативного llama.cpp автоматически
+// проверяем наличие GGUF и начинаем первую загрузку Qwen3 без нажатия кнопки.
+$("loadStatus").textContent="Проверяю локальный движок OxygenGPT…";
 $("loadBtn")?.addEventListener("click",startKarim);
 $("modelRetryBtn")?.addEventListener("click",startKarim);
+checkDevice().then(async()=>{
+  const isAndroidNative=!!(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.LlamaCpp);
+  if(!isAndroidNative)return;
+  try{
+    const plugin=window.Capacitor.Plugins.LlamaCpp;
+    const status=await plugin.getStatus();
+    if(status.loaded){
+      setState("Карим готов",true);
+      $("loadStatus").textContent="Qwen3 уже загружен в память. Карим готов.";
+      $("modelRetryBtn").hidden=true;
+      return;
+    }
+    $("loadStatus").textContent=status.downloaded
+      ?"Qwen3 найден на устройстве. Проверяю SHA-256 и запускаю…"
+      :"llama.cpp найден. Автоматически начинаю загрузку Qwen3…";
+    await startKarim();
+  }catch(error){
+    console.error("Автозапуск Qwen3 не удался",error);
+    $("loadStatus").textContent="Не удалось автоматически запустить Qwen3: "+(error?.message||"ошибка проверки нативного движка")+". Нажми «Запустить Qwen3».";
+  }
+}).catch(error=>{
+  console.error("Проверка локального движка не завершилась",error);
+  $("capability").textContent="Проверка локального движка завершилась ошибкой: "+(error?.message||"неизвестная ошибка");
+  $("loadStatus").textContent=$("capability").textContent;
+});
