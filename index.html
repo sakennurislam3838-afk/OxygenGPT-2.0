@@ -16,6 +16,17 @@
     <aside id="historySidebar" class="history-sidebar" aria-label="История чатов" aria-hidden="true">
       <div class="history-sidebar-head"><strong>История</strong><button id="historyClose" type="button" aria-label="Закрыть историю" onclick="document.getElementById('historySidebar').classList.remove('visible');document.getElementById('historyScrim').hidden=true;document.getElementById('historySidebar').setAttribute('aria-hidden','true');">×</button></div>
       <button id="newChatBtn" class="new-chat-btn" type="button">＋ Новый чат</button>
+      <button id="atomHubToggle" class="atom-hub-toggle" type="button" aria-expanded="false" aria-controls="atomHubPanel"><span class="atom-hub-symbol" aria-hidden="true">⚛</span><span><strong>Атомы</strong><small>Все участники UNI</small></span><span class="atom-hub-chevron">›</span></button>
+      <section id="atomHubPanel" class="atom-hub-panel" hidden aria-label="Участники UNI">
+        <p class="atom-hub-caption">Выбери помощника</p>
+        <button type="button" data-hub-uni="K"><span class="uni-dot karim"></span><span><strong>Карим</strong><small>Главный координатор</small></span></button>
+        <button type="button" data-hub-uni="C"><span class="uni-dot code"></span><span><strong>UNI C</strong><small>Код и технологии</small></span></button>
+        <button type="button" data-hub-uni="S"><span class="uni-dot science"></span><span><strong>UNI S</strong><small>Наука и обучение</small></span></button>
+        <button type="button" data-hub-uni="V"><span class="uni-dot visual"></span><span><strong>UNI V</strong><small>Визуал и дизайн</small></span></button>
+        <button type="button" data-hub-uni="M"><span class="uni-dot memory"></span><span><strong>UNI M</strong><small>Память и организация</small></span></button>
+        <button type="button" data-hub-uni="J"><span class="uni-dot voice"></span><span><strong>UNI J</strong><small>Голосовой ассистент</small></span></button>
+        <button type="button" data-hub-uni="AUTO"><span class="uni-dot auto"></span><span><strong>Автовыбор</strong><small>Карим выберет помощника</small></span></button>
+      </section>
       <div id="historyList" class="history-list"></div>
       <p class="history-footnote">Чаты сохраняются на этом устройстве.</p>
     </aside>
