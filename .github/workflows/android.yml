@@ -80,11 +80,11 @@ jobs:
       - name: Prepare APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/OxygenGPT_1.2-llama.cpp.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/OxygenGPT_1.3-llama.cpp.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OxygenGPT-1.2-llama.cpp-debug-apk
-          path: release/OxygenGPT_1.2-llama.cpp.apk
+          name: OxygenGPT-1.3-llama.cpp-debug-apk
+          path: release/OxygenGPT_1.3-llama.cpp.apk
           if-no-files-found: error
           retention-days: 14
