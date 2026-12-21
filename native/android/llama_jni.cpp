@@ -39,7 +39,7 @@ Java_com_blen_oxygengpt_LlamaCppPlugin_nativeGenerate(JNIEnv *env, jobject, jstr
     if (n < 0) { tokens.resize(-n); n = llama_tokenize(vocab, prompt.c_str(), (int)prompt.size(), tokens.data(), (int)tokens.size(), true, true); }
     if (n <= 0) return env->NewStringUTF("Не удалось токенизировать запрос.");
     tokens.resize(n);
-    llama_memory_clear(llama_get_memory(g_ctx), true);
+    llama_kv_cache_clear(g_ctx);
     llama_batch batch = llama_batch_get_one(tokens.data(), (int)tokens.size());
     if (llama_decode(g_ctx, batch) != 0) return env->NewStringUTF("Ошибка обработки запроса.");
     auto *sampler = llama_sampler_chain_init(llama_sampler_chain_default_params());
