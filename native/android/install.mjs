@@ -47,13 +47,13 @@ if (!rootBuild.includes("kotlin-gradle-plugin")) {
 const gradle = join(app, "build.gradle");
 let g = await readFile(gradle, "utf8");
 if (!g.includes("kotlin-android") && !g.includes("org.jetbrains.kotlin.android")) {
-  const pluginLine = g.match(/^apply plugin: ['"]com\\.android\\.application['"]\\s*$/m);
-  if (pluginLine) g = g.replace(pluginLine[0], pluginLine[0] + '\\napply plugin: "kotlin-android"');
+  const pluginLine = g.match(/^apply plugin: ['"]com\.android\.application['"]\\s*$/m);
+  if (pluginLine) g = g.replace(pluginLine[0], pluginLine[0] + '\napply plugin: "kotlin-android"');
   else {
     const pluginsBlock = g.indexOf("plugins {");
     if (pluginsBlock < 0) throw new Error("App Gradle plugin block not found for Kotlin plugin");
     const insertAt = pluginsBlock + "plugins {".length;
-    g = g.slice(0, insertAt) + '\\n    id "org.jetbrains.kotlin.android"' + g.slice(insertAt);
+    g = g.slice(0, insertAt) + '\n    id "org.jetbrains.kotlin.android"' + g.slice(insertAt);
   }
 }
 function insertIntoBlock(text, marker, addition) {
