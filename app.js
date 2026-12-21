@@ -9,6 +9,7 @@ let recognition = null;
 let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
 const history = [];
+let manualUNI="";
 const CHAT_STORAGE_KEY = "oxygen-chat-state-v2";
 const DRAFT_STORAGE_KEY = "oxygen-chat-draft-v1";
 const SESSIONS_KEY="oxygen-chat-sessions-v1";
@@ -123,6 +124,7 @@ const UNI_CONFIG={
   J:{name:"Voice",color:"#ff9b57",terms:/^\s*(голос|скажи|произнеси)\b/i}
 };
 function chooseUNI(text){
+  if(manualUNI&&UNI_CONFIG[manualUNI])return {id:manualUNI,...UNI_CONFIG[manualUNI]};
   for(const [id,unit] of Object.entries(UNI_CONFIG))if(unit.terms.test(text))return {id,...unit};
   return {id:"K",name:"Karim",color:"#f5b82e"};
 }
@@ -130,6 +132,14 @@ function setActiveUNI(unit){
   const orb=$("miniOrb");if(orb){orb.style.setProperty("--uni-color",unit.color);orb.title=unit.id==="K"?"Karim":"UNI "+unit.id+" · "+unit.name;}
   const label=$("chatModel");if(label)label.textContent=unit.id==="K"?"Главный координатор · Karim":"Активен UNI "+unit.id+" · "+unit.name;
 }
+$("uniSelectorBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("uniSelectorMenu");menu.hidden=!menu.hidden;$("uniSelectorBtn").setAttribute("aria-expanded",String(!menu.hidden));});
+$("uniSelectorMenu").addEventListener("click",e=>{
+ const button=e.target.closest("button[data-uni]");if(!button)return;
+ const id=button.dataset.uni;manualUNI=id==="AUTO"?"":id;
+ const unit=id==="AUTO"?{id:"K",name:"Karim",color:"#55c8ff"}:id==="K"?{id:"K",name:"Karim",color:"#55c8ff"}:{id,...UNI_CONFIG[id]};
+ setActiveUNI(unit);$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
+});
+document.addEventListener("click",e=>{if(!$("uniSelectorMenu").contains(e.target)&&!$("uniSelectorBtn").contains(e.target)){$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");}});
 function updateConnectionState(){
   const el=$("connectionState");if(!el)return;
   const online=navigator.onLine;
