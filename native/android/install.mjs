@@ -25,11 +25,30 @@ if (!activity) throw new Error("Capacitor MainActivity not found");
 let source = await readFile(activity, "utf8");
 if (activity.endsWith(".kt")) {
   if (!source.includes("LlamaCppPlugin::class.java")) {
-    source = source.replace(/class MainActivity\s*:\s*BridgeActivity\(\)\s*\{/, "class MainActivity : BridgeActivity() {\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\n        registerPlugin(LlamaCppPlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }");
+    const classPattern = /class MainActivity\\s*:\\s*BridgeActivity\\s*(?:\\(\\s*\\))?\\s*\\{?/;
+    if (!classPattern.test(source)) throw new Error("Could not locate Kotlin MainActivity; native plugin registration is mandatory");
+    source = source.replace(classPattern, `class MainActivity : BridgeActivity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        registerPlugin(LlamaCppPlugin::class.java)
+        super.onCreate(savedInstanceState)
+    }`);
   }
-} else if (!source.includes("LlamaCppPlugin.class")) {
-  source = source.replace("public class MainActivity extends BridgeActivity {", "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(LlamaCppPlugin.class);\n        super.onCreate(savedInstanceState);\n    }");
-  source = source.replace(/^package ([^;]+);/m, "$&\n\nimport com.blen.oxygengpt.LlamaCppPlugin;");
+  if (!source.includes("LlamaCppPlugin::class.java")) throw new Error("LlamaCppPlugin registration missing from Kotlin MainActivity");
+} else if (activity.endsWith(".java")) {
+  if (!source.includes("LlamaCppPlugin.class")) {
+    const classPattern = /public class MainActivity extends BridgeActivity\\s*\\{?/;
+    if (!classPattern.test(source)) throw new Error("Could not locate Java MainActivity; native plugin registration is mandatory");
+    source = source.replace(classPattern, `public class MainActivity extends BridgeActivity {
+    @Override
+    public void onCreate(android.os.Bundle savedInstanceState) {
+        registerPlugin(LlamaCppPlugin.class);
+        super.onCreate(savedInstanceState);
+    }`);
+    source = source.replace(/^package ([^;]+);/m, "$&\\n\\nimport com.blen.oxygengpt.LlamaCppPlugin;");
+  }
+  if (!source.includes("LlamaCppPlugin.class")) throw new Error("LlamaCppPlugin registration missing from Java MainActivity");
+} else {
+  throw new Error("Unsupported MainActivity source format");
 }
 await writeFile(activity, source);
 
