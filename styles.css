@@ -354,3 +354,16 @@ body{
 
 /* Android WebView attachment tap reliability */
 .composer-atom-launcher{z-index:40;touch-action:manipulation}.composer-atom-launcher .atom-core{cursor:pointer;pointer-events:auto;touch-action:manipulation}.attachment-menu{z-index:60;pointer-events:auto}.attachment-choice{width:100%;min-height:42px;cursor:pointer;touch-action:manipulation}
+
+/* Sidebar atom hub: glowing rainbow orbital mark and UNI roster */
+.atom-hub-toggle{display:flex;align-items:center;gap:11px;width:100%;padding:10px 12px;border:1px solid #35566e;border-radius:13px;background:linear-gradient(110deg,#12263a,#15152a);color:#e8f6ff;text-align:left}
+.atom-hub-toggle>span:nth-child(2){display:grid;gap:3px;flex:1}.atom-hub-toggle strong{font-size:12px}.atom-hub-toggle small{font-size:10px;color:#91a8bb}
+.atom-hub-symbol{font-size:28px;line-height:1;background:conic-gradient(#55c8ff,#a78bfa,#ff70bd,#ffb45b,#65e0ad,#55c8ff);color:transparent;background-clip:text;-webkit-background-clip:text;filter:drop-shadow(0 0 5px #72d8ff99);animation:sidebarAtomSpin 5s linear infinite}
+@keyframes sidebarAtomSpin{to{transform:rotate(360deg)}}
+.atom-hub-chevron{font-size:23px;color:#8cb9d4;transition:transform .2s}.atom-hub-toggle.active .atom-hub-chevron{transform:rotate(90deg)}
+.atom-hub-panel{padding:8px;border:1px solid #29445a;border-radius:13px;background:#0a1420;display:grid;gap:4px;max-height:45vh;overflow:auto}
+.atom-hub-panel[hidden]{display:none}.atom-hub-caption{margin:2px 5px 5px;color:#829bad;font-size:10px}
+.atom-hub-panel>button{display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:9px;background:#111f2d;color:#e2f2fc;text-align:left}
+.atom-hub-panel>button:active{background:#1a354b}.atom-hub-panel>button>span:last-child{display:grid;gap:2px}.atom-hub-panel>button strong{font-size:11px}.atom-hub-panel>button small{font-size:9px;color:#8fa5b7}
+.uni-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.uni-dot.karim{background:#f5b82e;color:#f5b82e}.uni-dot.code{background:#55c8ff;color:#55c8ff}.uni-dot.science{background:#36d6b0;color:#36d6b0}.uni-dot.visual{background:#a78bfa;color:#a78bfa}.uni-dot.memory{background:#f5b85b;color:#f5b85b}.uni-dot.voice{background:#ff9b57;color:#ff9b57}.uni-dot.auto{background:linear-gradient(90deg,#55c8ff,#ff70bd);color:#b58cff}
