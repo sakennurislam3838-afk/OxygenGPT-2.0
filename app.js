@@ -1,10 +1,14 @@
+import { registerPlugin } from "./capacitor-core/index.js";
 const MODEL_CONFIG = {
   fileName: "Qwen3-0.6B-Q4_0.gguf",
   url: "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf",
   bytes: 428970080,
   sha256: "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
 };
-const nativeLlama = window.Capacitor?.Plugins?.LlamaCpp || null;
+const capacitor = window.Capacitor || null;
+const nativeLlama = capacitor?.isPluginAvailable?.("LlamaCpp")
+  ? registerPlugin("LlamaCpp")
+  : null;
 const $ = (id) => document.getElementById(id);
 let engine = null;
 let enginePromise = null;
