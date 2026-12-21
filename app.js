@@ -411,11 +411,11 @@ function toggleAtom(){
   $("atomBtn").setAttribute("aria-expanded",String(open));
 }
 function openAttachmentPicker(which){closeAtom();$(which).click();}
-$("atomBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggleAtom();});
 
-$("cameraBtn").addEventListener("click",()=>openAttachmentPicker("cameraInput"));
-$("galleryBtn").addEventListener("click",()=>openAttachmentPicker("photoInput"));
-$("fileBtn").addEventListener("click",()=>openAttachmentPicker("fileInput"));
+
+
+
+
 document.addEventListener("click",e=>{if(!atomLauncher.contains(e.target))closeAtom();});
 function renderAttachments(){
  const wrap=$("attachmentPreview");wrap.replaceChildren();wrap.hidden=selectedAttachments.length===0;
