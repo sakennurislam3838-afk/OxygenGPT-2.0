@@ -43,7 +43,21 @@
       <p id="webSearchStatus">Карим автоматически ищет через SearXNG и Wikipedia, когда сервер поиска подключён и есть интернет. API-ключ не требуется.</p><div id="webSearchResults" class="web-search-results" aria-live="polite"></div>
     </section>
     <section class="chat" id="chat">
-      <div class="chat-head"><div class="chat-identity"><span class="mini-orb" id="miniOrb"><i></i></span><span><strong>OxygenGPT</strong><small id="chatModel">Карим подключается · чат уже открыт</small></span></div><div class="chat-actions"><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
+      <div class="chat-head"><div class="chat-identity">
+        <div class="uni-selector-wrap">
+          <button id="uniSelectorBtn" class="uni-selector-btn" type="button" aria-label="Выбрать ассистента UNI" aria-expanded="false"><span class="mini-orb" id="miniOrb"><i></i></span></button>
+          <div id="uniSelectorMenu" class="uni-selector-menu" hidden>
+            <button type="button" data-uni="K">⚛️ Карим · Координатор</button>
+            <button type="button" data-uni="C">🔹 UNI C · Код</button>
+            <button type="button" data-uni="S">🟢 UNI S · Наука</button>
+            <button type="button" data-uni="V">🟣 UNI V · Визуал</button>
+            <button type="button" data-uni="M">🟠 UNI M · Память</button>
+            <button type="button" data-uni="J">🎙️ UNI J · Голос</button>
+            <button type="button" data-uni="AUTO">Автовыбор</button>
+          </div>
+        </div>
+        <span><strong>OxygenGPT</strong><small id="chatModel">Карим подключается · чат уже открыт</small></span>
+      </div><div class="chat-actions"><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
       <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Карим запускается. При первой загрузке потребуется интернет.</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Загрузка модели Qwen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div></div>
       <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Запускаю локальную модель. Первый запуск может занять время и потребовать интернет.</div></div>
       <div class="attachment-area">
