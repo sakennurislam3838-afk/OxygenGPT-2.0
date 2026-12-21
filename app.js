@@ -140,6 +140,22 @@ $("uniSelectorMenu").addEventListener("click",e=>{
  setActiveUNI(unit);$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
 });
 document.addEventListener("click",e=>{if(!$("uniSelectorMenu").contains(e.target)&&!$("uniSelectorBtn").contains(e.target)){$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");}});
+$("atomHubToggle")?.addEventListener("click",()=>{
+  const panel=$("atomHubPanel"),open=panel.hidden;
+  panel.hidden=!open;$("atomHubToggle").setAttribute("aria-expanded",String(open));
+  $("atomHubToggle").classList.toggle("active",open);
+});
+$("atomHubPanel")?.addEventListener("click",e=>{
+  const button=e.target.closest("button[data-hub-uni]");if(!button)return;
+  const id=button.dataset.hubUni;
+  manualUNI=id==="AUTO"?"":id;
+  const unit=id==="AUTO"?{id:"K",name:"Karim",color:"#55c8ff"}:id==="K"?{id:"K",name:"Karim",color:"#55c8ff"}:{id,...UNI_CONFIG[id]};
+  setActiveUNI(unit);
+  $("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
+  $("atomHubPanel").hidden=true;$("atomHubToggle").setAttribute("aria-expanded","false");$("atomHubToggle").classList.remove("active");
+  closeHistory();
+});
+
 function updateConnectionState(){
   const el=$("connectionState");if(!el)return;
   const online=navigator.onLine;
