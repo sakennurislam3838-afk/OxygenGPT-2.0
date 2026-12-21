@@ -44,7 +44,7 @@ if (activity.endsWith(".kt")) {
         registerPlugin(LlamaCppPlugin.class);
         super.onCreate(savedInstanceState);
     }`);
-    source = source.replace(/^package ([^;]+);/m, ""$&\\n\\nimport com.blen.oxygengpt.LlamaCppPlugin;"\n\nimport com.blen.oxygengpt.LlamaCppPlugin;");
+    source = source.replace(/^package ([^;]+);/m, "source = source.replace(/^package ([^;]+);/m, ""$&\\n\\nimport com.blen.oxygengpt.LlamaCppPlugin;"\n\nimport com.blen.oxygengpt.LlamaCppPlugin;");\n\nimport com.blen.oxygengpt.LlamaCppPlugin;");
   }
   if (!source.includes("LlamaCppPlugin.class")) throw new Error("LlamaCppPlugin registration missing from Java MainActivity");
 } else {
