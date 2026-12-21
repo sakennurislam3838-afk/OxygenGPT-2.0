@@ -50,6 +50,7 @@ Java_com_blen_oxygengpt_LlamaCppPlugin_generateNative(JNIEnv * env, jobject thiz
     std::string input(raw);
     env->ReleaseStringUTFChars(prompt, raw);
 
+    llama_memory_clear(llama_get_memory(g_ctx), true);
     const llama_vocab * vocab = llama_model_get_vocab(g_model);
     const int32_t needed = -llama_tokenize(vocab, input.c_str(), (int32_t) input.size(), nullptr, 0, true, true);
     if (needed <= 0 || needed >= 1900) return env->NewStringUTF("Запрос слишком длинный для текущего контекста.");

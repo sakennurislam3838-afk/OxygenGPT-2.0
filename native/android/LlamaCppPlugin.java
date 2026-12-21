@@ -43,14 +43,17 @@ public class LlamaCppPlugin extends Plugin {
                 File folder = new File(getContext().getFilesDir(), "models");
                 if (!folder.exists() && !folder.mkdirs()) throw new Exception("Не удалось создать папку модели.");
                 File target = new File(folder, name);
-                if (target.exists() && target.length() == EXPECTED_BYTES &&
-                    EXPECTED_SHA256.equalsIgnoreCase(sha256(target))) {
-                    JSObject cached = new JSObject();
-                    cached.put("path", target.getAbsolutePath());
-                    cached.put("cached", true);
-                    call.resolve(cached);
-                    return;
+                if (target.exists() && target.length() == EXPECTED_BYTES) {
+                    if (EXPECTED_SHA256.equalsIgnoreCase(sha256(target))) {
+                        JSObject cached = new JSObject();
+                        cached.put("path", target.getAbsolutePath());
+                        cached.put("cached", true);
+                        call.resolve(cached);
+                        return;
+                    }
+                    target.delete();
                 }
+                if (target.exists() && target.length() > EXPECTED_BYTES) target.delete();
                 long existing = target.exists() ? target.length() : 0L;
                 connection = (HttpURLConnection) new URL(url).openConnection();
                 connection.setConnectTimeout(20000);
