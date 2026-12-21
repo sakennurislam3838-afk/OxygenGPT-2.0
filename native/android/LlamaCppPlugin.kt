@@ -26,7 +26,7 @@ class LlamaCppPlugin : Plugin() {
 
     @PluginMethod
     fun getStatus(call: PluginCall) {
-        val file = File(context.filesDir, modelName)
+        val file = File(bridge.context.filesDir, modelName)
         val ret = JSObject()
         ret.put("available", true)
         ret.put("downloaded", file.exists() && file.length() > 0)
