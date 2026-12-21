@@ -1,41 +1,27 @@
-# OxygenGPT 2.0 — Blen
+# OxygenGPT 2.0 — BLEN
 
-OxygenGPT is a **local-first browser AI**. The website is a static PWA; language-model inference runs in the visitor's browser using WebGPU and WebLLM. Chat prompts are not sent to OpenRouter, Gemini, or another hosted AI API.
+OxygenGPT is a local-first Android AI chat app. The Android APK embeds the native llama.cpp runtime and downloads the Qwen3-0.6B Q4_0 GGUF model only after the user presses the launch button.
 
-## Run locally
+## Model
 
-Serve the repository root over localhost (WebGPU requires a secure context; localhost is allowed):
+- Model: ggml-org/Qwen3-0.6B-GGUF
+- File: Qwen3-0.6B-Q4_0.gguf
+- Download size: 428,970,080 bytes (about 429 MB)
+- SHA-256: da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4
+- License: Apache-2.0
+- Runtime: native llama.cpp, Android arm64-v8a
+- Inference: on-device CPU inference; no hosted AI API is used for model generation.
 
-```bash
-python -m http.server 8000
-```
+The model file is not bundled into the APK. It is downloaded to app-private storage, checked for exact size and SHA-256, and then loaded by llama.cpp. Download progress is based on bytes actually received. The app does not invent a download speed or a total size.
 
-Open http://localhost:8000 in a recent Chromium-based browser with WebGPU enabled.
+## Android build
 
-## Deploy the website for free
+GitHub Actions builds the APK. The workflow checks out llama.cpp, generates the Capacitor Android project, installs the native JNI bridge, and builds the debug APK with the Android NDK.
 
-Deploy the **repository root** as a static site on GitHub Pages or Cloudflare Pages:
+The current native build targets arm64-v8a. The browser/PWA build does not include the native llama.cpp bridge and therefore cannot run the local GGUF model.
 
-- Build command: none
-- Output directory: `/` (repository root)
-- No environment variables or API keys required
+## Privacy and storage
 
-Do not deploy the old `src` Node/Ollama service for this browser-only version.
+The GGUF model is stored in the app's private files directory. Chat inference is local to the device. Downloading the model requires internet access once; Android may remove app data if the app is uninstalled or its storage is cleared.
 
-## Local AI
-
-- Browser runtime: WebLLM (loaded as an ES module)
-- Default model: `Qwen3-0.6B-q4f16_1-MLC`
-- Inference: WebGPU on the user's device
-- Approximate WebGPU memory requirement: 1.4 GB (device-dependent); model files are downloaded on first use and cached by the browser where supported.
-- Initial download requires internet. Device/browser support and available memory vary; some phones may not be able to load the model or may run it slowly.
-
-## PWA
-
-The manifest and service worker provide an installable app shell. The AI runtime and model are downloaded separately; the model is not bundled into the Android APK. Offline use is possible only after the required files have been downloaded and cached successfully.
-
-## Important limitations
-
-This is not an infinite computer: the device supplies the RAM, GPU and battery. Static hosting serves the website only; it does not perform AI inference. No cloud AI service or API key is configured.
-
-Never commit private credentials or large model weights to this repository.
+Never commit API keys, private credentials, or large model weights to this repository.
