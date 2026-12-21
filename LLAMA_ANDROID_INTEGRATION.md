@@ -10,6 +10,18 @@
 - If a download is interrupted, preserve the partial file only if the downloader supports safe HTTP Range resume; otherwise remove it and restart cleanly.
 - Do not overwrite chat/session localStorage keys.
 
+## Verified Qwen3 model download target
+
+Use this exact GGUF artifact for the first Android build:
+
+- Repository: `ggml-org/Qwen3-0.6B-GGUF`
+- File: `Qwen3-0.6B-Q4_0.gguf`
+- Direct HTTPS URL: `https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf`
+- Published size: 429 MB
+- Published SHA-256: `da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4`
+
+The Android downloader must use the native app-private files directory, not browser Cache Storage or localStorage. It must stream bytes to disk (never hold the full 429 MB in JS memory), show progress from received bytes, support HTTP Range resume only after validating the server's range response and the partial file length, and verify the SHA-256 before making the file available to llama.cpp. If the hash does not match, delete the invalid file and show a retry state. The APK must not bundle the model weights.
+
 ## Why a native bridge is required
 
 The current Android package is generated from a Capacitor web project. The current `app.js` uses WebLLM and expects the OpenAI-compatible streaming interface `engine.chat.completions.create()`. A native llama.cpp engine is not exposed to a WebView automatically. It needs an Android Capacitor plugin (Kotlin/Java) and a JNI/C++ binding to llama.cpp.
