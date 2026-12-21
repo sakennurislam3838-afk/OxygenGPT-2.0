@@ -27,6 +27,7 @@ public class LlamaCppPlugin extends Plugin {
     private native boolean loadModelNative(String path);
     private native String generateNative(String prompt, int maxTokens);
     private native void releaseModelNative();
+    private native void stopGenerationNative();
 
     @PluginMethod
     public void downloadModel(PluginCall call) {
@@ -129,6 +130,12 @@ public class LlamaCppPlugin extends Plugin {
                 call.reject("Ошибка генерации llama.cpp: " + error.getMessage(), error);
             }
         });
+    }
+
+    @PluginMethod
+    public void stopGeneration(PluginCall call) {
+        stopGenerationNative();
+        call.resolve();
     }
 
     @PluginMethod

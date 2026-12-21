@@ -3,11 +3,13 @@
 #include <string>
 #include <vector>
 #include <mutex>
+#include <atomic>
 #include "llama.h"
 
 static llama_model * g_model = nullptr;
 static llama_context * g_ctx = nullptr;
 static std::mutex g_mutex;
+static std::atomic<bool> g_stop{false};
 
 static void fill_batch(llama_batch_ext * batch, const llama_token * tokens, int32_t count, llama_pos start) {
     llama_batch_ext_clear(batch);
@@ -42,6 +44,7 @@ Java_com_blen_oxygengpt_LlamaCppPlugin_loadModelNative(JNIEnv * env, jobject, js
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_blen_oxygengpt_LlamaCppPlugin_generateNative(JNIEnv * env, jobject thiz, jstring prompt, jint max_tokens) {
     std::lock_guard<std::mutex> lock(g_mutex);
+    g_stop.store(false);
     if (!g_model || !g_ctx) return env->NewStringUTF("");
     const char * raw = env->GetStringUTFChars(prompt, nullptr);
     std::string input(raw);
@@ -69,7 +72,7 @@ Java_com_blen_oxygengpt_LlamaCppPlugin_generateNative(JNIEnv * env, jobject thiz
     jmethodID emit = env->GetMethodID(cls, "emitToken", "(Ljava/lang/String;)V");
     int32_t position = needed;
     const int32_t limit = std::max(1, std::min((int32_t) max_tokens, 512));
-    for (int32_t i = 0; i < limit; ++i) {
+    for (int32_t i = 0; i < limit && !g_stop.load(); ++i) {
         const llama_token token = llama_sampler_sample(sampler, g_ctx, -1);
         if (llama_vocab_is_eog(vocab, token)) break;
         char piece[256];
@@ -97,4 +100,9 @@ Java_com_blen_oxygengpt_LlamaCppPlugin_releaseModelNative(JNIEnv *, jobject) {
     std::lock_guard<std::mutex> lock(g_mutex);
     if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_blen_oxygengpt_LlamaCppPlugin_stopGenerationNative(JNIEnv *, jobject) {
+    g_stop.store(true);
 }
