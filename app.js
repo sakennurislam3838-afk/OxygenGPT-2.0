@@ -256,65 +256,180 @@ async function searchWikipedia(query){
 
 $("voiceLanguage").addEventListener("change",e=>{preferredVoiceLanguage=e.target.value;if(recognition)recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Авто: язык ответа определяется по тексту":"Язык речи: "+e.target.options[e.target.selectedIndex].text;});
 
+let webgpuVerified = false;
+let loadStartedAt = 0;
+let lastProgressAt = 0;
+let lastProgressValue = 0;
+let loadClock = null;
+
+function formatDuration(ms){
+  const seconds=Math.max(0,Math.ceil(ms/1000));
+  if(seconds<60)return seconds+" сек";
+  return Math.floor(seconds/60)+" мин "+String(seconds%60).padStart(2,"0")+" сек";
+}
+function updateLoadMetrics(){
+  if(!loadStartedAt)return;
+  const now=performance.now();
+  const elapsed=now-loadStartedAt;
+  const elapsedNode=$("loadElapsed"),etaNode=$("loadEta");
+  if(elapsedNode)elapsedNode.textContent="Прошло: "+formatDuration(elapsed);
+  if(etaNode){
+    const stalled=lastProgressAt&&now-lastProgressAt>12000;
+    if(lastProgressValue>0.02&&!stalled){
+      const remaining=elapsed*(1-lastProgressValue)/lastProgressValue;
+      etaNode.textContent="Осталось: ≈ "+formatDuration(remaining);
+    }else{
+      etaNode.textContent=stalled?"Осталось: загрузчик не сообщает прогресс":"Осталось: пока неизвестно";
+    }
+  }
+}
+function setLoadStageLabel(value){const node=$("loadStageLabel");if(node)node.textContent=value;}
+function setLoadStep(step,status){
+  const order=["gpu","runtime","weights","compile","test"];
+  const current=order.indexOf(step);
+  document.querySelectorAll("[data-load-step]").forEach(node=>{
+    const key=node.dataset.loadStep,index=order.indexOf(key);
+    node.classList.remove("active","done","error");
+    if(status==="error"&&key===step)node.classList.add("error");
+    else if(index<current||(status==="done"&&index===current))node.classList.add("done");
+    else if(key===step&&status==="active")node.classList.add("active");
+  });
+}
+function setLoadProgress(value,text){
+  const progress=Math.max(0,Math.min(1,Number(value)||0));
+  const percent=Math.round(progress*100);
+  const bar=$("modelProgressFill"),meter=$("modelProgress"),label=$("loadPercent");
+  if(bar)bar.style.width=percent+"%";
+  if(meter)meter.setAttribute("aria-valuenow",String(percent));
+  if(label)label.textContent=percent+"%";
+  lastProgressValue=progress;
+  lastProgressAt=performance.now();
+  updateLoadMetrics();
+  if(text)$("loadStatus").textContent=text+" · "+percent+"%";
+}
+async function verifyWebGPU(){
+  if(!navigator.gpu)throw new Error("Браузер не предоставляет navigator.gpu (WebGPU).");
+  const adapter=await navigator.gpu.requestAdapter();
+  if(!adapter)throw new Error("WebGPU не смог получить GPU-адаптер.");
+  const device=await adapter.requestDevice();
+  const info=adapter.info||{};
+  const name=[info.vendor,info.architecture,info.device].filter(Boolean).join(" · ");
+  device.destroy();
+  return {adapterName:name||"GPU-адаптер получен",limits:adapter.limits||{}};
+}
 async function checkDevice(){
-  const supported=!!navigator.gpu;
   const memory=navigator.deviceMemory||0;
   const cores=navigator.hardwareConcurrency||0;
-  let note=supported?"WebGPU доступен. Вычисления будут выполняться на устройстве.":"WebGPU не обнаружен. Для локального запуска Qwen3 нужен браузер с поддержкой WebGPU.";
-  if(memory&&memory<6) note+=" У браузера мало доступной памяти — модель может не загрузиться.";
-  else if(cores&&cores<=4) note+=" Устройство может генерировать медленно.";
-  $("capability").textContent=note;
-  $("loadBtn").disabled=!supported;
-  const retry=$("modelRetryBtn");
-  if(retry)retry.disabled=!supported;
-  if(!supported){
+  $("loadStatus").textContent="Проверяю реальную доступность WebGPU…";
+  try{
+    const gpu=await verifyWebGPU();
+    webgpuVerified=true;
+    let note="WebGPU проверен: "+gpu.adapterName+". Устройство смогло создать GPU device.";
+    if(memory&&memory<6)note+=" Доступный объём памяти может ограничить загрузку модели.";
+    else if(cores&&cores<=4)note+=" Устройство может генерировать медленно.";
+    $("capability").textContent=note;
+    $("loadStatus").textContent="WebGPU проверен. Qwen3 можно запускать.";
+    $("loadBtn").disabled=false;
+    $("modelRetryBtn").disabled=false;
+    setLoadStep("gpu","done");
+    setLoadStageLabel("WebGPU проверен");
+  }catch(error){
+    webgpuVerified=false;
+    $("capability").textContent="WebGPU недоступен: "+(error?.message||"ошибка проверки");
+    $("loadBtn").disabled=true;
+    $("modelRetryBtn").disabled=true;
     setState("WebGPU недоступен");
     $("chatModel").textContent="Ожидание поддержки WebGPU";
-    $("loadStatus").textContent="Qwen3 не запущен: этот Android WebView не предоставил WebGPU. Открой OxygenGPT в актуальном Chrome с поддержкой WebGPU.";
-  }else{
-    $("loadStatus").textContent="Поддержка WebGPU найдена. Подготавливаю локальную модель Qwen3…";
+    $("loadStatus").textContent="Qwen3 не запущен: "+(error?.message||"WebGPU недоступен");
+    setLoadStageLabel("WebGPU недоступен");
+    setLoadStep("gpu","error");
   }
 }
 checkDevice();
 
 async function startKarim(){
   if(engine||enginePromise)return enginePromise;
-  if(!navigator.gpu){
-    setState("WebGPU недоступен");
-    $("loadStatus").textContent="Qwen3 не может запуститься без WebGPU. Проверь запуск в актуальном Chrome.";
-    return;
-  }
   $("loadBtn").disabled=true;
   $("modelRetryBtn").disabled=true;
   $("modelRetryBtn").textContent="Загрузка Qwen3…";
-  $("loadStatus").textContent="Подключаю WebLLM. Затем начнётся загрузка весов Qwen3 на устройство.";
-  setState("Подключение WebLLM…");$("chatModel").textContent="Подключение локальной модели…";
-  const bar=$("modelProgressFill"),meter=$("modelProgress");
-  if(bar)bar.style.width="0%";if(meter)meter.setAttribute("aria-valuenow","0");
+  $("modelLoadIndicator").classList.add("is-loading");
+  loadStartedAt=performance.now();lastProgressAt=0;lastProgressValue=0;
+  if(loadClock)clearInterval(loadClock);
+  loadClock=setInterval(updateLoadMetrics,500);
+  setLoadProgress(0,"Начинаю проверку Qwen3");
+  setLoadStageLabel("Проверка WebGPU");
+  setLoadStep("gpu","active");
+  setState("Проверка WebGPU…");
+  $("chatModel").textContent="Проверка графического ускорителя…";
   enginePromise=(async()=>{
     try{
+      const gpu=await verifyWebGPU();
+      webgpuVerified=true;
+      setLoadStep("gpu","done");
+      setLoadStageLabel("Подключение WebLLM");
+      setLoadStep("runtime","active");
+      $("loadStatus").textContent="WebGPU подтверждён ("+gpu.adapterName+"). Подключаю WebLLM…";
+      setState("Подключение WebLLM…");
       const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
-      $("loadStatus").textContent="WebLLM подключён. Загружаю Qwen3…";
+      setLoadStep("runtime","done");
+      setLoadStep("weights","active");
+      setLoadStageLabel("Загрузка файлов Qwen3");
+      $("loadStatus").textContent="WebLLM подключён. Ожидаю фактический прогресс загрузчика Qwen3…";
       setState("Загрузка Qwen3…");
       engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{
-        const percent=Math.max(0,Math.min(100,Math.round((p.progress||0)*100)));
-        if(bar)bar.style.width=percent+"%";
-        if(meter)meter.setAttribute("aria-valuenow",String(percent));
-        $("loadStatus").textContent=(p.text||"Загрузка модели Qwen3")+" · "+percent+"%";
-        try{localStorage.setItem("oxygen-model-last-progress",String(percent));}catch{}
+        const progress=Number(p?.progress);
+        const detail=String(p?.text||"Загрузка файлов Qwen3");
+        if(Number.isFinite(progress))setLoadProgress(progress,detail);
+        else $("loadStatus").textContent=detail;
+        if(/compile|initializ|инициал|shader|pipeline/i.test(detail)){
+          setLoadStep("weights","done");
+          setLoadStep("compile","active");
+          setLoadStageLabel("Инициализация модели");
+        }else{
+          setLoadStep("weights","active");
+          setLoadStageLabel("Загрузка файлов Qwen3");
+        }
+        try{if(Number.isFinite(progress))localStorage.setItem("oxygen-model-last-progress",String(Math.round(progress*100)));}catch{}
       }});
+      setLoadStep("weights","done");
+      setLoadStep("compile","done");
+      setLoadStep("test","active");
+      setLoadStageLabel("Тестовый запрос Карима");
+      $("loadStatus").textContent="Файлы и движок подготовлены. Проверяю реальную генерацию коротким запросом…";
+      setState("Тест модели…");
+      const test=await engine.chat.completions.create({
+        messages:[{role:"user",content:"Ответь одним словом: OK"}],
+        temperature:0,max_tokens:2,stream:false
+      });
+      const testText=test?.choices?.[0]?.message?.content;
+      if(typeof testText!=="string"||!testText.trim())throw new Error("Тестовый запрос не вернул текстовый ответ.");
+      setLoadStep("test","done");
+      setLoadStageLabel("Qwen3 готова");
+      setLoadProgress(1,"Проверка завершена успешно");
       setState("Карим готов",true);
-      $("loadStatus").textContent="Qwen3 загружен. Карим готов — модель работает локально.";
+      $("loadStatus").textContent="Qwen3 загружена, инициализирована и прошла тестовый запрос. Карим работает локально.";
       $("modelRetryBtn").hidden=true;
+      $("modelLoadIndicator").classList.remove("is-loading");
+      if(loadClock){clearInterval(loadClock);loadClock=null;}
+      $("loadEta").textContent="Осталось: 0 сек";
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
-      addMessage("assistant","Привет! Я Карим — главный ИИ OxygenGPT. Сейчас подготовлю помощников UNI. ⚛️");
+      addMessage("assistant","Привет! Я Карим — главный ИИ OxygenGPT. Qwen3 прошла проверку и готова. ⚛️");
     }catch(err){
-      console.error(err);setState("Qwen3 не запущен");$("chatModel").textContent="Ошибка запуска Qwen3";
-      $("loadStatus").textContent="Не удалось запустить Qwen3: "+(err?.message||"неизвестная ошибка")+". Проверь интернет, WebGPU и свободную память, затем повтори запуск.";
+      console.error(err);
+      setState("Qwen3 не запущена");
+      $("chatModel").textContent="Ошибка запуска Qwen3";
+      $("loadStatus").textContent="Не удалось запустить Qwen3: "+(err?.message||"неизвестная ошибка")+". Проверь интернет, WebGPU и память устройства.";
+      setLoadStageLabel("Ошибка запуска");
+      const active=document.querySelector("[data-load-step].active");
+      if(active)setLoadStep(active.dataset.loadStep,"error");
+      $("modelLoadIndicator").classList.remove("is-loading");
+      if(loadClock){clearInterval(loadClock);loadClock=null;}
       $("modelRetryBtn").disabled=!navigator.gpu;
       $("modelRetryBtn").textContent="Повторить запуск Qwen3";
       $("loadBtn").disabled=!navigator.gpu;
+      engine=null;
       enginePromise=null;
+      await checkDevice();
     }
   })();
   return enginePromise;
