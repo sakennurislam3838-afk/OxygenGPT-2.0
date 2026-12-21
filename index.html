@@ -47,7 +47,13 @@
       <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Карим запускается. При первой загрузке потребуется интернет.</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Загрузка модели Qwen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div></div>
       <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Запускаю локальную модель. Первый запуск может занять время и потребовать интернет.</div></div>
       <div class="attachment-area">
-        <div class="atom-launcher" id="atomLauncher">
+        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+        <input id="photoInput" type="file" accept="image/*" multiple hidden>
+        <input id="fileInput" type="file" multiple hidden>
+        <div id="attachmentPreview" class="attachment-preview" hidden></div>
+      </div>
+      <form id="chatForm" class="composer">
+        <div class="atom-launcher composer-atom-launcher" id="atomLauncher">
           <button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false"><span></span></button>
           <div class="attachment-menu" id="attachmentMenu" hidden>
             <button class="attachment-choice" id="cameraBtn" type="button">📷 <span>Камера</span></button>
@@ -55,13 +61,6 @@
             <button class="attachment-choice" id="fileBtn" type="button">📁 <span>Файлы</span></button>
           </div>
         </div>
-        <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
-        <input id="photoInput" type="file" accept="image/*" multiple hidden>
-        <input id="fileInput" type="file" multiple hidden>
-        <div id="attachmentPreview" class="attachment-preview" hidden></div>
-      </div>
-      <form id="chatForm" class="composer">
-        <button id="atomComposerBtn" class="composer-atom" type="button" aria-label="Вложения"><span class="composer-atom-rings"></span></button>
         <textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea>
         <button id="sendBtn" class="send" type="submit" aria-label="Отправить">↑</button>
         <button id="stopBtn" class="stop-btn" type="button" hidden>Стоп</button>
@@ -74,7 +73,7 @@
         <p id="voiceScreenStatus">Нажми «Начать слушать», чтобы обратиться к UNI J.</p>
         <div class="voice-screen-actions"><button id="voiceStartBtn" type="button">Начать слушать</button><label for="voiceLanguage">Язык</label><select id="voiceLanguage"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option></select></div>
       </section>
-      <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguage">Язык</label><select id="voiceLanguage" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
+      <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguageLegacy">Язык</label><select id="voiceLanguageLegacy" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
     </section>
     <footer>OXYGEN 2.0 <span>·</span> LOCAL-FIRST AI</footer>
   </main>
