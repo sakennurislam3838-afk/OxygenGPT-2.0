@@ -41,7 +41,7 @@ class LlamaCppPlugin : Plugin() {
             val target = File(context.filesDir, modelName)
             val part = File(context.filesDir, "$modelName.part")
             try {
-                if (target.exists() && sha256(target) == expectedSha) {
+                if (target.exists() && sha256(target) { checked, total -> emitVerificationProgress(checked, total) } == expectedSha) {
                     val done = JSObject(); done.put("path", target.absolutePath); done.put("cached", true); call.resolve(done); return@execute
                 }
                 target.delete()
@@ -73,7 +73,7 @@ class LlamaCppPlugin : Plugin() {
                     }
                 }
                 connection.disconnect()
-                if (sha256(part) != expectedSha) throw IllegalStateException("SHA-256 модели не совпал; файл удалён")
+                if (sha256(part) { checked, total -> emitVerificationProgress(checked, total) } != expectedSha) throw IllegalStateException("SHA-256 модели не совпал; файл удалён")
                 if (!part.renameTo(target)) throw IllegalStateException("Не удалось сохранить файл модели")
                 val result = JSObject(); result.put("path", target.absolutePath); result.put("cached", false); call.resolve(result)
             } catch (e: Exception) {
@@ -87,7 +87,7 @@ class LlamaCppPlugin : Plugin() {
         worker.execute {
             try {
                 val file = File(context.filesDir, modelName)
-                if (!file.exists() || sha256(file) != expectedSha) throw IllegalStateException("Файл модели отсутствует или не прошёл проверку")
+                if (!file.exists() || sha256(file) { checked, total -> emitVerificationProgress(checked, total) } != expectedSha) throw IllegalStateException("Файл модели отсутствует или не прошёл проверку")
                 loaded = nativeLoad(file.absolutePath, call.getInt("contextSize", 2048) ?: 2048)
                 if (!loaded) throw IllegalStateException("llama.cpp не смог загрузить GGUF")
                 val result = JSObject(); result.put("loaded", true); call.resolve(result)
@@ -110,11 +110,27 @@ class LlamaCppPlugin : Plugin() {
     @PluginMethod
     fun stop(call: PluginCall) { nativeStop(); call.resolve() }
 
-    private fun sha256(file: File): String {
+    private fun emitVerificationProgress(checked: Long, total: Long) {
+        val event = JSObject()
+        event.put("bytesChecked", checked)
+        event.put("totalBytes", total)
+        event.put("percent", if (total > 0) (checked * 100 / total).toInt() else 0)
+        notifyListeners("verificationProgress", event)
+    }
+
+    private fun sha256(file: File, onProgress: ((Long, Long) -> Unit)? = null): String {
         val digest = MessageDigest.getInstance("SHA-256")
+        val total = file.length()
+        var checked = 0L
         file.inputStream().buffered().use { input ->
             val buffer = ByteArray(1024 * 1024)
-            while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+                checked += n
+                onProgress?.invoke(checked, total)
+            }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }
     }
