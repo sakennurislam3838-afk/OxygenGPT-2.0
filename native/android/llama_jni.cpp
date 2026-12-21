@@ -52,7 +52,18 @@ Java_com_blen_oxygengpt_LlamaCppPlugin_nativeGenerate(JNIEnv *env, jobject thiz,
         if (llama_vocab_is_eog(vocab, id)) break;
         char piece[256];
         int len = llama_token_to_piece(vocab, id, piece, sizeof(piece), 0, true);
-        if (len > 0) {\n            output.append(piece, len);\n            std::string tokenPiece(piece, len);\n            jclass cls = env->GetObjectClass(thiz);\n            jmethodID callback = env->GetMethodID(cls, "onNativeToken", "(Ljava/lang/String;)V");\n            if (callback) { jstring jpiece = env->NewStringUTF(tokenPiece.c_str()); env->CallVoidMethod(thiz, callback, jpiece); env->DeleteLocalRef(jpiece); }\n            env->DeleteLocalRef(cls);\n        }
+        if (len > 0) {
+            output.append(piece, len);
+            std::string tokenPiece(piece, len);
+            jclass cls = env->GetObjectClass(thiz);
+            jmethodID callback = env->GetMethodID(cls, "onNativeToken", "(Ljava/lang/String;)V");
+            if (callback) {
+                jstring jpiece = env->NewStringUTF(tokenPiece.c_str());
+                env->CallVoidMethod(thiz, callback, jpiece);
+                env->DeleteLocalRef(jpiece);
+            }
+            env->DeleteLocalRef(cls);
+        }
         batch = llama_batch_get_one(&id, 1);
         if (llama_decode(g_ctx, batch) != 0) break;
     }
