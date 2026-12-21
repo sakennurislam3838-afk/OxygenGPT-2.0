@@ -63,11 +63,11 @@
       </div>
       <form id="chatForm" class="composer">
         <div class="atom-launcher composer-atom-launcher" id="atomLauncher">
-          <button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false"><span></span></button>
+          <button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false" onclick="event.preventDefault();event.stopPropagation();const m=document.getElementById(\'attachmentMenu\');const open=m.hidden;m.hidden=!open;this.closest(\'.atom-launcher\').classList.toggle(\'open\',open);this.setAttribute(\'aria-expanded\',String(open));"><span></span></button>
           <div class="attachment-menu" id="attachmentMenu" hidden>
-            <button class="attachment-choice" id="cameraBtn" type="button">📷 <span>Камера</span></button>
-            <button class="attachment-choice" id="galleryBtn" type="button">🖼️ <span>Галерея</span></button>
-            <button class="attachment-choice" id="fileBtn" type="button">📁 <span>Файлы</span></button>
+            <button class="attachment-choice" id="cameraBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'cameraInput\').click();">📷 <span>Камера</span></button>
+            <button class="attachment-choice" id="galleryBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'photoInput\').click();">🖼️ <span>Галерея</span></button>
+            <button class="attachment-choice" id="fileBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'fileInput\').click();">📁 <span>Файлы</span></button>
           </div>
         </div>
         <textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea>
