@@ -25,7 +25,7 @@ if (!activity) throw new Error("Capacitor MainActivity not found");
 let source = await readFile(activity, "utf8");
 if (activity.endsWith(".kt")) {
   if (!source.includes("LlamaCppPlugin::class.java")) {
-    const classPattern = /class MainActivity\\s*:\\s*BridgeActivity\\s*(?:\\(\\s*\\))?\\s*\\{?/;
+    const classPattern = /class MainActivity\s*:\s*BridgeActivity\s*(?:\(\s*\))?\s*\{?/;
     if (!classPattern.test(source)) throw new Error("Could not locate Kotlin MainActivity; native plugin registration is mandatory");
     source = source.replace(classPattern, `class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -36,7 +36,7 @@ if (activity.endsWith(".kt")) {
   if (!source.includes("LlamaCppPlugin::class.java")) throw new Error("LlamaCppPlugin registration missing from Kotlin MainActivity");
 } else if (activity.endsWith(".java")) {
   if (!source.includes("LlamaCppPlugin.class")) {
-    const classPattern = /public class MainActivity extends BridgeActivity\\s*\\{?/;
+    const classPattern = /public class MainActivity extends BridgeActivity\s*\{?/;
     if (!classPattern.test(source)) throw new Error("Could not locate Java MainActivity; native plugin registration is mandatory");
     source = source.replace(classPattern, `public class MainActivity extends BridgeActivity {
     @Override
