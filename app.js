@@ -234,13 +234,28 @@ async function searchWikipedia(query){
 $("voiceLanguage").addEventListener("change",e=>{preferredVoiceLanguage=e.target.value;if(recognition)recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Авто: язык ответа определяется по тексту":"Язык речи: "+e.target.options[e.target.selectedIndex].text;});
 
 async function checkDevice(){
+  const started=performance.now();
   const native=!!(window.Capacitor?.isNativePlatform?.() && window.Capacitor?.Plugins?.LlamaCpp);
-  const supported=native||!!navigator.gpu;
+  let adapter=null, webgpuError="";
+  if(!native && navigator.gpu){
+    try{adapter=await navigator.gpu.requestAdapter();}
+    catch(error){webgpuError=error?.message||"ошибка запроса адаптера";}
+  }
+  const elapsed=((performance.now()-started)/1000).toFixed(1);
+  const webgpuAvailable=!!adapter;
+  const supported=native||webgpuAvailable;
   const memory=navigator.deviceMemory||0;
   const cores=navigator.hardwareConcurrency||0;
-  let note=native?"Нативный Android-модуль llama.cpp обнаружен. Qwen3 будет загружен в память приложения.":supported?"WebGPU доступен. Для браузера используется WebLLM.":"WebGPU не обнаружен. Для локального запуска в браузере нужен WebGPU; на Android требуется нативная сборка OxygenGPT.";
-  if(memory&&memory<6) note+=" У браузера мало доступной памяти — модель может не загрузиться.";
-  else if(cores&&cores<=4) note+=" Устройство может генерировать медленно.";
+  let note=native
+    ?"Android: нативный llama.cpp доступен. WebGPU для этого движка не требуется."
+    :webgpuAvailable
+      ?"WebGPU: графический адаптер получен и доступен."
+      :navigator.gpu
+        ?"WebGPU: адаптер не получен"+(webgpuError?" ("+webgpuError+")":".")
+        :"WebGPU: браузер не предоставляет navigator.gpu.";
+  note+=" Проверка заняла "+elapsed+" с.";
+  if(memory&&memory<6)note+=" Доступная браузеру память может ограничить запуск.";
+  else if(cores&&cores<=4)note+=" На устройстве может быть невысокая скорость генерации.";
   $("capability").textContent=note;
   $("loadBtn").disabled=!supported;
   const retry=$("modelRetryBtn");
@@ -248,9 +263,11 @@ async function checkDevice(){
   if(!supported){
     setState("Локальный движок недоступен");
     $("chatModel").textContent="Ожидание локального движка";
-    $("loadStatus").textContent="На этом устройстве нет доступного локального движка.";
+    $("loadStatus").textContent="Проверка завершена за "+elapsed+" с. Локальный движок недоступен.";
   }else{
-    $("loadStatus").textContent=native?"Нативный llama.cpp найден. Подготавливаю Qwen3…":"Поддержка WebGPU найдена. Подготавливаю Qwen3…";
+    $("loadStatus").textContent=native
+      ?"Проверка Android завершена за "+elapsed+" с. Нативный llama.cpp готов к подготовке Qwen3."
+      :"WebGPU проверен за "+elapsed+" с. Адаптер доступен; можно запускать браузерную модель.";
   }
 }async function startKarim(){
   if(engine||enginePromise)return enginePromise;
@@ -329,3 +346,13 @@ async function* nativeTokenStream(options){
     if(failure)throw failure;
   }finally{listener.remove();}
 }
+
+
+// Проверка запускается автоматически при открытии приложения.
+checkDevice().catch(error=>{
+  console.error("Проверка WebGPU не завершилась",error);
+  $("capability").textContent="Проверка WebGPU завершилась ошибкой: "+(error?.message||"неизвестная ошибка");
+  $("loadStatus").textContent=$("capability").textContent;
+});
+$("loadBtn")?.addEventListener("click",startKarim);
+$("modelRetryBtn")?.addEventListener("click",startKarim);
