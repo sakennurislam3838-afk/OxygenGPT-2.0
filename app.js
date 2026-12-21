@@ -116,11 +116,11 @@ function setupRecognition(){
 setupRecognition();
 
 const UNI_CONFIG={
-  C:{name:"Code",color:"#55c8ff",terms:/\\b(код|программ|техник|компьют|ошибк|разработ|сайт|приложен)\\b/i},
-  S:{name:"Science",color:"#36d6b0",terms:/\\b(учеб|школ|хими|физик|математ|биолог|истори|наук|задач|домашн|экзамен)\\b/i},
-  V:{name:"Visual",color:"#a78bfa",terms:/\\b(дизайн|изображ|картин|визуал|цвет|логотип|анимац|интерфейс)\\b/i},
-  M:{name:"Memory",color:"#f5b85b",terms:/\\b(помнишь|вспомни|организ|план|список|сохрани|памят|структур)\\b/i},
-  J:{name:"Voice",color:"#ff9b57",terms:/^\\s*(голос|скажи|произнеси)\\b/i}
+  C:{name:"Code",color:"#55c8ff",terms:/\b(код|программ|техник|компьют|ошибк|разработ|сайт|приложен)\b/i},
+  S:{name:"Science",color:"#36d6b0",terms:/\b(учеб|школ|хими|физик|математ|биолог|истори|наук|задач|домашн|экзамен)\b/i},
+  V:{name:"Visual",color:"#a78bfa",terms:/\b(дизайн|изображ|картин|визуал|цвет|логотип|анимац|интерфейс)\b/i},
+  M:{name:"Memory",color:"#f5b85b",terms:/\b(помнишь|вспомни|организ|план|список|сохрани|памят|структур)\b/i},
+  J:{name:"Voice",color:"#ff9b57",terms:/^\s*(голос|скажи|произнеси)\b/i}
 };
 function chooseUNI(text){
   for(const [id,unit] of Object.entries(UNI_CONFIG))if(unit.terms.test(text))return {id,...unit};
