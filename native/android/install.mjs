@@ -33,8 +33,29 @@ if (activity.endsWith(".kt")) {
 }
 await writeFile(activity, source);
 
+// Enable Kotlin compilation for the native Capacitor plugin.
+const rootGradle = join(root, "android/build.gradle");
+let rootBuild = await readFile(rootGradle, "utf8");
+if (!rootBuild.includes("kotlin-gradle-plugin")) {
+  const deps = rootBuild.indexOf("dependencies {");
+  if (deps < 0) throw new Error("Root Gradle dependencies block not found for Kotlin plugin");
+  const insertAt = deps + "dependencies {".length;
+  rootBuild = rootBuild.slice(0, insertAt) + '\n        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21"' + rootBuild.slice(insertAt);
+  await writeFile(rootGradle, rootBuild);
+}
+
 const gradle = join(app, "build.gradle");
 let g = await readFile(gradle, "utf8");
+if (!g.includes("kotlin-android") && !g.includes("org.jetbrains.kotlin.android")) {
+  const pluginLine = g.match(/^apply plugin: ['"]com\\.android\\.application['"]\\s*$/m);
+  if (pluginLine) g = g.replace(pluginLine[0], pluginLine[0] + '\\napply plugin: "kotlin-android"');
+  else {
+    const pluginsBlock = g.indexOf("plugins {");
+    if (pluginsBlock < 0) throw new Error("App Gradle plugin block not found for Kotlin plugin");
+    const insertAt = pluginsBlock + "plugins {".length;
+    g = g.slice(0, insertAt) + '\\n    id "org.jetbrains.kotlin.android"' + g.slice(insertAt);
+  }
+}
 function insertIntoBlock(text, marker, addition) {
   const start = text.indexOf(marker);
   if (start < 0) throw new Error("Gradle block not found: " + marker);
