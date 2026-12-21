@@ -160,23 +160,6 @@ function getSearchEndpoint(query){
   if(!["http:","https:"].includes(root.protocol))throw new Error("Адрес сервера должен начинаться с http:// или https://.");
   return new URL("/api/search?q="+encodeURIComponent(query.slice(0,300)),root).toString();
 }
-function saveSearchServer(){
-  const input=$("searchServerUrl");
-  const value=input.value.trim().replace(/\/+$/,"");
-  if(value){
-    try{const parsed=new URL(value);if(!["http:","https:"].includes(parsed.protocol))throw new Error("bad protocol");}
-    catch{searchStatus("Укажи корректный адрес сервера OxygenGPT (https://…).");return;}
-  }
-  searchServer=value;
-  try{localStorage.setItem(SEARCH_SERVER_KEY,value);}catch{}
-  searchStatus(value?"Адрес сервера поиска сохранён на этом устройстве.":"Будет использоваться сервер текущего сайта.");
-}
-const serverInput=$("searchServerUrl");
-const saveServerButton=$("saveSearchServer");
-if(serverInput&&saveServerButton){
-  serverInput.value=searchServer;
-  saveServerButton.addEventListener("click",saveSearchServer);
-}
 async function searchSearxng(query){
   if(!navigator.onLine||query.trim().length<2)return [];
   try{
@@ -203,29 +186,6 @@ async function gatherWebSources(query){
  const results=await Promise.allSettled([searchSearxng(query),searchWikipedia(query)]);
  return results.flatMap(r=>r.status==="fulfilled"?r.value:[]).slice(0,8);
 }
-function renderWebResults(results){
- const wrap=$("webSearchResults");if(!wrap)return;wrap.replaceChildren();
- if(!results.length){const empty=document.createElement("p");empty.textContent="По этому запросу ничего не найдено.";wrap.append(empty);return;}
- results.slice(0,8).forEach(item=>{
-  const card=document.createElement("article");card.className="web-result";
-  const link=document.createElement("a");link.href=item.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=item.title||"Открыть источник";
-  const source=document.createElement("small");source.textContent=item.source||"Источник";
-  const snippet=document.createElement("p");snippet.textContent=item.snippet||"";
-  card.append(source,link,snippet);wrap.append(card);
- });
-}
-async function openSelectedWebSearch(){
- const query=$("webQuery").value.trim();if(!query){searchStatus("Введи запрос для поиска.");return;}
- const provider=$("webProvider").value;
- searchStatus("Ищу материалы…");
- let results=[];
- if(provider==="wikipedia")results=await searchWikipedia(query);
- else results=await searchSearxng(provider==="brainly"?"site:brainly.com "+query:query);
- renderWebResults(results);
- searchStatus(results.length?"Найдено источников: "+results.length+".":"Поиск не вернул результатов. Проверь подключение SearXNG.");
-}
-$("webSearchBtn").addEventListener("click",openSelectedWebSearch);
-$("webQuery").addEventListener("keydown",e=>{if(e.key==="Enter")openSelectedWebSearch();});
 async function searchWikipedia(query){
   if(!navigator.onLine||query.trim().length<4)return [];
   try{
