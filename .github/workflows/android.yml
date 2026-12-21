@@ -3,7 +3,7 @@ name: Build OxygenGPT Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, oxygen-real-qwen-progress]
     paths:
       - "app.js"
       - "index.html"
@@ -59,7 +59,7 @@ jobs:
               except UnicodeDecodeError:
                   continue
               if "mavenCentral()" in source and mirror not in source:
-                  path.write_text(source.replace("mavenCentral()", mirror + "\n        mavenCentral()"))
+                  path.write_text(source.replace("mavenCentral()", mirror + "\\n        mavenCentral()"))
           PY
       - name: Sync Capacitor
         run: npx cap sync android
