@@ -349,3 +349,5 @@ body{
 .uni-selector-menu[hidden]{display:none}
 .uni-selector-menu button{border:0;border-radius:8px;background:transparent;color:#dceefa;text-align:left;padding:9px 10px;font-size:11px}
 .uni-selector-menu button:active{background:#1a354b}
+
+.model-retry-btn{display:block;margin:9px auto 0;padding:8px 16px;border:1px solid #55c8ff88;border-radius:10px;background:#10283a;color:#cceeff;font:600 12px inherit;cursor:pointer}.model-retry-btn:disabled{opacity:.45;cursor:not-allowed}.model-retry-btn[hidden]{display:none}
