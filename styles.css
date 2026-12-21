@@ -336,3 +336,16 @@ body{
 @keyframes attachmentOrbit{to{transform:rotate(415deg)}}
 .attachment-menu{left:0;bottom:calc(100% + 12px)}
 .attachment-preview:not([hidden]){margin:0 0 8px}
+
+/* Animated rainbow UNI atom selector */
+.uni-selector-wrap{position:relative;flex:0 0 42px}
+.uni-selector-btn{width:42px;height:42px;padding:0;border:0;background:transparent;border-radius:50%;display:grid;place-items:center}
+.mini-orb{width:38px;height:38px;flex-basis:38px;background:transparent;border:0;box-shadow:none;overflow:visible}
+.mini-orb i{inset:11px;background:radial-gradient(circle at 35% 25%,#eafaff,#55c8ff 45%,#142b43 78%);box-shadow:0 0 12px #55c8ff99}
+.mini-orb:before,.mini-orb:after{content:"";position:absolute;inset:5px -2px;border:2px solid transparent;border-top-color:#55c8ff;border-bottom-color:#b57cff;border-radius:50%;transform:rotate(48deg);filter:drop-shadow(0 0 4px #55c8ff);animation:uniAtomSpin 3.2s linear infinite}
+.mini-orb:after{transform:rotate(-48deg);border-top-color:#ff7ac8;border-bottom-color:#66e6b4;animation-direction:reverse;animation-duration:4.2s}
+@keyframes uniAtomSpin{to{rotate:360deg}}
+.uni-selector-menu{position:absolute;z-index:35;top:calc(100% + 10px);left:0;min-width:205px;padding:7px;border:1px solid #35566e;border-radius:14px;background:#0f1c2a;box-shadow:0 14px 35px #000a;display:grid;gap:3px}
+.uni-selector-menu[hidden]{display:none}
+.uni-selector-menu button{border:0;border-radius:8px;background:transparent;color:#dceefa;text-align:left;padding:9px 10px;font-size:11px}
+.uni-selector-menu button:active{background:#1a354b}
