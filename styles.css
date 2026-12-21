@@ -351,3 +351,6 @@ body{
 .uni-selector-menu button:active{background:#1a354b}
 
 .model-retry-btn{display:block;margin:9px auto 0;padding:8px 16px;border:1px solid #55c8ff88;border-radius:10px;background:#10283a;color:#cceeff;font:600 12px inherit;cursor:pointer}.model-retry-btn:disabled{opacity:.45;cursor:not-allowed}.model-retry-btn[hidden]{display:none}
+
+/* Android WebView attachment tap reliability */
+.composer-atom-launcher{z-index:40;touch-action:manipulation}.composer-atom-launcher .atom-core{cursor:pointer;pointer-events:auto;touch-action:manipulation}.attachment-menu{z-index:60;pointer-events:auto}.attachment-choice{width:100%;min-height:42px;cursor:pointer;touch-action:manipulation}
