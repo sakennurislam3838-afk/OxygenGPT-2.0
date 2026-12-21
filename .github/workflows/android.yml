@@ -15,6 +15,7 @@ on:
       - "package-lock.json"
       - "capacitor.config.ts"
       - "scripts/**"
+      - "native/**"
       - ".github/workflows/android.yml"
 
 permissions:
@@ -23,10 +24,16 @@ permissions:
 jobs:
   android-debug:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
-      - name: Checkout
+      - name: Checkout OxygenGPT
         uses: actions/checkout@v4
+      - name: Checkout llama.cpp
+        uses: actions/checkout@v4
+        with:
+          repository: ggml-org/llama.cpp
+          ref: master
+          path: native/llama.cpp
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
@@ -36,10 +43,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Install Android SDK
+      - name: Install Android SDK and native build tools
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0 cmake;3.22.1 ndk;27.2.12479018"
       - name: Install dependencies
         run: npm install
       - name: Check JavaScript
@@ -48,7 +55,6 @@ jobs:
         run: npm run build:web
       - name: Generate Android project
         run: npx cap add android
-      # Keep the mirror insertion newline as an actual newline for Gradle syntax.
       - name: Add Maven Central mirror fallback
         run: |
           python3 - <<'PY'
@@ -62,21 +68,23 @@ jobs:
               if "mavenCentral()" in source and mirror not in source:
                   path.write_text(source.replace("mavenCentral()", mirror + "\n        mavenCentral()"))
           PY
+      - name: Install native llama.cpp bridge
+        run: python3 scripts/prepare-android-native.py
       - name: Sync Capacitor
         run: npx cap sync android
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
       - name: Prepare APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/OxygenGPT_1.1.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/OxygenGPT_1.2-llama.cpp.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OxygenGPT-1.1-debug-apk
-          path: release/OxygenGPT_1.1.apk
+          name: OxygenGPT-1.2-llama.cpp-debug-apk
+          path: release/OxygenGPT_1.2-llama.cpp.apk
           if-no-files-found: error
           retention-days: 14
