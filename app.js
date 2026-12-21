@@ -260,39 +260,67 @@ async function checkDevice(){
   const supported=!!navigator.gpu;
   const memory=navigator.deviceMemory||0;
   const cores=navigator.hardwareConcurrency||0;
-  let note=supported?"WebGPU доступен. Вычисления будут выполняться на устройстве.":"WebGPU не обнаружен. Попробуй актуальный Chrome; поддержка зависит от телефона.";
+  let note=supported?"WebGPU доступен. Вычисления будут выполняться на устройстве.":"WebGPU не обнаружен. Для локального запуска Qwen3 нужен браузер с поддержкой WebGPU.";
   if(memory&&memory<6) note+=" У браузера мало доступной памяти — модель может не загрузиться.";
   else if(cores&&cores<=4) note+=" Устройство может генерировать медленно.";
   $("capability").textContent=note;
   $("loadBtn").disabled=!supported;
-  if(!supported)$("loadStatus").textContent="Без WebGPU эта локальная модель в браузере не запустится. Серверный AI API не используется.";
+  const retry=$("modelRetryBtn");
+  if(retry)retry.disabled=!supported;
+  if(!supported){
+    setState("WebGPU недоступен");
+    $("chatModel").textContent="Ожидание поддержки WebGPU";
+    $("loadStatus").textContent="Qwen3 не запущен: этот Android WebView не предоставил WebGPU. Открой OxygenGPT в актуальном Chrome с поддержкой WebGPU.";
+  }else{
+    $("loadStatus").textContent="Поддержка WebGPU найдена. Подготавливаю локальную модель Qwen3…";
+  }
 }
 checkDevice();
 
 async function startKarim(){
   if(engine||enginePromise)return enginePromise;
+  if(!navigator.gpu){
+    setState("WebGPU недоступен");
+    $("loadStatus").textContent="Qwen3 не может запуститься без WebGPU. Проверь запуск в актуальном Chrome.";
+    return;
+  }
   $("loadBtn").disabled=true;
-  $("loadStatus").textContent="Карим автоматически запускается. При первом запуске потребуется интернет для загрузки локальной модели.";
-  setState("Запуск Карима…");$("chatModel").textContent="Загрузка локальной модели…";
+  $("modelRetryBtn").disabled=true;
+  $("modelRetryBtn").textContent="Загрузка Qwen3…";
+  $("loadStatus").textContent="Подключаю WebLLM. Затем начнётся загрузка весов Qwen3 на устройство.";
+  setState("Подключение WebLLM…");$("chatModel").textContent="Подключение локальной модели…";
+  const bar=$("modelProgressFill"),meter=$("modelProgress");
+  if(bar)bar.style.width="0%";if(meter)meter.setAttribute("aria-valuenow","0");
   enginePromise=(async()=>{
     try{
       const {CreateMLCEngine}=await import("https://esm.run/@mlc-ai/web-llm");
+      $("loadStatus").textContent="WebLLM подключён. Загружаю Qwen3…";
+      setState("Загрузка Qwen3…");
       engine=await CreateMLCEngine(MODEL_ID,{initProgressCallback:p=>{
-        const percent=Math.max(0,Math.min(100,Math.round((p.progress||0)*100)));const bar=$("modelProgressFill"),meter=$("modelProgress");if(bar)bar.style.width=percent+"%";if(meter)meter.setAttribute("aria-valuenow",String(percent));$("loadStatus").textContent=(p.text||"Загрузка модели")+" · "+percent+"%";try{localStorage.setItem("oxygen-model-last-progress",String(percent));}catch{}
+        const percent=Math.max(0,Math.min(100,Math.round((p.progress||0)*100)));
+        if(bar)bar.style.width=percent+"%";
+        if(meter)meter.setAttribute("aria-valuenow",String(percent));
+        $("loadStatus").textContent=(p.text||"Загрузка модели Qwen3")+" · "+percent+"%";
+        try{localStorage.setItem("oxygen-model-last-progress",String(percent));}catch{}
       }});
       setState("Карим готов",true);
-      $("loadStatus").textContent="Карим готов. Локальная модель работает на устройстве.";
+      $("loadStatus").textContent="Qwen3 загружен. Карим готов — модель работает локально.";
+      $("modelRetryBtn").hidden=true;
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
       addMessage("assistant","Привет! Я Карим — главный ИИ OxygenGPT. Сейчас подготовлю помощников UNI. ⚛️");
     }catch(err){
-      console.error(err);setState("Карим не запущен");$("chatModel").textContent="Не удалось запустить модель · проверь WebGPU и память";
-      $("loadStatus").textContent="Не удалось запустить локальную модель: "+(err?.message||"ошибка WebGPU")+". Проверь подключение и свободную память.";
-      $("loadBtn").disabled=false;enginePromise=null;
+      console.error(err);setState("Qwen3 не запущен");$("chatModel").textContent="Ошибка запуска Qwen3";
+      $("loadStatus").textContent="Не удалось запустить Qwen3: "+(err?.message||"неизвестная ошибка")+". Проверь интернет, WebGPU и свободную память, затем повтори запуск.";
+      $("modelRetryBtn").disabled=!navigator.gpu;
+      $("modelRetryBtn").textContent="Повторить запуск Qwen3";
+      $("loadBtn").disabled=!navigator.gpu;
+      enginePromise=null;
     }
   })();
   return enginePromise;
 }
 $("loadBtn").addEventListener("click",startKarim);
+$("modelRetryBtn").addEventListener("click",startKarim);
 
 
 $("chatForm").addEventListener("submit",async e=>{
