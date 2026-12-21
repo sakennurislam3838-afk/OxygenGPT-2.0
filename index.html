@@ -53,7 +53,20 @@
         </div>
         <span><strong>OxygenGPT</strong><small id="chatModel">Карим подключается · чат уже открыт</small></span>
       </div><div class="chat-actions"><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
-      <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю поддержку WebGPU и готовность Qwen3…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Загрузка модели Qwen3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Запустить Qwen3</button></div>
+      <section class="model-load-indicator" id="modelLoadIndicator" aria-label="Состояние загрузки Qwen3">
+        <div class="load-karim-row"><span class="load-karim-atom" id="loadKarimAtom" aria-hidden="true"><i></i></span><div class="load-karim-copy"><strong>Карим · Qwen3</strong><small id="loadStageLabel">Ожидание запуска</small></div><span class="load-percent" id="loadPercent">—</span></div>
+        <p id="loadStatus" class="load-status" aria-live="polite">Проверяю поддержку WebGPU и готовность Qwen3…</p>
+        <div id="modelProgress" class="model-progress" role="progressbar" aria-label="Реальный прогресс загрузчика Qwen3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div>
+        <div class="load-metrics"><span id="loadElapsed">Прошло: 0 сек</span><span id="loadEta">Осталось: пока неизвестно</span></div>
+        <ol class="load-steps" aria-label="Этапы запуска Qwen3">
+          <li data-load-step="gpu">Проверка WebGPU</li>
+          <li data-load-step="runtime">Подключение WebLLM</li>
+          <li data-load-step="weights">Загрузка файлов Qwen3</li>
+          <li data-load-step="compile">Инициализация модели</li>
+          <li data-load-step="test">Тестовый запрос Карима</li>
+        </ol>
+        <button id="modelRetryBtn" class="model-retry-btn" type="button">Запустить Qwen3</button>
+      </section>
       <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Запускаю локальную модель. Первый запуск может занять время и потребовать интернет.</div></div>
       <div class="attachment-area">
         <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
