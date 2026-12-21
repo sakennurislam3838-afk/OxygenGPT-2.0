@@ -295,7 +295,7 @@ body{
 .history-open{min-width:0;flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:#d8e9f5;padding:11px;font-size:12px}
 .history-delete{font-size:19px;padding:5px 10px}
 .history-footnote{margin-top:auto;color:#71899b;font-size:10px}
-.attachment-area{display:none!important}
+.attachment-area{display:block!important;width:100%;margin:0;padding:0;position:relative}
 .composer{display:flex;align-items:center}
 .composer-atom{width:38px;height:38px;flex:0 0 38px;position:relative;border:0;background:transparent;border-radius:50%;padding:0;display:grid;place-items:center}
 .composer-atom:before,.composer-atom:after,.composer-atom-rings{content:"";position:absolute;width:27px;height:11px;border:1.5px solid #55c8ff;border-radius:50%;box-shadow:0 0 9px #55c8ff66;transform:rotate(55deg);animation:composerOrbit 4s linear infinite}
@@ -326,3 +326,13 @@ body{
 .chat.voice-mode .chat-head,.chat.voice-mode .model-load-indicator,.chat.voice-mode .quote-card,.chat.voice-mode .messages,.chat.voice-mode .attachment-area,.chat.voice-mode .composer,.chat.voice-mode .voice-tools,.chat.voice-mode .composer-note{visibility:hidden}
 .chat.voice-mode .voice-assistant-screen{position:relative;inset:auto;min-height:60vh;margin:12px 0}
 @media(max-width:600px){.history-toggle{width:35px;height:35px;flex-basis:35px}.brand{font-size:11px}.voice-assistant-screen{inset:64px 7px 7px}.voice-orb-stage{width:165px;height:165px}.voice-black-orb{width:124px;height:124px}}
+
+/* Final layout corrections */
+.composer{position:relative}
+.composer-atom-launcher{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;overflow:visible}
+.composer-atom-launcher .atom-core{width:29px;height:29px}
+.composer-atom-launcher .atom-core:before,.composer-atom-launcher .atom-core:after{animation:attachmentOrbit 3.8s linear infinite}
+.composer-atom-launcher .atom-core:after{animation-direction:reverse}
+@keyframes attachmentOrbit{to{transform:rotate(415deg)}}
+.attachment-menu{left:0;bottom:calc(100% + 12px)}
+.attachment-preview:not([hidden]){margin:0 0 8px}
