@@ -6,7 +6,10 @@ const MODEL_CONFIG = {
   sha256: "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4"
 };
 const capacitor = window.Capacitor || null;
-const nativeLlama = capacitor?.isPluginAvailable?.("LlamaCpp")
+// Register the custom bridge on native Capacitor platforms directly.
+// isPluginAvailable() can return false for a locally registered plugin before
+// its JS proxy is created, which incorrectly disabled the launch flow.
+const nativeLlama = capacitor?.isNativePlatform?.()
   ? registerPlugin("LlamaCpp")
   : null;
 const $ = (id) => document.getElementById(id);
