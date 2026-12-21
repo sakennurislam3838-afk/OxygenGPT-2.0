@@ -50,6 +50,9 @@ jobs:
             --n-predict 16 \
             --temp 0 \
             --no-display-prompt
+
+  android-debug:
+    name: Build OxygenGPT Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -87,7 +90,7 @@ jobs:
               except UnicodeDecodeError:
                   continue
               if "mavenCentral()" in source and mirror not in source:
-                  path.write_text(source.replace("mavenCentral()", mirror + "\n        mavenCentral()"))
+                  path.write_text(source.replace("mavenCentral()", mirror + "\\n        mavenCentral()"))
           PY
       - name: Install native llama.cpp plugin
         run: node native/android/install.mjs
