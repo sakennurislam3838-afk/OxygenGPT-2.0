@@ -1,0 +1,11 @@
+// Add to android/app/build.gradle inside android { defaultConfig { ... } }
+externalNativeBuild {
+    cmake {
+        cppFlags "-std=c++17"
+        arguments "-DANDROID_STL=c++_shared"
+    }
+}
+// Add inside android { ... }
+externalNativeBuild {
+    cmake { path file("src/main/cpp/CMakeLists.txt") }
+}
