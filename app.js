@@ -116,11 +116,11 @@ function setupRecognition(){
 setupRecognition();
 
 const UNI_CONFIG={
-  C:{name:"Civic",color:"#00c8ff",terms:/\b(учеб|школ|хими|физик|математ|биолог|истори|наук|задач|домашн|экзамен|сор)\b/i},
-  S:{name:"Shon",color:"#22c55e",terms:/\b(перевод|переведи|текст|письм|сочинен|язык|граммат|резюме)\b/i},
-  V:{name:"VAC",color:"#a855f7",terms:/\b(код|программ|техник|компьют|расчет|вычисл|формул|ошибк|инженер)\b/i},
-  M:{name:"Makeup",color:"#ec4899",terms:/\b(космет|макияж|уход за кож|маникюр|парфюм|помад|тушь|крем)\b/i},
-  J:{name:"JARVIS",color:"#ff8a32",terms:/^\s*(голос|скажи|произнеси)\b/i}
+  C:{name:"Code",color:"#55c8ff",terms:/\\b(код|программ|техник|компьют|ошибк|разработ|сайт|приложен)\\b/i},
+  S:{name:"Science",color:"#36d6b0",terms:/\\b(учеб|школ|хими|физик|математ|биолог|истори|наук|задач|домашн|экзамен)\\b/i},
+  V:{name:"Visual",color:"#a78bfa",terms:/\\b(дизайн|изображ|картин|визуал|цвет|логотип|анимац|интерфейс)\\b/i},
+  M:{name:"Memory",color:"#f5b85b",terms:/\\b(помнишь|вспомни|организ|план|список|сохрани|памят|структур)\\b/i},
+  J:{name:"Voice",color:"#ff9b57",terms:/^\\s*(голос|скажи|произнеси)\\b/i}
 };
 function chooseUNI(text){
   for(const [id,unit] of Object.entries(UNI_CONFIG))if(unit.terms.test(text))return {id,...unit};
@@ -374,11 +374,11 @@ function toggleAtom(){
 }
 function openAttachmentPicker(which){closeAtom();$(which).click();}
 $("atomBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggleAtom();});
-$("atomComposerBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggleAtom();});
+
 $("cameraBtn").addEventListener("click",()=>openAttachmentPicker("cameraInput"));
 $("galleryBtn").addEventListener("click",()=>openAttachmentPicker("photoInput"));
 $("fileBtn").addEventListener("click",()=>openAttachmentPicker("fileInput"));
-document.addEventListener("click",e=>{if(!atomLauncher.contains(e.target)&&!$("atomComposerBtn").contains(e.target))closeAtom();});
+document.addEventListener("click",e=>{if(!atomLauncher.contains(e.target))closeAtom();});
 function renderAttachments(){
  const wrap=$("attachmentPreview");wrap.replaceChildren();wrap.hidden=selectedAttachments.length===0;
  selectedAttachments.forEach((file,index)=>{
