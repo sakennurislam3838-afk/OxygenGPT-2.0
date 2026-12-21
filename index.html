@@ -12,15 +12,15 @@
 </head>
 <body>
   <main class="app">
-    <div id="historyScrim" class="history-scrim" hidden></div>
+    <div id="historyScrim" class="history-scrim" onclick="document.getElementById('historySidebar').classList.remove('visible');document.getElementById('historyScrim').hidden=true;document.getElementById('historySidebar').setAttribute('aria-hidden','true');" hidden></div>
     <aside id="historySidebar" class="history-sidebar" aria-label="История чатов" aria-hidden="true">
-      <div class="history-sidebar-head"><strong>История</strong><button id="historyClose" type="button" aria-label="Закрыть историю">×</button></div>
+      <div class="history-sidebar-head"><strong>История</strong><button id="historyClose" type="button" aria-label="Закрыть историю" onclick="document.getElementById('historySidebar').classList.remove('visible');document.getElementById('historyScrim').hidden=true;document.getElementById('historySidebar').setAttribute('aria-hidden','true');">×</button></div>
       <button id="newChatBtn" class="new-chat-btn" type="button">＋ Новый чат</button>
       <div id="historyList" class="history-list"></div>
       <p class="history-footnote">Чаты сохраняются на этом устройстве.</p>
     </aside>
     <header class="topbar">
-      <button id="historyToggle" class="history-toggle" type="button" aria-label="Открыть историю чатов" aria-expanded="false"><span></span><span></span><span></span></button>
+      <button id="historyToggle" class="history-toggle" type="button" aria-label="Открыть историю чатов" aria-expanded="false" onclick="document.getElementById('historySidebar').classList.add('visible');document.getElementById('historySidebar').setAttribute('aria-hidden','false');document.getElementById('historyScrim').hidden=false;"><span></span><span></span><span></span></button>
       <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted">GPT</span></span></a>
       <div class="top-actions"><span id="connectionState" class="connection-state">Проверка сети…</span><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
     </header>
