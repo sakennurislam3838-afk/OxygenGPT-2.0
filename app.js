@@ -291,7 +291,18 @@ function updateLoadMetrics(){
     $("loadEta").textContent=stalled?"Осталось: загрузчик не сообщает прогресс":"Осталось: пока неизвестно";
   }
 }
-function setLoadStageLabel(value){const node=$("loadStageLabel");if(node)node.textContent=value;}
+let loadNarrationMessage=null;
+function setLoadStageLabel(value){
+  const node=$("loadStageLabel");if(node)node.textContent=value;
+  // Mirror each real startup stage into the chat so Karim visibly narrates progress.
+  if(loadStartedAt){
+    const line="Карим · "+value;
+    if(!loadNarrationMessage)loadNarrationMessage=addMessage("assistant",line);
+    else loadNarrationMessage.textContent=line;
+    $("messages").scrollTop=$("messages").scrollHeight;
+    saveConversation();
+  }
+}
 function setLoadStep(step,status){
   const order=["gpu","runtime","weights","compile","test"];
   const current=order.indexOf(step);
