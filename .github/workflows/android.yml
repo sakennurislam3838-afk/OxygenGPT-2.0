@@ -22,7 +22,34 @@ permissions:
   contents: read
 
 jobs:
-  android-debug:
+  qwen3-smoke-test:
+    name: Download and run Qwen3 GGUF on CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake curl
+      - name: Build llama.cpp CLI for CPU
+        run: |
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git /tmp/llama.cpp
+          cmake -S /tmp/llama.cpp -B /tmp/llama.cpp/build -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=ON
+          cmake --build /tmp/llama.cpp/build --config Release -j 4 --target llama-cli
+      - name: Download Qwen3 GGUF and verify SHA-256
+        run: |
+          curl -L --fail --retry 3 --retry-delay 2 \
+            "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf" \
+            -o /tmp/Qwen3-0.6B-Q4_0.gguf
+          echo "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4  /tmp/Qwen3-0.6B-Q4_0.gguf" | sha256sum --check -
+      - name: Run Qwen3 inference smoke test
+        run: |
+          /tmp/llama.cpp/build/bin/llama-cli \
+            --model /tmp/Qwen3-0.6B-Q4_0.gguf \
+            --prompt "2+2=" \
+            --n-predict 16 \
+            --temp 0 \
+            --no-display-prompt
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
