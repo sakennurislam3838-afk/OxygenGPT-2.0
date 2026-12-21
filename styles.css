@@ -354,3 +354,37 @@ body{
 
 /* Android WebView attachment tap reliability */
 .composer-atom-launcher{z-index:40;touch-action:manipulation}.composer-atom-launcher .atom-core{cursor:pointer;pointer-events:auto;touch-action:manipulation}.attachment-menu{z-index:60;pointer-events:auto}.attachment-choice{width:100%;min-height:42px;cursor:pointer;touch-action:manipulation}
+
+
+/* Real Qwen3 initialization status: animated Karim atom and truthful progress labels. */
+.model-load-indicator{padding:12px 14px 13px}
+.load-karim-row{display:flex;align-items:center;gap:11px;max-width:520px;margin:0 auto 8px}
+.load-karim-copy{display:grid;gap:2px;flex:1;text-align:left}
+.load-karim-copy strong{font-size:12px;color:#e8f7ff}
+.load-karim-copy small{font-size:10px;color:#91aabd}
+.load-percent{font-size:16px;font-weight:800;color:#8bdcff;font-variant-numeric:tabular-nums}
+.load-karim-atom{position:relative;width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:block}
+.load-karim-atom:before,.load-karim-atom:after{content:"";position:absolute;inset:8px -1px;border:2px solid transparent;border-top-color:#55c8ff;border-bottom-color:#ff72c4;border-radius:50%;transform:rotate(45deg)}
+.load-karim-atom:after{transform:rotate(-45deg);border-top-color:#8d7bff;border-bottom-color:#65e6b3}
+.load-karim-atom i{position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#effaff,#55c8ff 48%,#15324a);box-shadow:0 0 12px #55c8ff99}
+.model-load-indicator.is-loading .load-karim-atom:before{animation:uniAtomSpin 1.7s linear infinite}
+.model-load-indicator.is-loading .load-karim-atom:after{animation:uniAtomSpin 2.2s linear infinite reverse}
+.load-metrics{display:flex;justify-content:space-between;gap:10px;max-width:420px;margin:7px auto 0;color:#91aabd;font-size:10px;font-variant-numeric:tabular-nums}
+.load-steps{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;max-width:520px;margin:10px auto 0;padding:0}
+.load-steps li{position:relative;min-width:0;padding:17px 4px 5px;text-align:center;color:#71889a;font-size:9px;line-height:1.25}
+.load-steps li:before{content:"";position:absolute;top:5px;left:calc(50% - 5px);width:9px;height:9px;border-radius:50%;background:#344656;border:1px solid #587085}
+.load-steps li.done{color:#83d9ff}
+.load-steps li.done:before{background:#55c8ff;border-color:#55c8ff;box-shadow:0 0 9px #55c8ff88}
+.load-steps li.active{color:#e4f7ff}
+.load-steps li.active:before{background:#55c8ff;border-color:#b7edff;box-shadow:0 0 0 4px #55c8ff22,0 0 12px #55c8ff}
+.load-steps li.error{color:#ff9b9b}
+.load-steps li.error:before{background:#ff6464;border-color:#ff9b9b}
+.web-tools{display:none!important}
+@media(max-width:600px){
+ .load-steps{gap:1px}
+ .load-steps li{font-size:8px;padding-left:1px;padding-right:1px}
+ .load-metrics{font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ .model-load-indicator.is-loading .load-karim-atom:before,.model-load-indicator.is-loading .load-karim-atom:after{animation:none}
+}
