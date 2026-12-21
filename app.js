@@ -287,11 +287,24 @@ async function checkDevice(){
         nativeLlama=window.Capacitor.Plugins.LlamaCpp;
         $("loadStatus").textContent="Проверяю локальный файл Qwen3…";
         setState("Подготовка llama.cpp");$("chatModel").textContent="llama.cpp · Qwen3 GGUF";
+        let lastProgressAt=0,lastProgressBytes=0,smoothedBytesPerSecond=0;
         await nativeLlama.addListener("downloadProgress",p=>{
-          const percent=Math.max(0,Math.min(100,Number(p.percent)||0));
+          const now=Date.now(),received=Number(p.bytesReceived)||0,total=Number(p.totalBytes)||0;
+          const percent=total>0?Math.max(0,Math.min(100,Math.floor(received/total*100))):0;
+          if(lastProgressAt&&now>lastProgressAt&&received>=lastProgressBytes){
+            const rate=(received-lastProgressBytes)/((now-lastProgressAt)/1000);
+            if(rate>0)smoothedBytesPerSecond=smoothedBytesPerSecond?smoothedBytesPerSecond*.65+rate*.35:rate;
+          }
+          lastProgressAt=now;lastProgressBytes=received;
           if(bar)bar.style.width=percent+"%";if(meter)meter.setAttribute("aria-valuenow",String(percent));
           const mb=n=>Math.max(0,n/1048576).toFixed(1);
-          $("loadStatus").textContent="Загрузка Qwen3 · "+percent+"% ("+mb(p.bytesReceived)+" / "+mb(p.totalBytes)+" МБ)";
+          const remaining=total>received&&smoothedBytesPerSecond>0?Math.ceil((total-received)/smoothedBytesPerSecond):null;
+          const eta=remaining===null?"Осталось: рассчитываем…":"Осталось примерно: "+(remaining>=60?Math.floor(remaining/60)+" мин "+(remaining%60)+" с":remaining+" с");
+          $("loadStatus").textContent="Загрузка Qwen3 · "+percent+"% ("+mb(received)+" / "+(total>0?mb(total):"неизвестно")+" МБ) · "+eta;
+        });
+        await nativeLlama.addListener("verificationProgress",p=>{
+          const percent=Math.max(0,Math.min(100,Number(p.percent)||0));
+          $("loadStatus").textContent="Проверка SHA-256 · "+percent+"% ("+(Number(p.bytesChecked||0)/1048576).toFixed(1)+" МБ)";
         });
         const status=await nativeLlama.getStatus();
         if(!status.downloaded){
