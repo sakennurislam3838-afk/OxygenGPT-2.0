@@ -20,6 +20,8 @@ class LlamaCppPlugin : Plugin() {
     private external fun nativeStop()
     private var loaded = false
 
+    fun onNativeToken(text: String) { val event = JSObject(); event.put("text", text); notifyListeners("token", event) }
+
     companion object { init { System.loadLibrary("oxygen_llama") } }
 
     @PluginMethod
