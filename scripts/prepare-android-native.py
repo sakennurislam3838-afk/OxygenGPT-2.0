@@ -37,6 +37,23 @@ if "LlamaCppPlugin.class" not in source:
 main_java.write_text(source)
 
 
+# Start the resident model service while the app is visible, and request notification permission.
+source = main_java.read_text()
+if "QwenPreloadService.class" not in source:
+    source = source.replace("super.onCreate(savedInstanceState);", """super.onCreate(savedInstanceState);
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 4104);
+        }
+        try {
+            android.content.Intent qwenService = new android.content.Intent(this, QwenPreloadService.class);
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(qwenService);
+            else startService(qwenService);
+        } catch (RuntimeException ignored) { }""")
+    main_java.write_text(source)
+
+
+
 # Declare the boot receiver and persistent model foreground service.
 manifest = app / "src/main/AndroidManifest.xml"
 manifest_text = manifest.read_text()
@@ -114,12 +131,12 @@ if "externalNativeBuild" not in text:
 
 # Set Android versionName/versionCode using real newlines (not escaped backslash-n).
 if re.search(r"versionCode\s+\d+", text):
-    text = re.sub(r"versionCode\s+\d+", "versionCode 14", text, count=1)
+    text = re.sub(r"versionCode\s+\d+", "versionCode 15", text, count=1)
 else:
     text = re.sub(r"defaultConfig\s*\{", 'defaultConfig {\n        versionCode 14', text, count=1)
 
 if re.search(r'versionName\s+["\'][^"\']*["\']', text):
-    text = re.sub(r'versionName\s+["\'][^"\']*["\']', 'versionName "1.4"', text, count=1)
+    text = re.sub(r'versionName\s+["\'][^"\']*["\']', 'versionName "1.5"', text, count=1)
 else:
     text = re.sub(r'(defaultConfig\s*\{)', r'\1\n        versionName "1.4"', text, count=1)
 
