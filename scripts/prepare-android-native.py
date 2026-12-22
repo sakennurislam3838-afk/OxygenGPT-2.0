@@ -133,7 +133,7 @@ if "externalNativeBuild" not in text:
 if re.search(r"versionCode\s+\d+", text):
     text = re.sub(r"versionCode\s+\d+", "versionCode 15", text, count=1)
 else:
-    text = re.sub(r"defaultConfig\s*\{", 'defaultConfig {\n        versionCode 14', text, count=1)
+    text = re.sub(r"defaultConfig\s*\{", 'defaultConfig {\n        versionCode 15', text, count=1)
 
 if re.search(r'versionName\s+["\'][^"\']*["\']', text):
     text = re.sub(r'versionName\s+["\'][^"\']*["\']', 'versionName "1.5"', text, count=1)
