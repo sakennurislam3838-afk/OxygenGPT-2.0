@@ -1,9 +1,9 @@
-name: Build Oxygen UNI 1.5 Android APK
+name: Build Oxygen UNI 2.0 Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, oxygen-uni-1.5]
+    branches: [main, oxygen-uni-1.5, oxygen-uni-2.0]
     paths:
       - "app.js"
       - "index.html"
@@ -71,11 +71,21 @@ jobs:
       - name: Prepare APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk "release/Oxygen UNI 1.5.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "release/Oxygen UNI 2.0.apk"
+      - name: Enforce APK size limit
+        run: |
+          apk="release/Oxygen UNI 2.0.apk"
+          size=$(stat -c%s "$apk")
+          limit=$((500 * 1024 * 1024))
+          echo "APK size: $size bytes (limit: $limit bytes)"
+          if [ "$size" -gt "$limit" ]; then
+            echo "APK exceeds the 500 MiB limit"
+            exit 1
+          fi
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Oxygen UNI 1.5
-          path: release/Oxygen UNI 1.5.apk
+          name: Oxygen UNI 2.0
+          path: release/Oxygen UNI 2.0.apk
           if-no-files-found: error
           retention-days: 14
