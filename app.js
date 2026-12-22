@@ -327,7 +327,7 @@ $("modelRetryBtn").addEventListener("click",startKarim);
 
 $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;if(!engine){addMessage("assistant","Карим ещё не подключился. Проверь статус запуска модели.");return;}
-  input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
+  history.push({role:"user",content});addMessage("user",content);input.value="";input.style.height="auto";try{localStorage.removeItem(DRAFT_STORAGE_KEY);}catch{}
   const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
   if(/^(?:карим[, ]*)?(?:забудь всё|очисти память)$/i.test(content.trim())){memories=[];saveMemories();addMessage("assistant","Готово, сохранённые воспоминания очищены.");return;}
@@ -356,6 +356,7 @@ $("chatForm").addEventListener("submit",async e=>{
     saveConversation();
   }catch(err){
     bubble.textContent=answer?answer+"\n\n[Генерация остановлена]":"Ошибка локальной генерации: "+(err?.message||"неизвестная ошибка");
+    if(!answer){input.value=content;try{localStorage.setItem(DRAFT_STORAGE_KEY,content);}catch{}}
   }finally{saveConversation();setGenerating(false);$("prompt").disabled=false;$("prompt").focus();}
 });
 
