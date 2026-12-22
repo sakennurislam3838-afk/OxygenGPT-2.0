@@ -359,97 +359,37 @@ async function checkDevice(){
   setLoadStageLabel("Ожидание Android APK");
 }
 checkDevice();
+if(nativeLlama){$("modelLoadIndicator").hidden=true;startKarim();}
 
 async function startKarim(){
   if(engine||enginePromise)return enginePromise;
-  if(!nativeLlama){
-    $("loadStatus").textContent="Нативный llama.cpp не найден. Установи Android APK OxygenGPT с поддержкой GGUF.";
-    return;
-  }
-  $("loadBtn").disabled=true;
-  $("modelRetryBtn").disabled=true;
-  $("modelRetryBtn").textContent="Запуск llama.cpp…";
-  $("modelLoadIndicator").classList.add("is-loading");
-  loadStartedAt=performance.now();lastProgressAt=0;lastProgressValue=0;
-  if(loadClock)clearInterval(loadClock);
-  loadClock=setInterval(updateLoadMetrics,500);
-  setLoadProgress(0,"Начинаю проверку нативного моста");
-  setLoadStageLabel("Проверка Android-моста");
-  setLoadStep("gpu","active");
-  setState("Проверка llama.cpp…");
-  $("chatModel").textContent="Проверка нативного движка…";
+  if(!nativeLlama){$("loadStatus").textContent="Локальная Qwen3 доступна в установленном Android APK.";return;}
+  $("modelLoadIndicator").hidden=true;
+  $("loadBtn").hidden=true;
   enginePromise=(async()=>{
     try{
-      if(typeof nativeLlama.downloadModel!=="function"||typeof nativeLlama.loadModel!=="function"||typeof nativeLlama.generate!=="function"){
-        throw new Error("Нативный плагин LlamaCpp установлен не полностью.");
-      }
-      setLoadStep("gpu","done");
-      setLoadStageLabel("Запуск llama.cpp");
-      setLoadStep("runtime","active");
-      $("loadStatus").textContent="Нативная библиотека llama.cpp встроена в APK. Подготавливаю загрузчик GGUF…";
-      setState("Подготовка llama.cpp…");
-      setLoadStep("runtime","done");
-      setLoadStep("weights","active");
-      setLoadStageLabel("Скачивание Qwen3 GGUF");
-      $("loadStatus").textContent="Скачиваю Qwen3-0.6B-Q4_0.gguf. Проверка SHA-256 будет выполнена после загрузки.";
-      setState("Загрузка Qwen3 GGUF…");
-      const progressListener=await nativeLlama.addListener("downloadProgress",event=>{
-        const received=Number(event?.received),total=Number(event?.total);
-        if(Number.isFinite(received)&&Number.isFinite(total)&&total>0){
-          setLoadProgress(received/total,"Скачивание GGUF: "+(received/1048576).toFixed(1)+" / "+(total/1048576).toFixed(1)+" МБ");
-        }
-      });
-      let downloaded;
-      try{
-        downloaded=await nativeLlama.downloadModel({url:MODEL_CONFIG.url,fileName:MODEL_CONFIG.fileName,sha256:MODEL_CONFIG.sha256});
-      }finally{
-        await progressListener.remove();
-      }
-      downloadedModelPath=downloaded.path;
-      setLoadProgress(1,downloaded.cached?"GGUF уже скачан и SHA-256 подтверждён":"GGUF скачан, SHA-256 подтверждён");
-      setLoadStep("weights","done");
-      setLoadStep("compile","active");
-      setLoadStageLabel("Загрузка модели в память");
-      $("loadStatus").textContent="Файл GGUF проверен по размеру и SHA-256. Загружаю веса в llama.cpp…";
-      setState("Инициализация Qwen3…");
-      await nativeLlama.loadModel({path:downloadedModelPath});
-      setLoadStep("compile","done");
-      setLoadStep("test","active");
-      setLoadStageLabel("Тестовая генерация Карима");
-      $("loadStatus").textContent="llama.cpp загрузил модель. Выполняю реальную тестовую генерацию…";
-      setState("Тест Qwen3…");
+      $("chatModel").textContent="Qwen3 · запуск встроенной модели…";
+      setState("Запуск встроенной Qwen3…");
+      if(typeof nativeLlama.loadBundledModel!=="function"||typeof nativeLlama.generate!=="function")throw new Error("Встроенный llama.cpp bridge или GGUF отсутствует в APK.");
+      await nativeLlama.loadBundledModel();
       const test=await nativeGenerate([{role:"user",content:"Ответь одним словом: OK"}],4);
       if(!test.trim())throw new Error("Тестовая генерация не вернула текст.");
-      setLoadStep("test","done");
-      setLoadStageLabel("Qwen3 готова");
-      setLoadProgress(1,"Проверка завершена успешно");
+      engine={generate:nativeGenerate,interruptGenerate:()=>nativeLlama.stopGeneration?.()};
+      $("welcome").hidden=true;$("chat").hidden=false;
+      $("chatModel").textContent="Qwen3-0.6B · llama.cpp · локально";
+      $("engineState").innerHTML="<i></i> Qwen3 работает";
+      $("modelLoadIndicator").hidden=true;
       setState("Карим готов",true);
-      $("loadStatus").textContent="Qwen3 GGUF загружена, SHA-256 подтверждён, llama.cpp прошёл тестовую генерацию. Работа локальная.";
-      $("modelRetryBtn").hidden=true;
-      $("modelLoadIndicator").classList.remove("is-loading");
-      if(loadClock){clearInterval(loadClock);loadClock=null;}
-      $("loadEta").textContent="Осталось: 0 сек";
-      engine={
-        generate: nativeGenerate,
-        interruptGenerate: ()=>nativeLlama.stopGeneration?.()
-      };
-      $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
-      addMessage("assistant","Привет! Я Карим — главный ИИ OxygenGPT. Qwen3 GGUF запущена через llama.cpp и прошла тест. ⚛️");
+      $("prompt").focus();
+      addMessage("assistant","Привет! Я Карим — Qwen3 уже запущена локально через llama.cpp. ⚛️");
     }catch(err){
-      console.error(err);
+      console.error(err);engine=null;enginePromise=null;
+      $("chatModel").textContent="Ошибка запуска Qwen3";
+      $("engineState").innerHTML="<i></i> Ошибка модели";
+      $("modelLoadIndicator").hidden=false;
+      $("loadStatus").textContent="Не удалось запустить встроенную Qwen3: "+(err?.message||"неизвестная ошибка");
+      $("loadBtn").hidden=false;$("loadBtn").textContent="Повторить запуск";$("loadBtn").disabled=false;
       setState("Qwen3 не запущена");
-      $("chatModel").textContent="Ошибка запуска llama.cpp";
-      $("loadStatus").textContent="Не удалось запустить Qwen3: "+(err?.message||"неизвестная ошибка");
-      setLoadStageLabel("Ошибка запуска");
-      const active=document.querySelector("[data-load-step].active");
-      if(active)setLoadStep(active.dataset.loadStep,"error");
-      $("modelLoadIndicator").classList.remove("is-loading");
-      if(loadClock){clearInterval(loadClock);loadClock=null;}
-      $("modelRetryBtn").disabled=false;
-      $("modelRetryBtn").textContent="Повторить запуск Qwen3";
-      $("loadBtn").disabled=false;
-      engine=null;
-      enginePromise=null;
     }
   })();
   return enginePromise;
@@ -558,6 +498,10 @@ function renderAttachments(){
  if(selectedAttachments.length){const note=document.createElement("div");note.className="attachment-note";note.textContent="Фото и файлы можно выбрать и просмотреть; текущая текстовая модель пока не анализирует их содержимое.";wrap.append(note);}
 }
 function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();}
+$("atomBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggleAtom();});
+$("cameraBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAttachmentPicker("cameraInput");});
+$("galleryBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAttachmentPicker("photoInput");});
+$("fileBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAttachmentPicker("fileInput");});
 $("cameraInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("photoInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("fileInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
