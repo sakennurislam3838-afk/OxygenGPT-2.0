@@ -413,7 +413,8 @@ $("chatForm").addEventListener("submit",async e=>{
   try{
     if(!engine){
       if(enginePromise) await enginePromise;
-      if(!engine) throw new Error("Qwen3 не запущена. Сообщение сохранено, но генерация пока недоступна.");
+      else await startKarim();
+      if(!engine) throw new Error("Qwen3 не подключилась к чату. Проверьте состояние модели и повторите отправку.");
     }
     bubble=addMessage("assistant","");
     let sources=[];try{sources=await gatherWebSources(content);}catch(searchError){console.warn("Web search failed",searchError);}
