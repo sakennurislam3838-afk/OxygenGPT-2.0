@@ -345,11 +345,11 @@ async function nativeGenerate(messages,maxTokens,onToken){
 }
 async function checkDevice(){
   if(nativeLlama){
-    $("capability").textContent="Нативный мост llama.cpp обнаружен. Модель будет загружена в память устройства после нажатия кнопки.";
-    $("loadStatus").textContent="Готов к загрузке Qwen3 GGUF.";
+    $("capability").textContent="Нативный мост llama.cpp обнаружен. Встроенная Qwen3 запускается автоматически.";
+    $("loadStatus").textContent="Автоматический запуск встроенной Qwen3…";
     $("loadBtn").disabled=false;
     $("modelRetryBtn").disabled=false;
-    setLoadStageLabel("Ожидание запуска");
+    setLoadStageLabel("Автоматический запуск Qwen3");
     return;
   }
   $("capability").textContent="Для запуска локальной модели llama.cpp нужна Android APK-сборка с нативным модулем.";
