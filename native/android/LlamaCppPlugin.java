@@ -22,7 +22,7 @@ public class LlamaCppPlugin extends Plugin {
     private static final long EXPECTED_BYTES = 428970080L;
     private static final String EXPECTED_SHA256 = "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4";
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private volatile boolean modelLoaded = false;
+    private static volatile boolean modelLoaded = false;
 
     static { System.loadLibrary("oxygen_llama"); }
     private native boolean loadModelNative(String path);
@@ -50,7 +50,9 @@ public class LlamaCppPlugin extends Plugin {
             target.delete();
             throw new Exception("Проверка размера или SHA-256 Qwen3 не пройдена.");
         }
-        return loadModelForServiceNative(target.getAbsolutePath());
+        boolean loaded = loadModelForServiceNative(target.getAbsolutePath());
+        modelLoaded = loaded;
+        return loaded;
     }
 
     @PluginMethod
