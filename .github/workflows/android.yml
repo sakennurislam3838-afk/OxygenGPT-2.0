@@ -51,6 +51,11 @@ jobs:
         run: npm install
       - name: Check JavaScript
         run: node --check app.js
+      - name: Download and verify bundled Qwen3 GGUF
+        run: |
+          mkdir -p android/app/src/main/assets/models
+          curl -fL --retry 5 --retry-delay 3 "https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf" -o android/app/src/main/assets/models/Qwen3-0.6B-Q4_0.gguf
+          echo "da2572f16c06133561ce56accaa822216f2391ef4d37fba427801cd6736417d4  android/app/src/main/assets/models/Qwen3-0.6B-Q4_0.gguf" | sha256sum -c -
       - name: Build web assets
         run: npm run build:web
       - name: Generate Android project
