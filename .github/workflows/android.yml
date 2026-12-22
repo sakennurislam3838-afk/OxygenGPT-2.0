@@ -1,9 +1,9 @@
-name: Build OxygenGPT Android APK
+name: Build Oxygen UNI 1.5 Android APK
 
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, oxygen-uni-1.5]
     paths:
       - "app.js"
       - "index.html"
@@ -71,11 +71,11 @@ jobs:
       - name: Prepare APK
         run: |
           mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/OxygenGPT_1.1.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/Oxygen_UNI_1.5.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: OxygenGPT-1.1-debug-apk
+          name: Oxygen-UNI-1.5-debug-apk
           path: release/OxygenGPT_1.1.apk
           if-no-files-found: error
           retention-days: 14
