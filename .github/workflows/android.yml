@@ -77,7 +77,7 @@ jobs:
           main = next(Path('android/app/src/main/java').rglob('MainActivity.java'))
           src = main.read_text()
           if 'OxygenLlamaPlugin' not in src:
-              src = src.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\\nimport android.os.Bundle;\\nimport com.blen.oxygengpt.OxygenLlamaPlugin;')
+              src = src.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\nimport android.os.Bundle;\nimport com.blen.oxygengpt.OxygenLlamaPlugin;')
               src = src.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(OxygenLlamaPlugin.class);\n        super.onCreate(savedInstanceState);\n    }')
           main.write_text(src)
           PY
