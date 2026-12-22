@@ -30,6 +30,41 @@ public class LlamaCppPlugin extends Plugin {
     private native void stopGenerationNative();
 
     @PluginMethod
+    public void loadBundledModel(PluginCall call) {
+        worker.execute(() -> {
+            try {
+                File folder = new File(getContext().getFilesDir(), "models");
+                if (!folder.exists() && !folder.mkdirs()) throw new Exception("Не удалось создать папку модели.");
+                File target = new File(folder, "Qwen3-0.6B-Q4_0.gguf");
+                if (!target.exists() || target.length() != EXPECTED_BYTES || !EXPECTED_SHA256.equalsIgnoreCase(sha256(target))) {
+                    try (InputStream in = getContext().getAssets().open("models/Qwen3-0.6B-Q4_0.gguf");
+                         FileOutputStream out = new FileOutputStream(target, false)) {
+                        byte[] buffer = new byte[1024 * 256];
+                        int count;
+                        while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                        out.getFD().sync();
+                    }
+                }
+                if (target.length() != EXPECTED_BYTES) throw new Exception("Встроенный GGUF имеет неверный размер: " + target.length());
+                if (!EXPECTED_SHA256.equalsIgnoreCase(sha256(target))) {
+                    target.delete();
+                    throw new Exception("SHA-256 встроенной модели не совпал.");
+                }
+                if (!loadModelNative(target.getAbsolutePath())) throw new Exception("llama.cpp не смог открыть встроенную модель.");
+                modelLoaded = true;
+                JSObject result = new JSObject();
+                result.put("loaded", true);
+                result.put("path", target.getAbsolutePath());
+                result.put("bytes", target.length());
+                call.resolve(result);
+            } catch (Exception error) {
+                modelLoaded = false;
+                call.reject("Не удалось запустить встроенную Qwen3: " + error.getMessage(), error);
+            }
+        });
+    }
+
+    @PluginMethod
     public void downloadModel(PluginCall call) {
         String url = call.getString("url");
         String name = call.getString("fileName", "Qwen3-0.6B-Q4_0.gguf");
