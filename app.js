@@ -1,3 +1,4 @@
+// Oxygen UNI 2.0 · native llama.cpp runtime · bundled Qwen3 GGUF
 const $ = (id) => document.getElementById(id);
 let engine = null;
 let enginePromise = null;
