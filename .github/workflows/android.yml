@@ -62,22 +62,22 @@ jobs:
           gradle = Path('android/app/build.gradle')
           s = gradle.read_text()
           if 'externalNativeBuild' not in s:
-              match = re.search(r'android\\s*\\{', s)
+              match = re.search(r'android\s*\{', s)
               if not match: raise SystemExit('android block missing')
               i = match.end(); depth = 1
               while i < len(s) and depth:
                   if s[i] == '{': depth += 1
                   elif s[i] == '}': depth -= 1
                   i += 1
-              s = s[:i-1] + "\\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\\n    externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }\\n    androidResources { noCompress 'gguf' }\\n" + s[i-1:]
+              s = s[:i-1] + "\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\n    externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }\n    androidResources { noCompress 'gguf' }\n" + s[i-1:]
           if 'androidx.core:core:' not in s:
-              s = re.sub(r'dependencies\\s*\\{', "dependencies {\\n    implementation 'androidx.core:core:1.13.1'", s, count=1)
+              s = re.sub(r'dependencies\s*\{', "dependencies {\n    implementation 'androidx.core:core:1.13.1'", s, count=1)
           gradle.write_text(s)
           main = next(Path('android/app/src/main/java').rglob('MainActivity.java'))
           src = main.read_text()
           if 'OxygenLlamaPlugin' not in src:
               src = src.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\\nimport android.os.Bundle;\\nimport com.blen.oxygengpt.OxygenLlamaPlugin;')
-              src = src.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\\n    @Override public void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(OxygenLlamaPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }')
+              src = src.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\n    @Override public void onCreate(Bundle savedInstanceState) {\n        registerPlugin(OxygenLlamaPlugin.class);\n        super.onCreate(savedInstanceState);\n    }')
           main.write_text(src)
           PY
       - name: Add Maven Central mirror fallback
