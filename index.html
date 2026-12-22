@@ -55,7 +55,7 @@
       </div><div class="chat-actions"><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
       <section class="model-load-indicator" id="modelLoadIndicator" aria-label="Состояние загрузки Qwen3">
         <div class="load-karim-row"><span class="load-karim-atom" id="loadKarimAtom" aria-hidden="true"><i></i></span><div class="load-karim-copy"><strong>Карим · Qwen3</strong><small id="loadStageLabel">Ожидание запуска</small></div><span class="load-percent" id="loadPercent">—</span></div>
-        <p id="loadStatus" class="load-status" aria-live="polite">Нажми «Запустить Qwen3», чтобы скачать GGUF и запустить llama.cpp.</p>
+        <p id="loadStatus" class="load-status" aria-live="polite">Встроенная Qwen3 запускается автоматически при открытии приложения.</p>
         <div id="modelProgress" class="model-progress" role="progressbar" aria-label="Реальный прогресс скачивания GGUF Qwen3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div>
         <div class="load-metrics"><span id="loadElapsed">Прошло: 0 сек</span><span id="loadEta">Осталось: пока неизвестно</span></div>
         <ol class="load-steps" aria-label="Этапы запуска Qwen3">
@@ -67,7 +67,7 @@
         </ol>
         <button id="modelRetryBtn" class="model-retry-btn" type="button">Запустить Qwen3</button>
       </section>
-      <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Qwen3 запускается локально через llama.cpp после нажатия кнопки. Первый запуск скачает GGUF-файл.</div></div>
+      <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Qwen3 запускается автоматически из встроенного GGUF через llama.cpp.</div></div>
       <div class="attachment-area">
         <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
         <input id="photoInput" type="file" accept="image/*" multiple hidden>
@@ -76,11 +76,11 @@
       </div>
       <form id="chatForm" class="composer">
         <div class="atom-launcher composer-atom-launcher" id="atomLauncher">
-          <button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false" onclick="event.preventDefault();event.stopPropagation();const m=document.getElementById(\'attachmentMenu\');const open=m.hidden;m.hidden=!open;this.closest(\'.atom-launcher\').classList.toggle(\'open\',open);this.setAttribute(\'aria-expanded\',String(open));"><span></span></button>
+          <button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false"><span></span></button>
           <div class="attachment-menu" id="attachmentMenu" hidden>
-            <button class="attachment-choice" id="cameraBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'cameraInput\').click();">📷 <span>Камера</span></button>
-            <button class="attachment-choice" id="galleryBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'photoInput\').click();">🖼️ <span>Галерея</span></button>
-            <button class="attachment-choice" id="fileBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'fileInput\').click();">📁 <span>Файлы</span></button>
+            <button class="attachment-choice" id="cameraBtn" type="button">📷 <span>Камера</span></button>
+            <button class="attachment-choice" id="galleryBtn" type="button">🖼️ <span>Галерея</span></button>
+            <button class="attachment-choice" id="fileBtn" type="button">📁 <span>Файлы</span></button>
           </div>
         </div>
         <textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea>
@@ -97,7 +97,7 @@
       </section>
       <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguageLegacy">Язык</label><select id="voiceLanguageLegacy" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
     </section>
-    <section class="web-tools" aria-label="Интернет-поиск">
+    <section class="web-tools" aria-label="Интернет-поиск" hidden>
       <label for="webQuery">Интернет-поиск · SearXNG</label>
       <div class="web-search-row"><input id="webQuery" type="search" placeholder="Искать по всему открытому интернету"><select id="webProvider" aria-label="Источник"><option value="searxng">Весь интернет · SearXNG</option><option value="wikipedia">Wikipedia</option><option value="brainly">Brainly</option></select><button id="webSearchBtn" type="button">Открыть поиск</button></div>
       <details class="search-settings"><summary>Настройки сервера поиска</summary><p>На сайте OxygenGPT адрес сервера определяется автоматически. В установленном APK укажи адрес своего сервера OxygenGPT. Ключ API не нужен.</p><input id="searchServerUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://адрес-твоего-сервера"><button id="saveSearchServer" type="button">Сохранить адрес</button></details>
