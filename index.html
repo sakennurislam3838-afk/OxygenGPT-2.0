@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#08090d">
-  <meta name="description" content="OxygenGPT — локальный ИИ, который работает прямо в браузере.">
+  <meta name="description" content="Oxygen UNI — команда интеллектуальных помощников от Bloom.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
@@ -21,7 +21,7 @@
     </aside>
     <header class="topbar">
       <button id="historyToggle" class="history-toggle" type="button" aria-label="Открыть историю чатов" aria-expanded="false" onclick="document.getElementById('historySidebar').classList.add('visible');document.getElementById('historySidebar').setAttribute('aria-hidden','false');document.getElementById('historyScrim').hidden=false;"><span></span><span></span><span></span></button>
-      <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted">GPT</span></span></a>
+      <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted"> UNI</span></span></a>
       <div class="top-actions"><span id="connectionState" class="connection-state">Проверка сети…</span><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
     </header>
     <section class="hero" id="welcome" hidden>
@@ -30,7 +30,7 @@
       <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
       <p class="intro">Карим запускает локальную языковую модель на устройстве. Интернет-поиск подключается отдельно, когда сеть доступна.</p>
       <div class="model-panel">
-        <div class="model-info"><strong>Oxygen Brain · 1.7B</strong><small>Qwen3 Instruct · WebGPU · локально</small></div>
+        <div class="model-info"><strong>Qwen3 · 0.6B</strong><small>Qwen3 · локальная модель · WebGPU</small></div>
         <button id="loadBtn" class="primary">Запустить Карима</button>
       </div>
       
