@@ -30,6 +30,8 @@ public class OxygenLlamaPlugin extends Plugin {
                     }
                 }
                 if (!nativeLoad(target.getAbsolutePath())) throw new IllegalStateException("llama.cpp не смог загрузить модель");
+                String smokeTest = nativeGenerate("Ответь одним словом: готов");
+                if (smokeTest == null || smokeTest.trim().isEmpty()) throw new IllegalStateException("Qwen3 загрузился, но тестовая генерация не прошла");
                 showReadyNotification();
                 JSObject result = new JSObject(); result.put("ready", true); result.put("message", "Qwen3 работает");
                 call.resolve(result);
