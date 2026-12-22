@@ -9,12 +9,16 @@ main_java = next((app / "src/main/java").rglob("MainActivity.java"))
 plugin_src = root / "native/android/LlamaCppPlugin.java"
 cpp_src = root / "native/android/llama_jni.cpp"
 cmake_src = root / "native/android/CMakeLists.txt"
+service_src = root / "native/android/QwenPreloadService.java"
+receiver_src = root / "native/android/QwenBootReceiver.java"
 java_dir = main_java.parent
 cpp_dir = app / "src/main/cpp"
 cpp_dir.mkdir(parents=True, exist_ok=True)
 shutil.copy2(plugin_src, java_dir / "LlamaCppPlugin.java")
 shutil.copy2(cpp_src, cpp_dir / "llama_jni.cpp")
 shutil.copy2(cmake_src, cpp_dir / "CMakeLists.txt")
+shutil.copy2(service_src, java_dir / "QwenPreloadService.java")
+shutil.copy2(receiver_src, java_dir / "QwenBootReceiver.java")
 
 source = main_java.read_text()
 if "LlamaCppPlugin.class" not in source:
@@ -31,6 +35,43 @@ if "LlamaCppPlugin.class" not in source:
         count=1
     )
 main_java.write_text(source)
+
+
+# Declare the boot receiver and persistent model foreground service.
+manifest = app / "src/main/AndroidManifest.xml"
+manifest_text = manifest.read_text()
+if "xmlns:android=" not in manifest_text:
+    manifest_text = manifest_text.replace("<manifest", '<manifest xmlns:android="http://schemas.android.com/apk/res/android"', 1)
+for permission in [
+    "android.permission.RECEIVE_BOOT_COMPLETED",
+    "android.permission.FOREGROUND_SERVICE",
+    "android.permission.FOREGROUND_SERVICE_SPECIAL_USE",
+    "android.permission.POST_NOTIFICATIONS"
+]:
+    if permission not in manifest_text:
+        manifest_text = re.sub(r"(<manifest[^>]*>)", r'\1\n    <uses-permission android:name="' + permission + '" />', manifest_text, count=1)
+if "QwenPreloadService" not in manifest_text:
+    manifest_text = manifest_text.replace("</application>", """
+        <service
+            android:name=".QwenPreloadService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keep the user's on-device Qwen3 language model loaded for OxygenGPT." />
+        </service>
+        <receiver
+            android:name=".QwenBootReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>""")
+manifest.write_text(manifest_text)
+
 
 gradle = app / "build.gradle"
 text = gradle.read_text()
