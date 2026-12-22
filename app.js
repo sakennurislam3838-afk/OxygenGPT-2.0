@@ -317,8 +317,10 @@ $("modelRetryBtn").addEventListener("click",startKarim);
 
 
 $("chatForm").addEventListener("submit",async e=>{
-  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;if(!engine){addMessage("assistant","Карим ещё не подключился. Проверь статус запуска модели.");return;}
+  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;
+  // Persist the user bubble before clearing the composer, even when Qwen3 is not ready.
   history.push({role:"user",content});addMessage("user",content);input.value="";input.style.height="auto";try{localStorage.removeItem(DRAFT_STORAGE_KEY);}catch{}
+  if(!engine){addMessage("assistant","Сообщение сохранено в чате, но Карим пока не подключён. Запусти Qwen3 — текст не потеряется.");return;}
   const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
   if(/^(?:карим[, ]*)?(?:забудь всё|очисти память)$/i.test(content.trim())){memories=[];saveMemories();addMessage("assistant","Готово, сохранённые воспоминания очищены.");return;}
