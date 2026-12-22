@@ -24,6 +24,7 @@ static void fill_batch(llama_batch_ext * batch, const llama_token * tokens, int3
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_blen_oxygengpt_LlamaCppPlugin_loadModelNative(JNIEnv * env, jobject, jstring path) {
     std::lock_guard<std::mutex> lock(g_mutex);
+    if (g_model && g_ctx) return JNI_TRUE;
     if (g_ctx) { llama_free(g_ctx); g_ctx = nullptr; }
     if (g_model) { llama_model_free(g_model); g_model = nullptr; }
     const char * file = env->GetStringUTFChars(path, nullptr);
@@ -106,4 +107,9 @@ Java_com_blen_oxygengpt_LlamaCppPlugin_releaseModelNative(JNIEnv *, jobject) {
 extern "C" JNIEXPORT void JNICALL
 Java_com_blen_oxygengpt_LlamaCppPlugin_stopGenerationNative(JNIEnv *, jobject) {
     g_stop.store(true);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_blen_oxygengpt_LlamaCppPlugin_loadModelForServiceNative(JNIEnv * env, jclass, jstring path) {
+    return Java_com_blen_oxygengpt_LlamaCppPlugin_loadModelNative(env, nullptr, path);
 }
