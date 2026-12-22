@@ -1,5 +1,6 @@
 package com.blen.oxygengpt;
 
+import android.content.Context;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -25,9 +26,32 @@ public class LlamaCppPlugin extends Plugin {
 
     static { System.loadLibrary("oxygen_llama"); }
     private native boolean loadModelNative(String path);
+    private static native boolean loadModelForServiceNative(String path);
     private native String generateNative(String prompt, int maxTokens);
     private native void releaseModelNative();
     private native void stopGenerationNative();
+
+
+    public static boolean preloadBundledModel(Context context) throws Exception {
+        System.loadLibrary("oxygen_llama");
+        File folder = new File(context.getFilesDir(), "models");
+        if (!folder.exists() && !folder.mkdirs()) throw new Exception("Не удалось создать папку модели.");
+        File target = new File(folder, "Qwen3-0.6B-Q4_0.gguf");
+        if (!target.exists() || target.length() != EXPECTED_BYTES || !EXPECTED_SHA256.equalsIgnoreCase(sha256(target))) {
+            try (InputStream in = context.getAssets().open("models/Qwen3-0.6B-Q4_0.gguf");
+                 FileOutputStream out = new FileOutputStream(target, false)) {
+                byte[] buffer = new byte[1024 * 256];
+                int count;
+                while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
+                out.getFD().sync();
+            }
+        }
+        if (target.length() != EXPECTED_BYTES || !EXPECTED_SHA256.equalsIgnoreCase(sha256(target))) {
+            target.delete();
+            throw new Exception("Проверка размера или SHA-256 Qwen3 не пройдена.");
+        }
+        return loadModelForServiceNative(target.getAbsolutePath());
+    }
 
     @PluginMethod
     public void loadBundledModel(PluginCall call) {
