@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <title>OxygenGPT 1.1</title>
+  <title>Oxygen UNI 1.5</title>
 </head>
 <body>
   <main class="app">
@@ -42,12 +42,14 @@
         <div class="uni-selector-wrap">
           <button id="uniSelectorBtn" class="uni-selector-btn" type="button" aria-label="Выбрать ассистента UNI" aria-expanded="false"><span class="mini-orb" id="miniOrb"><i></i></span></button>
           <div id="uniSelectorMenu" class="uni-selector-menu" hidden>
-            <button type="button" data-uni="K">⚛️ Карим · Координатор</button>
-            <button type="button" data-uni="C">🔹 UNI C · Код</button>
-            <button type="button" data-uni="S">🟢 UNI S · Наука</button>
-            <button type="button" data-uni="V">🟣 UNI V · Визуал</button>
-            <button type="button" data-uni="M">🟠 UNI M · Память</button>
-            <button type="button" data-uni="J">🎙️ UNI J · Голос</button>
+            <button type="button" data-uni="K">⚛️ UNI K · Karim · Координатор</button>
+            <button type="button" data-uni="C">🔹 UNI C · Civic · Код</button>
+            <button type="button" data-uni="S">🔷 UNI S · Shon · Анализ</button>
+            <button type="button" data-uni="L">🟣 UNI L · Lora · Творчество</button>
+            <button type="button" data-uni="J">🟡 UNI J · JARVIS · Команды</button>
+            <button type="button" data-uni="Y">🟨 UNI Y · Математика</button>
+            <button type="button" data-uni="V">🔵 UNI V · VAC · Визуал</button>
+            <button type="button" data-uni="M">🩵 UNI M · Morpheus · Уход</button>
             <button type="button" data-uni="AUTO">Автовыбор</button>
           </div>
         </div>
@@ -90,7 +92,7 @@
       <details class="search-settings"><summary>Настройки сервера поиска</summary><p>На сайте OxygenGPT адрес сервера определяется автоматически. В установленном APK укажи адрес своего сервера OxygenGPT. Ключ API не нужен.</p><input id="searchServerUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://адрес-твоего-сервера"><button id="saveSearchServer" type="button">Сохранить адрес</button></details>
       <p id="webSearchStatus">Карим автоматически ищет через SearXNG и Wikipedia, когда сервер поиска подключён и есть интернет. API-ключ не требуется.</p><div id="webSearchResults" class="web-search-results" aria-live="polite"></div>
     </section>
-    <footer>OXYGEN 2.0 <span>·</span> LOCAL-FIRST AI</footer>
+    <footer>OXYGEN UNI 1.5 <span>·</span> ONE INTERFACE. SIX INTELLIGENCES.</footer>
   </main>
   <script type="module" src="./app.js"></script>
 </body>
