@@ -8,7 +8,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <title>Oxygen UNI 1.5</title>
+  <title>Oxygen UNI 2.0</title>
 </head>
 <body>
   <main class="app">
@@ -86,13 +86,7 @@
       </section>
       <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguageLegacy">Язык</label><select id="voiceLanguageLegacy" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
     </section>
-    <section class="web-tools" aria-label="Интернет-поиск">
-      <label for="webQuery">Интернет-поиск · SearXNG</label>
-      <div class="web-search-row"><input id="webQuery" type="search" placeholder="Искать по всему открытому интернету"><select id="webProvider" aria-label="Источник"><option value="searxng">Весь интернет · SearXNG</option><option value="wikipedia">Wikipedia</option><option value="brainly">Brainly</option></select><button id="webSearchBtn" type="button">Открыть поиск</button></div>
-      <details class="search-settings"><summary>Настройки сервера поиска</summary><p>На сайте OxygenGPT адрес сервера определяется автоматически. В установленном APK укажи адрес своего сервера OxygenGPT. Ключ API не нужен.</p><input id="searchServerUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://адрес-твоего-сервера"><button id="saveSearchServer" type="button">Сохранить адрес</button></details>
-      <p id="webSearchStatus">Карим автоматически ищет через SearXNG и Wikipedia, когда сервер поиска подключён и есть интернет. API-ключ не требуется.</p><div id="webSearchResults" class="web-search-results" aria-live="polite"></div>
-    </section>
-    <footer>OXYGEN UNI 1.5 <span>·</span> ONE INTERFACE. SIX INTELLIGENCES.</footer>
+    <footer>OXYGEN UNI 2.0 <span>·</span> ONE INTERFACE. SIX INTELLIGENCES.</footer>
   </main>
   <script type="module" src="./app.js"></script>
 </body>
