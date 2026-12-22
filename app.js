@@ -13,6 +13,22 @@ const nativeLlama = capacitor?.isNativePlatform?.()
   ? registerPlugin("LlamaCpp")
   : null;
 const $ = (id) => document.getElementById(id);
+// Register the attachment atom immediately, before model startup code.
+function initAttachmentAtom(){
+  const launcher=$("atomLauncher"), button=$("atomBtn"), menu=$("attachmentMenu");
+  if(!launcher||!button||!menu||button.dataset.wired==="1")return;
+  button.dataset.wired="1";
+  const close=()=>{launcher.classList.remove("open");button.setAttribute("aria-expanded","false");menu.hidden=true;};
+  button.addEventListener("click",event=>{
+    event.preventDefault();event.stopPropagation();
+    const open=!launcher.classList.contains("open");
+    launcher.classList.toggle("open",open);menu.hidden=!open;
+    button.setAttribute("aria-expanded",String(open));
+  });
+  document.addEventListener("click",event=>{if(!launcher.contains(event.target))close();});
+  menu.addEventListener("click",event=>event.stopPropagation());
+}
+initAttachmentAtom();
 let engine = null;
 let enginePromise = null;
 let deferredInstall = null;
@@ -505,7 +521,7 @@ function renderAttachments(){
  if(selectedAttachments.length){const note=document.createElement("div");note.className="attachment-note";note.textContent="Фото и файлы можно выбрать и просмотреть; текущая текстовая модель пока не анализирует их содержимое.";wrap.append(note);}
 }
 function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();}
-$("atomBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();toggleAtom();});
+// Atom click handler is registered at module startup above.
 $("cameraBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAttachmentPicker("cameraInput");});
 $("galleryBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAttachmentPicker("photoInput");});
 $("fileBtn").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();openAttachmentPicker("fileInput");});
