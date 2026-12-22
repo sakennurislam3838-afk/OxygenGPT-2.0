@@ -39,7 +39,7 @@ jobs:
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.2.12479018 cmake;3.22.1"
       - name: Install dependencies
         run: npm install
       - name: Check JavaScript
@@ -48,6 +48,38 @@ jobs:
         run: npm run build:web
       - name: Generate Android project
         run: npx cap add android
+      - name: Prepare native llama.cpp and bundled Qwen3
+        run: |
+          mkdir -p android/app/src/main/cpp android/app/src/main/assets/models android/app/src/main/java/com/blen/oxygengpt
+          git clone --depth 1 https://github.com/ggml-org/llama.cpp android/app/src/main/cpp/llama.cpp
+          cp android-native/CMakeLists.txt android/app/src/main/cpp/CMakeLists.txt
+          cp android-native/oxygen_llama.cpp android/app/src/main/cpp/oxygen_llama.cpp
+          cp android-native/OxygenLlamaPlugin.java android/app/src/main/java/com/blen/oxygengpt/OxygenLlamaPlugin.java
+          curl -L --fail --retry 3 --output android/app/src/main/assets/models/Qwen3-0.6B-Q4_0.gguf https://huggingface.co/ggml-org/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q4_0.gguf
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          gradle = Path('android/app/build.gradle')
+          s = gradle.read_text()
+          if 'externalNativeBuild' not in s:
+              match = re.search(r'android\\s*\\{', s)
+              if not match: raise SystemExit('android block missing')
+              i = match.end(); depth = 1
+              while i < len(s) and depth:
+                  if s[i] == '{': depth += 1
+                  elif s[i] == '}': depth -= 1
+                  i += 1
+              s = s[:i-1] + "\\n    defaultConfig { ndk { abiFilters 'arm64-v8a' } }\\n    externalNativeBuild { cmake { path file('src/main/cpp/CMakeLists.txt'); version '3.22.1' } }\\n    androidResources { noCompress 'gguf' }\\n" + s[i-1:]
+          if 'androidx.core:core:' not in s:
+              s = re.sub(r'dependencies\\s*\\{', "dependencies {\\n    implementation 'androidx.core:core:1.13.1'", s, count=1)
+          gradle.write_text(s)
+          main = next(Path('android/app/src/main/java').rglob('MainActivity.java'))
+          src = main.read_text()
+          if 'OxygenLlamaPlugin' not in src:
+              src = src.replace('import com.getcapacitor.BridgeActivity;', 'import com.getcapacitor.BridgeActivity;\\nimport android.os.Bundle;\\nimport com.blen.oxygengpt.OxygenLlamaPlugin;')
+              src = src.replace('public class MainActivity extends BridgeActivity {', 'public class MainActivity extends BridgeActivity {\\n    @Override public void onCreate(Bundle savedInstanceState) {\\n        registerPlugin(OxygenLlamaPlugin.class);\\n        super.onCreate(savedInstanceState);\\n    }')
+          main.write_text(src)
+          PY
       - name: Add Maven Central mirror fallback
         run: |
           python3 - <<'PY'
