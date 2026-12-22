@@ -333,8 +333,8 @@ $("chatForm").addEventListener("submit",async e=>{
     const unitPrompt="Ты Карим, координатор Oxygen UNI от Bloom. В команде: UNI K — общие задачи и координация; UNI C (Civic) — программирование; UNI S (Shon) — анализ, логика и наука; UNI L (Lora) — творчество и идеи; UNI J (JARVIS) — голосовые команды, только по ручному запросу; UNI Y — математика; UNI V (VAC) — визуальные задачи и дизайн; UNI M (Morpheus) — косметика и уход. Для этого запроса основной профильный участник: UNI "+unit.id+" — "+unit.name+". Используй только релевантные роли, не выдумывай отдельные модели: сейчас это роли одной локальной модели. Дай единый точный ответ от Карима. Не выдумывай интернет-источники; справочные материалы ниже используй критически и укажи ссылки."+sourceText;
     const native=window.Capacitor?.Plugins?.OxygenLlama;
     if(!native)throw new Error("Android llama.cpp недоступен");
-    const conversation=history.slice(-12).map(m=>(m.role==="assistant"?"Карим":"Пользователь")+": "+m.content).join("\\n");
-    const request=unitPrompt+"\\n\\nИстория диалога:\\n"+conversation+"\\n\\nОтветь на последнее сообщение пользователя.";
+    const conversation=history.slice(-12).map(m=>(m.role==="assistant"?"Карим":"Пользователь")+": "+m.content).join("\n");
+    const request=unitPrompt+"\n\nИстория диалога:\n"+conversation+"\n\nОтветь на последнее сообщение пользователя.";
     const result=await native.generate({prompt:request});
     answer=String(result?.text||"");
     if(answer){bubble.textContent=answer; $("messages").scrollTop=$("messages").scrollHeight;saveConversation();}
