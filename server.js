@@ -85,48 +85,47 @@ app.post("/api/gemini", async (req, res) => {
     parts: [{ text: item.content.slice(0, 8000) }]
   }));
 
-  try {
-    const upstream = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(requestedModel) + ":generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": GEMINI_API_KEY
-        },
-        body: JSON.stringify({
-          systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
-          contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 1400 }
-        }),
-        signal: AbortSignal.timeout(60000)
-      }
-    );
+  const fallbackOrder = [requestedModel, ...GEMINI_MODELS.filter(model => model !== requestedModel)];
+  const quotaFailures = [];
 
-    const payload = await upstream.json().catch(() => ({}));
-    if (!upstream.ok) {
-      const upstreamMessage = String(payload?.error?.message || "");
-      console.error("Gemini API error:", upstream.status, upstreamMessage.slice(0, 300));
-      const message = upstream.status === 429
-        ? "У Gemini временно закончилась доступная квота или слишком много запросов."
-        : upstream.status === 401 || upstream.status === 403
+  for (const model of fallbackOrder) {
+    try {
+      const upstream = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+            contents,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 1400 }
+          }),
+          signal: AbortSignal.timeout(60000)
+        }
+      );
+      const payload = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const upstreamMessage = String(payload?.error?.message || "");
+        const isQuota = upstream.status === 429 || String(payload?.error?.status || "").toUpperCase() === "RESOURCE_EXHAUSTED";
+        console.error("Gemini API error:", model, upstream.status, upstreamMessage.slice(0, 300));
+        if (isQuota) { quotaFailures.push(model); continue; }
+        const message = upstream.status === 401 || upstream.status === 403
           ? "Gemini отклонил API key. Проверьте GEMINI_API_KEY в Render."
+          : upstream.status === 404 ? "Модель " + model + " недоступна для этого API-проекта."
           : "Gemini вернул ошибку HTTP " + upstream.status + ".";
-      return res.status(upstream.status === 429 ? 429 : 502).json({ error: message });
+        return res.status(upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status === 404 ? 400 : 502)
+          .json({ error: message, model });
+      }
+      const answer = (payload?.candidates?.[0]?.content?.parts || []).map(part => typeof part.text === "string" ? part.text : "").join("").trim();
+      if (!answer) return res.status(502).json({ error: "Gemini не вернул текстовый ответ.", model });
+      res.set("Cache-Control", "no-store");
+      return res.json({ text: answer, model, fallbackFrom: model !== requestedModel ? requestedModel : null, quotaLimitedModels: quotaFailures });
+    } catch (error) {
+      console.error("Gemini request failed:", model, error?.message || error);
+      return res.status(504).json({ error: "Не удалось связаться с Gemini. Проверьте соединение и повторите попытку.", model });
     }
-
-    const answer = (payload?.candidates?.[0]?.content?.parts || [])
-      .map(part => typeof part.text === "string" ? part.text : "")
-      .join("")
-      .trim();
-    if (!answer) return res.status(502).json({ error: "Gemini не вернул текстовый ответ." });
-
-    res.set("Cache-Control", "no-store");
-    return res.json({ text: answer, model: requestedModel });
-  } catch (error) {
-    console.error("Gemini request failed:", error?.message || error);
-    return res.status(504).json({ error: "Не удалось получить ответ Gemini. Проверьте соединение и повторите попытку." });
   }
+  return res.status(429).json({ error: "У всех четырёх настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
 });
 
 // Search through SearXNG. No API key is used.
