@@ -16,7 +16,7 @@ After saving the variables, redeploy/restart the Render service.
 - `GET /api/gemini/status` — reports whether the server has a key and which model is configured. It never returns the key.
 - `POST /api/gemini` — accepts `{ "systemInstruction": "...", "messages": [{ "role": "user", "content": "..." }] }` and returns `{ "text": "...", "model": "..." }`.
 
-The browser app checks this status automatically. When running as a browser site with no native Android llama.cpp plugin, it uses Gemini if configured. The Android build continues to use its bundled local Qwen3 engine.
+The browser app checks this status automatically. The server applies a basic in-memory limit of 15 Gemini requests per minute per client IP. When running as a browser site with no native Android llama.cpp plugin, it uses Gemini if configured. The Android build continues to use its bundled local Qwen3 engine.
 
 ## Security and usage
 
