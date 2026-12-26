@@ -9,8 +9,10 @@ let geminiAbortController = null;
 const GEMINI_MODEL_STORAGE_KEY = "oxygen-gemini-model-v1";
 const GEMINI_MODEL_OPTIONS = [
   { id: "gemini-helium", label: "Gemini Helium" },
+  { id: "gemini-4-neon", label: "Gemini 4 Neon" },
+  { id: "gemini-4-carbon", label: "Gemini 4 Carbon" },
   { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
-  { id: "gemini-3.5-flash", label: "Gemini 3.5 Flash" },
+  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" }
 ];
 let selectedGeminiModel = GEMINI_MODEL_OPTIONS[0].id;
@@ -296,7 +298,7 @@ async function startKarim(){
   $("loadStatus").textContent="Проверяю подключение Gemini на сервере…";
   enginePromise=(async()=>{
     try{
-      const base=(typeof searchServer==="string"&&searchServer.trim())?searchServer.trim().replace(/\/+$/,""):location.origin;
+      const base=location.origin;
       const response=await fetch(new URL("/api/gemini/status",base),{headers:{Accept:"application/json"},cache:"no-store"});
       const status=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(status.error||"Сервер Gemini недоступен");
