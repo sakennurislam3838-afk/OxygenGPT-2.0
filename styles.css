@@ -401,3 +401,8 @@ body{
 .chat.voice-mode .model-load-indicator,.chat.voice-mode .quote-card,.chat.voice-mode .messages,.chat.voice-mode .attachment-area,.chat.voice-mode .composer,.chat.voice-mode .composer-note,.chat.voice-mode .thinking-atom,.chat.voice-mode .memory-panel{display:none}
 .chat.voice-mode .voice-assistant-screen{flex:1}
 .composer-atom-launcher .atom-core span{background:#ffd23f;box-shadow:0 0 10px #ffd23f}
+
+/* Model loading is silent; a proverb replaces the OxygenGPT title next to the atom. */
+.chat .model-load-indicator,#engineState,#chatModel{display:none}
+.chat-head .head-quote{font-size:12px;line-height:1.45;font-style:normal;color:#dceefa;max-width:210px}
+.chat.empty .head-quote{visibility:hidden}

@@ -70,7 +70,7 @@ function restoreConversation(){
     }
     const current=chatSessions.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
     if(current){activeChatId=current.id;history.push(...(current.history||[]));$("messages").replaceChildren();(current.messages||[]).forEach(item=>{const el=document.createElement("div");el.className="message "+item.role;el.textContent=item.content||"";$("messages").append(el);});}
-    else{activeChatId="chat-"+Date.now();const el=document.createElement("div");el.className="message assistant";el.textContent="Привет! Я Карим — главный ИИ OxygenGPT. Запускаю локальную модель. Первый запуск может занять время и потребовать интернет.";$("messages").append(el);}
+    else{activeChatId="chat-"+Date.now();$("messages").replaceChildren();const el=document.createElement("div");el.className="message assistant";el.textContent="Привет! Я Карим. Чем займёмся?";$("messages").append(el);}
     renderChatSessions();
   }catch(error){console.warn("Conversation restore failed",error);}
 }
@@ -100,6 +100,7 @@ let quoteIndex=Math.floor(Math.random()*OXYGEN_QUOTES.length);
 let quoteTimer=null;
 function showQuote(){
   const q=OXYGEN_QUOTES[quoteIndex],text=$("quoteText"),author=$("quoteAuthor");if(!text||!author)return;
+  $("headQuote").textContent=q.text;
   clearInterval(quoteTimer);author.textContent="— "+q.author;
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){text.textContent=q.text;return;}
   let i=0;text.textContent="";
@@ -333,7 +334,7 @@ $("modelRetryBtn").addEventListener("click",startKarim);
 
 
 $("chatForm").addEventListener("submit",async e=>{
-  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;if(!engine){addMessage("assistant","Карим ещё не подключился. Проверь статус запуска модели.");return;}
+  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;if(!engine){startKarim();addMessage("assistant","Карим ещё подключается. Попробуй чуть позже.");return;}
   input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
   const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
