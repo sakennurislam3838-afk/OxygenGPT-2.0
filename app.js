@@ -403,7 +403,19 @@ $("chatForm").addEventListener("submit",async e=>{
       });
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result.error||"Gemini вернул ошибку HTTP "+response.status);
+      if(result.model && GEMINI_MODEL_OPTIONS.some(item=>item.id===result.model)){
+        selectedGeminiModel=result.model;
+        if(geminiModelSelect)geminiModelSelect.value=result.model;
+        try{localStorage.setItem(GEMINI_MODEL_STORAGE_KEY,result.model);}catch{}
+        const usedLabel=GEMINI_MODEL_OPTIONS.find(item=>item.id===result.model)?.label||result.model;
+        $("chatModel").textContent="Gemini · "+usedLabel;
+      }
       answer=String(result.text||"");
+      if(result.fallbackFrom){
+        const fromLabel=GEMINI_MODEL_OPTIONS.find(item=>item.id===result.fallbackFrom)?.label||result.fallbackFrom;
+        const toLabel=GEMINI_MODEL_OPTIONS.find(item=>item.id===result.model)?.label||result.model;
+        answer="⚡ У "+fromLabel+" закончилась квота. Автоматически переключился на "+toLabel+".\n\n"+answer;
+      }
     }else{
       throw new Error("Нет доступного движка. Подключите Gemini на сервере или запустите локальный Qwen3.");
     }
