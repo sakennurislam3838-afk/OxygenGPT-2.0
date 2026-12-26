@@ -21,20 +21,20 @@
     </aside>
     <header class="topbar">
       <button id="historyToggle" class="history-toggle" type="button" aria-label="Открыть историю чатов" aria-expanded="false" onclick="document.getElementById('historySidebar').classList.add('visible');document.getElementById('historySidebar').setAttribute('aria-hidden','false');document.getElementById('historyScrim').hidden=false;"><span></span><span></span><span></span></button>
-      <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted"> UNI</span></span></a>
+      <a class="brand" href="./" aria-label="Oxygen UNI home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted"> UNI</span></span></a>
       <div class="top-actions"><span id="connectionState" class="connection-state">Проверка сети…</span><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
     </header>
     <section class="hero" id="welcome" hidden>
       <div class="orb-wrap"><div class="orb"><div class="orb-core"></div><div class="orb-glow"></div></div></div>
       <p class="eyebrow">BLEN × OXYGEN</p>
       <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
-      <p class="intro">Карим запускает локальную языковую модель на устройстве. Интернет-поиск подключается отдельно, когда сеть доступна.</p>
+      <p class="intro">Карим работает через Gemini API. Для ответов требуется интернет-соединение.</p>
       <div class="model-panel">
-        <div class="model-info"><strong>Qwen3 · 0.6B</strong><small>Qwen3 · локальная модель · WebGPU</small></div>
-        <button id="loadBtn" class="primary">Запустить Карима</button>
+        <div class="model-info"><strong>Gemini API</strong><small>Облачная модель Gemini от Google</small></div>
+        <button id="loadBtn" class="primary">Подключить Gemini</button>
       </div>
       
-      <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
+      <div class="capability" id="capability">Проверяем подключение к Gemini API…</div>
     </section>
 
     <section class="chat" id="chat">
@@ -53,10 +53,10 @@
             <button type="button" data-uni="AUTO">Автовыбор</button>
           </div>
         </div>
-        <span><strong>OxygenGPT</strong><small id="chatModel">Карим подключается · чат уже открыт</small></span>
+        <span><strong>OxygenGPT</strong><small id="chatModel">Gemini подключается · чат уже открыт</small></span>
       </div><div class="chat-actions"><label class="model-select-label" for="geminiModelSelect">Модель</label><select id="geminiModelSelect" class="gemini-model-select" aria-label="Выбрать модель Gemini"><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gemini-3.6-flash">Gemini 3.6 Flash</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option></select><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
-      <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю поддержку WebGPU и готовность Qwen3…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Загрузка модели Qwen3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Запустить Qwen3</button></div>
-      <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Запускаю локальную модель. Первый запуск может занять время и потребовать интернет.</div></div>
+      <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю подключение к Gemini API…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Подключение к Gemini API" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Подключить Gemini</button></div>
+      <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Подключаюсь к Gemini API.</div></div>
       <div class="attachment-area">
         <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
         <input id="photoInput" type="file" accept="image/*" multiple hidden>
@@ -84,7 +84,7 @@
         <p id="voiceScreenStatus">Нажми «Начать слушать», чтобы обратиться к UNI J.</p>
         <div class="voice-screen-actions"><button id="voiceStartBtn" type="button">Начать слушать</button><label for="voiceLanguage">Язык</label><select id="voiceLanguage"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option></select></div>
       </section>
-      <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguageLegacy">Язык</label><select id="voiceLanguageLegacy" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
+      <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguageLegacy">Язык</label><select id="voiceLanguageLegacy" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает через Gemini API.</div>
     </section>
     <footer>OXYGEN UNI 2.0 <span>·</span> ONE INTERFACE. SIX INTELLIGENCES.</footer>
   </main>
