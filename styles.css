@@ -313,8 +313,6 @@ body{
 .voice-assistant-screen[hidden]{display:none}
 .voice-close{position:absolute;top:14px;left:14px;border:1px solid #29445a;border-radius:10px;background:#101e2c;color:#dff4ff;padding:8px 12px}
 .voice-orb-stage{width:190px;height:190px;position:relative;display:grid;place-items:center}
-.voice-rainbow{position:absolute;inset:5px;border-radius:50%;background:conic-gradient(#55c8ff,#9b7bff,#ff70bd,#ffb45b,#65e0ad,#55c8ff);filter:blur(1px);animation:voiceSpin 5s linear infinite}
-.voice-rainbow:after{content:"";position:absolute;inset:4px;border-radius:50%;background:#09111b}
 .voice-black-orb{position:relative;z-index:1;width:142px;height:142px;border-radius:50%;background:radial-gradient(circle at 34% 25%,#3b4550,#10151d 45%,#020407 78%);border:1px solid #536477;box-shadow:0 0 35px #55c8ff35,inset 0 0 22px #000}
 .voice-black-orb span{position:absolute;inset:18px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#202a34,#030507 72%)}
 .voice-assistant-screen strong{color:#e9f7ff;font-size:15px}
@@ -354,3 +352,17 @@ body{
 
 /* Android WebView attachment tap reliability */
 .composer-atom-launcher{z-index:40;touch-action:manipulation}.composer-atom-launcher .atom-core{cursor:pointer;pointer-events:auto;touch-action:manipulation}.attachment-menu{z-index:60;pointer-events:auto}.attachment-choice{width:100%;min-height:42px;cursor:pointer;touch-action:manipulation}
+
+/* Voice mode atom: rainbow first, then the selected UNI colour. */
+.voice-atom{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke-width:2.5;animation:voiceSpin 12s linear infinite}
+.voice-atom circle{stroke:none}
+.voice-atom-rainbow{stroke:url(#atomRainbow);fill:none;animation:atomRainbowOut 3s ease-in-out both}
+.voice-atom-rainbow circle{fill:url(#atomRainbow)}
+.voice-atom-uni{stroke:var(--uni-color,#55c8ff);transition:stroke .9s ease;animation:atomUniIn 3s ease-in-out both}
+.voice-atom-uni circle{fill:var(--uni-color,#55c8ff);transition:fill .9s ease}
+@keyframes atomRainbowOut{0%,30%{opacity:1}100%{opacity:0}}
+@keyframes atomUniIn{0%,30%{opacity:0}100%{opacity:1}}
+.voice-black-orb{width:112px;height:112px}
+.chat.voice-mode .uni-selector-wrap{visibility:visible;position:relative;z-index:20}
+@media(max-width:600px){.voice-black-orb{width:98px;height:98px}}
+@media(prefers-reduced-motion:reduce){.voice-atom,.voice-atom-rainbow,.voice-atom-uni{animation:none}.voice-atom-rainbow{opacity:0}}

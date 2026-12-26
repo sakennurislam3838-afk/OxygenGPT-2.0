@@ -6,20 +6,12 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check app.js",
-    "android:sync": "cap sync android",
-    "build:web": "node scripts/build-web.mjs"
+    "check": "node --check server.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@capacitor/android": "^7.4.3",
-    "@capacitor/core": "^7.4.3",
     "express": "^4.21.2"
-  },
-  "devDependencies": {
-    "@capacitor/cli": "^7.4.3",
-    "typescript": "^5.8.3"
   }
 }
