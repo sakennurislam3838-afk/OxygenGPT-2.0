@@ -19,7 +19,7 @@ app.get("/health", (_req, res) => {
 
 // Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
-const GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+const GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
 
 app.get("/api/gemini/status", (_req, res) => {
   res.set("Cache-Control", "no-store");
