@@ -6,6 +6,18 @@ let deferredInstall = null;
 let generating = false;
 let stopRequested = false;
 let geminiAbortController = null;
+const GEMINI_MODEL_STORAGE_KEY = "oxygen-gemini-model-v1";
+const GEMINI_MODEL_OPTIONS = [
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
+  { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
+  { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" },
+  { id: "gemini-3.1-flash-lite", label: "Gemini 3.1 Flash-Lite" }
+];
+let selectedGeminiModel = GEMINI_MODEL_OPTIONS[0].id;
+try {
+  const savedModel = localStorage.getItem(GEMINI_MODEL_STORAGE_KEY);
+  if (GEMINI_MODEL_OPTIONS.some(item => item.id === savedModel)) selectedGeminiModel = savedModel;
+} catch {}
 let recognition = null;
 let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
@@ -116,6 +128,18 @@ function setupRecognition(){
   recognition.onend=()=>{$("micBtn").classList.remove("active");$("chat").classList.remove("voice-active");setOrbMode("");$("voiceScreenStatus").textContent="Распознавание завершено. Можешь начать снова.";};
 }
 setupRecognition();
+
+const geminiModelSelect = $("geminiModelSelect");
+if (geminiModelSelect) {
+  geminiModelSelect.value = selectedGeminiModel;
+  geminiModelSelect.addEventListener("change", () => {
+    const nextModel = geminiModelSelect.value;
+    if (!GEMINI_MODEL_OPTIONS.some(item => item.id === nextModel)) return;
+    selectedGeminiModel = nextModel;
+    try { localStorage.setItem(GEMINI_MODEL_STORAGE_KEY, selectedGeminiModel); } catch {}
+    if (engine?.gemini) $("chatModel").textContent = "Gemini · " + (GEMINI_MODEL_OPTIONS.find(item => item.id === selectedGeminiModel)?.label || selectedGeminiModel);
+  });
+}
 
 const UNI_CONFIG={
   C:{name:"Civic",color:"#55c8ff",terms:/\b(код|программ|техник|компьют|ошибк|разработ|сайт|приложен)\b/i},
@@ -296,7 +320,7 @@ async function startKarim(){
       }
       engine={gemini:true};
       setState("Gemini подключён",true);
-      $("chatModel").textContent="Gemini · "+String(status.model||"Gemini");
+      $("chatModel").textContent="Gemini · "+(GEMINI_MODEL_OPTIONS.find(item=>item.id===selectedGeminiModel)?.label||selectedGeminiModel);
       $("loadStatus").textContent="Gemini подключён. Карим готов отвечать через сервер.";
       $("modelRetryBtn").hidden=true;
       $("welcome").hidden=true;$("chat").hidden=false;
@@ -372,6 +396,7 @@ $("chatForm").addEventListener("submit",async e=>{
         headers:{"Content-Type":"application/json",Accept:"application/json"},
         body:JSON.stringify({
           systemInstruction:unitPrompt,
+          model:selectedGeminiModel,
           messages:history.slice(-16).map(m=>({role:m.role,content:m.content}))
         }),
         signal:geminiAbortController.signal
