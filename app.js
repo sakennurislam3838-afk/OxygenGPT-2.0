@@ -296,7 +296,7 @@ async function startKarim(){
   $("loadStatus").textContent="Проверяю подключение Gemini на сервере…";
   enginePromise=(async()=>{
     try{
-      const base=(typeof searchServer==="string"&&searchServer.trim())?searchServer.trim().replace(/\\/+$/,""):location.origin;
+      const base=(typeof searchServer==="string"&&searchServer.trim())?searchServer.trim().replace(/\/+$/,""):location.origin;
       const response=await fetch(new URL("/api/gemini/status",base),{headers:{Accept:"application/json"},cache:"no-store"});
       const status=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(status.error||"Сервер Gemini недоступен");
