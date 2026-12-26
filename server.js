@@ -7,6 +7,7 @@ const PORT = Number(process.env.PORT) || 3000;
 const SEARXNG_URL = String(process.env.SEARXNG_URL || "https://searx.be").trim().replace(/\/+$/, "");
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/health", (_req, res) => {
@@ -20,6 +21,25 @@ app.get("/health", (_req, res) => {
 // Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
 const GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+const geminiRequestWindows = new Map();
+function allowGeminiRequest(req) {
+  const key = req.ip || req.socket?.remoteAddress || "unknown";
+  const now = Date.now();
+  const windowMs = 60_000;
+  const limit = 15;
+  let entry = geminiRequestWindows.get(key);
+  if (!entry || now - entry.startedAt >= windowMs) {
+    entry = { startedAt: now, count: 0 };
+    geminiRequestWindows.set(key, entry);
+  }
+  entry.count += 1;
+  if (geminiRequestWindows.size > 1000) {
+    for (const [ip, value] of geminiRequestWindows) {
+      if (now - value.startedAt >= windowMs) geminiRequestWindows.delete(ip);
+    }
+  }
+  return entry.count <= limit;
+}
 
 app.get("/api/gemini/status", (_req, res) => {
   res.set("Cache-Control", "no-store");
@@ -27,6 +47,9 @@ app.get("/api/gemini/status", (_req, res) => {
 });
 
 app.post("/api/gemini", async (req, res) => {
+  if (!allowGeminiRequest(req)) {
+    return res.status(429).json({ error: "Слишком много запросов. Подожди минуту и попробуй снова." });
+  }
   if (!GEMINI_API_KEY) {
     return res.status(503).json({ error: "Gemini не настроен на сервере. Добавьте GEMINI_API_KEY в переменные окружения Render." });
   }
