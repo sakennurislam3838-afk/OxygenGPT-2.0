@@ -1,0 +1,23 @@
+# Gemini setup for Oxygen UNI
+
+The browser build can use Gemini through the Express server. The API key is read only by the server and is never sent to browser JavaScript.
+
+## Render environment variables
+
+Add these variables to the Render web service:
+
+- `GEMINI_API_KEY` — API key created in Google AI Studio. Keep it private; do not commit it to GitHub or paste it into chat.
+- `GEMINI_MODEL` — optional. Defaults to `gemini-3.8-flash`.
+
+After saving the variables, redeploy/restart the Render service.
+
+## Endpoints
+
+- `GET /api/gemini/status` — reports whether the server has a key and which model is configured. It never returns the key.
+- `POST /api/gemini` — accepts `{ "systemInstruction": "...", "messages": [{ "role": "user", "content": "..." }] }` and returns `{ "text": "...", "model": "..." }`.
+
+The browser app checks this status automatically. When running as a browser site with no native Android llama.cpp plugin, it uses Gemini if configured. The Android build continues to use its bundled local Qwen3 engine.
+
+## Security and usage
+
+Never put the API key in `app.js`, `index.html`, a public repository file, or a browser local-storage setting. Keep the key in Render environment variables. API availability and quotas depend on the Google AI Studio project and model; do not assume unlimited requests. Check usage and quota in Google AI Studio. Do not enable paid billing without the account holder's informed approval.
