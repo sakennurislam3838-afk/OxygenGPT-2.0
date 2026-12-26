@@ -366,3 +366,38 @@ body{
 .chat.voice-mode .uni-selector-wrap{visibility:visible;position:relative;z-index:20}
 @media(max-width:600px){.voice-black-orb{width:98px;height:98px}}
 @media(prefers-reduced-motion:reduce){.voice-atom,.voice-atom-rainbow,.voice-atom-uni{animation:none}.voice-atom-rainbow{opacity:0}}
+
+/* Chat layout: composer at the bottom, typed proverb in the middle of an empty chat. */
+.chat{min-height:calc(100dvh - 100px);margin:12px auto;border:0;background:transparent;box-shadow:none}
+.chat .messages{flex:1 1 0;min-height:120px}
+.chat .quote-card{display:none}
+.chat.empty .quote-card{display:flex;flex:1;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;border:0;background:none;box-shadow:none;padding:24px}
+.chat.empty .quote-card p{font-size:24px;line-height:1.4;font-weight:600;margin:0;min-height:2.8em}
+.chat.empty .messages{flex:0 0 auto;min-height:0;padding:0}
+.chat.empty .messages .message:not(:last-child){display:none}
+.chat.empty .messages .message{display:none}
+.chat .composer-note{display:none}
+
+/* Black circle with white eyes. */
+.voice-assistant-btn{background:radial-gradient(circle at 35% 25%,#2a323c,#020305 65%)}
+.eyes{display:flex;gap:7px;align-items:center;justify-content:center;pointer-events:none}
+.eyes b{width:6px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 7px #fff9;animation:blink 4.5s infinite}
+.voice-black-orb .eyes{position:absolute;inset:0;z-index:2;gap:20px}
+.voice-black-orb .eyes b{width:14px;height:27px}
+.chat.voice-active .voice-black-orb .eyes b{height:33px}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+
+/* Yellow attachment atom. */
+.composer-atom-launcher .atom-core{border-color:#ffd23f;background:radial-gradient(circle,#fff3b0 0 18%,#ffd23f 24% 34%,#1a1606 40%);box-shadow:0 0 14px #ffd23f88}
+.composer-atom-launcher .atom-core:before,.composer-atom-launcher .atom-core:after{border-color:#ffd23f}
+
+/* Rainbow atom while an answer is being generated. */
+.thinking-atom{display:none;align-items:center;gap:10px;padding:8px 4px;font-size:12px;color:var(--muted)}
+.chat.thinking .thinking-atom{display:flex}
+.thinking-atom svg{width:44px;height:44px;fill:none;stroke:url(#thinkRainbow);stroke-width:4;animation:voiceSpin 1.8s linear infinite}
+.thinking-atom circle{fill:url(#thinkRainbow);stroke:none}
+
+/* Voice screen takes the place of the chat, so no scrolling is needed. */
+.chat.voice-mode .model-load-indicator,.chat.voice-mode .quote-card,.chat.voice-mode .messages,.chat.voice-mode .attachment-area,.chat.voice-mode .composer,.chat.voice-mode .composer-note,.chat.voice-mode .thinking-atom,.chat.voice-mode .memory-panel{display:none}
+.chat.voice-mode .voice-assistant-screen{flex:1}
+.composer-atom-launcher .atom-core span{background:#ffd23f;box-shadow:0 0 10px #ffd23f}

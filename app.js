@@ -90,13 +90,26 @@ const OXYGEN_QUOTES=[
   {text:"Знание становится силой, когда его применяют.",author:"Научная мысль"},
   {text:"Не бойся сложных вопросов — разбирай их по шагам.",author:"Карим"},
   {text:"Любопытство — начало каждого открытия.",author:"OxygenGPT"},
+  {text:"Ученье — свет, а неученье — тьма.",author:"Народная пословица"},
+  {text:"Семь раз отмерь, один раз отрежь.",author:"Народная пословица"},
+  {text:"Білім — таусылмас кен.",author:"Қазақ мақалы"},
   {text:"Точность важнее поспешности.",author:"Принцип исследования"},
   {text:"Каждая новая идея начинается с попытки понять.",author:"Карим"}
 ];
 let quoteIndex=Math.floor(Math.random()*OXYGEN_QUOTES.length);
-function showQuote(){const q=OXYGEN_QUOTES[quoteIndex];const text=$("quoteText"),author=$("quoteAuthor");if(text&&author){text.textContent="“"+q.text+"”";author.textContent="— "+q.author;}}
+let quoteTimer=null;
+function showQuote(){
+  const q=OXYGEN_QUOTES[quoteIndex],text=$("quoteText"),author=$("quoteAuthor");if(!text||!author)return;
+  clearInterval(quoteTimer);author.textContent="— "+q.author;
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){text.textContent=q.text;return;}
+  let i=0;text.textContent="";
+  quoteTimer=setInterval(()=>{text.textContent=q.text.slice(0,++i);if(i>=q.text.length)clearInterval(quoteTimer);},45);
+}
 showQuote();
 setInterval(()=>{quoteIndex=(quoteIndex+1)%OXYGEN_QUOTES.length;showQuote();},12000);
+function syncEmptyChat(){$("chat").classList.toggle("empty",!$("messages").querySelector(".message.user"));}
+new MutationObserver(syncEmptyChat).observe($("messages"),{childList:true});
+syncEmptyChat();
 
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
@@ -116,12 +129,14 @@ function setupRecognition(){
 }
 setupRecognition();
 
+const uniTerms=words=>new RegExp("(?<![\\p{L}])(?:"+words+")","iu");
 const UNI_CONFIG={
-  C:{name:"Code",color:"#55c8ff",terms:/\b(код|программ|техник|компьют|ошибк|разработ|сайт|приложен)\b/i},
-  S:{name:"Science",color:"#36d6b0",terms:/\b(учеб|школ|хими|физик|математ|биолог|истори|наук|задач|домашн|экзамен)\b/i},
-  V:{name:"Visual",color:"#a78bfa",terms:/\b(дизайн|изображ|картин|визуал|цвет|логотип|анимац|интерфейс)\b/i},
-  M:{name:"Memory",color:"#f5b85b",terms:/\b(помнишь|вспомни|организ|план|список|сохрани|памят|структур)\b/i},
-  J:{name:"Voice",color:"#ff9b57",terms:/^\s*(голос|скажи|произнеси)\b/i}
+  C:{name:"Код",color:"#55c8ff",terms:uniTerms("код|программ|техник|компьют|ошибк|разработ|сайт|приложен|javascript|python|html")},
+  S:{name:"Учёба",color:"#36d6b0",terms:uniTerms("учеб|школ|хими|физик|математ|биолог|истори|наук|задач|домашн|экзамен|уравнен|реши")},
+  V:{name:"Дизайн",color:"#a78bfa",terms:uniTerms("дизайн|изображ|картин|визуал|цвет|логотип|анимац|интерфейс|нарисуй")},
+  M:{name:"Планы и память",color:"#f5b85b",terms:uniTerms("помнишь|вспомни|организ|план|список|сохрани|памят|структур|расписан")},
+  J:{name:"Голос",color:"#ff9b57",terms:/^\s*(голос|скажи|произнеси)(?![\p{L}])/iu},
+  T:{name:"Тексты и перевод",color:"#ff7ac8",terms:uniTerms("перевед|перевод|напиши текст|сочинен|письм|эссе|исправь текст|грамот|translate")}
 };
 function chooseUNI(text){
   if(manualUNI&&UNI_CONFIG[manualUNI])return {id:manualUNI,...UNI_CONFIG[manualUNI]};
@@ -131,6 +146,7 @@ function chooseUNI(text){
 function setActiveUNI(unit){
   const orb=$("miniOrb");if(orb){orb.style.setProperty("--uni-color",unit.color);orb.title=unit.id==="K"?"Karim":"UNI "+unit.id+" · "+unit.name;}
   $("voiceAssistantScreen").style.setProperty("--uni-color",unit.color);
+  const thinking=$("thinkingLabel");if(thinking)thinking.textContent=(unit.id==="K"?"Карим":"UNI "+unit.id+" · "+unit.name)+" думает…";
   const label=$("chatModel");if(label)label.textContent=unit.id==="K"?"Главный координатор · Karim":"Активен UNI "+unit.id+" · "+unit.name;
 }
 $("uniSelectorBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("uniSelectorMenu");menu.hidden=!menu.hidden;$("uniSelectorBtn").setAttribute("aria-expanded",String(!menu.hidden));});
