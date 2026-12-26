@@ -317,7 +317,6 @@ async function startKarim(){
       $("loadStatus").textContent="Qwen3 загружен. Карим готов — модель работает локально.";
       $("modelRetryBtn").hidden=true;
       $("welcome").hidden=true;$("chat").hidden=false;$("prompt").focus();
-      addMessage("assistant","Привет! Я Карим — главный ИИ OxygenGPT. Сейчас подготовлю помощников UNI. ⚛️");
     }catch(err){
       console.error(err);setState("Qwen3 не запущен");$("chatModel").textContent="Ошибка запуска Qwen3";
       $("loadStatus").textContent="Не удалось запустить Qwen3: "+(err?.message||"неизвестная ошибка")+". Проверь интернет, WebGPU и свободную память, затем повтори запуск.";
@@ -334,7 +333,7 @@ $("modelRetryBtn").addEventListener("click",startKarim);
 
 
 $("chatForm").addEventListener("submit",async e=>{
-  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;if(!engine){startKarim();addMessage("assistant","Карим ещё подключается. Попробуй чуть позже.");return;}
+  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;
   input.value="";input.style.height="auto";history.push({role:"user",content});addMessage("user",content);
   const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
@@ -343,7 +342,16 @@ $("chatForm").addEventListener("submit",async e=>{
     animateMemorySearch();const found=findMemory(content);setTimeout(()=>{finishMemorySearch();if(found)addMessage("assistant","Ооо, вспомнил! 🤔\n"+found.text);else addMessage("assistant","Блин, такого не нашёл 🤔\nНапомни мне, и если хочешь — попроси сохранить это в память.");},850);return;
   }
   const unit=chooseUNI(content);setActiveUNI(unit);
-  const bubble=addMessage("assistant","");setGenerating(true);stopRequested=false;
+  setGenerating(true);stopRequested=false;
+  if(!engine){
+    const showProgress=()=>{const p=$("modelProgress").getAttribute("aria-valuenow")||"0";$("thinkingLabel").textContent="Карим загружается… "+p+"%";};
+    showProgress();const timer=setInterval(showProgress,500);
+    try{await startKarim();}finally{clearInterval(timer);}
+    if(!engine){addMessage("assistant","Не получилось запустить модель. "+$("loadStatus").textContent);setGenerating(false);return;}
+    setActiveUNI(unit);$("prompt").disabled=true;
+    if(stopRequested){addMessage("assistant","Генерация остановлена.");setGenerating(false);return;}
+  }
+  const bubble=addMessage("assistant","");
   let answer="";
   try{
     let sources=[];try{sources=await gatherWebSources(content);}catch(searchError){console.warn("Web search failed",searchError);}
