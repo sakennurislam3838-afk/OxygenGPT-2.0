@@ -20,7 +20,14 @@ app.get("/health", (_req, res) => {
 
 // Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
-const GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+const GEMINI_MODELS = Object.freeze([
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite"
+]);
+const configuredGeminiModel = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+const GEMINI_MODEL = GEMINI_MODELS.includes(configuredGeminiModel) ? configuredGeminiModel : GEMINI_MODELS[0];
 const geminiRequestWindows = new Map();
 function allowGeminiRequest(req) {
   const key = req.ip || req.socket?.remoteAddress || "unknown";
@@ -43,7 +50,7 @@ function allowGeminiRequest(req) {
 
 app.get("/api/gemini/status", (_req, res) => {
   res.set("Cache-Control", "no-store");
-  res.json({ configured: Boolean(GEMINI_API_KEY), model: GEMINI_MODEL });
+  res.json({ configured: Boolean(GEMINI_API_KEY), model: GEMINI_MODEL, models: GEMINI_MODELS });
 });
 
 app.post("/api/gemini", async (req, res) => {
@@ -68,6 +75,11 @@ app.post("/api/gemini", async (req, res) => {
     return res.status(413).json({ error: "История слишком большая. Сократите сообщение или начните новый чат." });
   }
 
+  const requestedModel = String(req.body?.model || GEMINI_MODEL);
+  if (!GEMINI_MODELS.includes(requestedModel)) {
+    return res.status(400).json({ error: "Выбрана неподдерживаемая модель Gemini." });
+  }
+
   const contents = messages.map(item => ({
     role: item.role === "assistant" ? "model" : "user",
     parts: [{ text: item.content.slice(0, 8000) }]
@@ -75,7 +87,7 @@ app.post("/api/gemini", async (req, res) => {
 
   try {
     const upstream = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(requestedModel) + ":generateContent",
       {
         method: "POST",
         headers: {
@@ -110,7 +122,7 @@ app.post("/api/gemini", async (req, res) => {
     if (!answer) return res.status(502).json({ error: "Gemini не вернул текстовый ответ." });
 
     res.set("Cache-Control", "no-store");
-    return res.json({ text: answer, model: GEMINI_MODEL });
+    return res.json({ text: answer, model: requestedModel });
   } catch (error) {
     console.error("Gemini request failed:", error?.message || error);
     return res.status(504).json({ error: "Не удалось получить ответ Gemini. Проверьте соединение и повторите попытку." });
