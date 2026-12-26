@@ -195,7 +195,7 @@ const publicAssets = new Set([
 
 app.get("/:asset", (req, res, next) => {
   if (!publicAssets.has(req.params.asset)) return next();
-  res.sendFile(path.join(__dirname, "public", req.params.asset"));
+  res.sendFile(path.join(__dirname, "public", req.params.asset));
 });
 
 app.use((_req, res) => {
