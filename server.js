@@ -17,6 +17,83 @@ app.get("/health", (_req, res) => {
   });
 });
 
+// Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
+const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
+const GEMINI_MODEL = String(process.env.GEMINI_MODEL || "gemini-2.5-flash").trim();
+
+app.get("/api/gemini/status", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ configured: Boolean(GEMINI_API_KEY), model: GEMINI_MODEL });
+});
+
+app.post("/api/gemini", async (req, res) => {
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "Gemini не настроен на сервере. Добавьте GEMINI_API_KEY в переменные окружения Render." });
+  }
+
+  const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-16) : [];
+  const systemInstruction = String(req.body?.systemInstruction || "").slice(0, 6000);
+  if (!messages.length || messages.some(item =>
+    !item || !["user", "assistant"].includes(item.role) ||
+    typeof item.content !== "string" || !item.content.trim()
+  )) {
+    return res.status(400).json({ error: "Передайте историю сообщений с ролями user и assistant." });
+  }
+
+  const totalChars = messages.reduce((sum, item) => sum + item.content.length, 0);
+  if (totalChars > 24000) {
+    return res.status(413).json({ error: "История слишком большая. Сократите сообщение или начните новый чат." });
+  }
+
+  const contents = messages.map(item => ({
+    role: item.role === "assistant" ? "model" : "user",
+    parts: [{ text: item.content.slice(0, 8000) }]
+  }));
+
+  try {
+    const upstream = await fetch(
+      "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": GEMINI_API_KEY
+        },
+        body: JSON.stringify({
+          systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 1400 }
+        }),
+        signal: AbortSignal.timeout(60000)
+      }
+    );
+
+    const payload = await upstream.json().catch(() => ({}));
+    if (!upstream.ok) {
+      const upstreamMessage = String(payload?.error?.message || "");
+      console.error("Gemini API error:", upstream.status, upstreamMessage.slice(0, 300));
+      const message = upstream.status === 429
+        ? "У Gemini временно закончилась доступная квота или слишком много запросов."
+        : upstream.status === 401 || upstream.status === 403
+          ? "Gemini отклонил API key. Проверьте GEMINI_API_KEY в Render."
+          : "Gemini вернул ошибку HTTP " + upstream.status + ".";
+      return res.status(upstream.status === 429 ? 429 : 502).json({ error: message });
+    }
+
+    const answer = (payload?.candidates?.[0]?.content?.parts || [])
+      .map(part => typeof part.text === "string" ? part.text : "")
+      .join("")
+      .trim();
+    if (!answer) return res.status(502).json({ error: "Gemini не вернул текстовый ответ." });
+
+    res.set("Cache-Control", "no-store");
+    return res.json({ text: answer, model: GEMINI_MODEL });
+  } catch (error) {
+    console.error("Gemini request failed:", error?.message || error);
+    return res.status(504).json({ error: "Не удалось получить ответ Gemini. Проверьте соединение и повторите попытку." });
+  }
+});
+
 // Search through SearXNG. No API key is used.
 app.get("/api/search", async (req, res) => {
   const query = String(req.query.q || "").trim().slice(0, 300);
