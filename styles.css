@@ -406,3 +406,6 @@ body{
 .chat .model-load-indicator,#engineState,#chatModel{display:none}
 .chat-head .head-quote{font-size:12px;line-height:1.45;font-style:normal;color:#dceefa;max-width:210px}
 .chat.empty .head-quote{visibility:hidden}
+
+/* Search widget is hidden; Karim still searches automatically. */
+.web-tools{display:none}
