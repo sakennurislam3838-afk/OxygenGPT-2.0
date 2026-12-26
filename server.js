@@ -22,8 +22,6 @@ app.get("/health", (_req, res) => {
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
 const GEMINI_MODELS = Object.freeze([
   "gemini-helium",
-  "gemini-4-neon",
-  "gemini-4-carbon",
   "gemini-3.8-flash",
   "gemini-3.6-flash",
   "gemini-3.5-flash-lite"
