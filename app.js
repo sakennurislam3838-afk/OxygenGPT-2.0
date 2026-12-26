@@ -9,8 +9,6 @@ let geminiAbortController = null;
 const GEMINI_MODEL_STORAGE_KEY = "oxygen-gemini-model-v1";
 const GEMINI_MODEL_OPTIONS = [
   { id: "gemini-helium", label: "Gemini Helium" },
-  { id: "gemini-4-neon", label: "Gemini 4 Neon" },
-  { id: "gemini-4-carbon", label: "Gemini 4 Carbon" },
   { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash" },
   { id: "gemini-3.6-flash", label: "Gemini 3.6 Flash" },
   { id: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite" }
