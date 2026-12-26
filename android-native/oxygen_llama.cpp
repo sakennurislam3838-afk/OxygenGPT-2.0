@@ -13,7 +13,6 @@ Java_com_blen_oxygengpt_OxygenLlamaPlugin_nativeLoad(JNIEnv *env, jobject, jstri
     const char *path = env->GetStringUTFChars(jpath, nullptr);
     llama_backend_init();
     llama_model_params mp = llama_model_default_params();
-    mp.use_mmap = true;
     g_model = llama_model_load_from_file(path, mp);
     env->ReleaseStringUTFChars(jpath, path);
     if (!g_model) return JNI_FALSE;
