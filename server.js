@@ -21,12 +21,12 @@ app.get("/health", (_req, res) => {
 // Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
 const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
 const GEMINI_MODELS = Object.freeze([
+  "gemini-helium",
   "gemini-3.8-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite"
+  "gemini-3.5-flash",
+  "gemini-3.5-flash-lite"
 ]);
-const configuredGeminiModel = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
+const configuredGeminiModel = String(process.env.GEMINI_MODEL || "gemini-helium").trim();
 const GEMINI_MODEL = GEMINI_MODELS.includes(configuredGeminiModel) ? configuredGeminiModel : GEMINI_MODELS[0];
 const geminiRequestWindows = new Map();
 function allowGeminiRequest(req) {
