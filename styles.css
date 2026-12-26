@@ -354,3 +354,11 @@ body{
 
 /* Android WebView attachment tap reliability */
 .composer-atom-launcher{z-index:40;touch-action:manipulation}.composer-atom-launcher .atom-core{cursor:pointer;pointer-events:auto;touch-action:manipulation}.attachment-menu{z-index:60;pointer-events:auto}.attachment-choice{width:100%;min-height:42px;cursor:pointer;touch-action:manipulation}
+
+
+/* Gemini model picker */
+.chat-actions{flex-direction:row!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:7px}
+.model-select-label{font-size:9px;color:var(--muted);white-space:nowrap}
+.gemini-model-select{max-width:180px;min-width:0;padding:8px 9px;border:1px solid #35566e;border-radius:10px;background:#0d1823;color:#dceefa;font:inherit;font-size:10px;outline:none}
+.gemini-model-select:focus{border-color:#55c8ff;box-shadow:0 0 0 2px #55c8ff22}
+@media(max-width:600px){.chat-head{align-items:flex-start;gap:10px;flex-wrap:wrap}.chat-actions{justify-content:flex-start}.gemini-model-select{max-width:165px}}
