@@ -81,9 +81,11 @@ function restoreConversation(){
       if(old&&Array.isArray(old.messages))chatSessions=[{id:"legacy-"+Date.now(),title:"Предыдущий чат",messages:old.messages,history:old.history||[],createdAt:old.savedAt||Date.now(),updatedAt:old.savedAt||Date.now()}];
       else if(Array.isArray(legacy)&&legacy.length)chatSessions=[{id:"legacy-"+Date.now(),title:"Предыдущий чат",messages:legacy,history:legacy,createdAt:Date.now(),updatedAt:Date.now()}];
     }
-    const current=chatSessions.slice().sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))[0];
-    if(current){activeChatId=current.id;history.push(...(current.history||[]));$("messages").replaceChildren();(current.messages||[]).forEach(item=>{const el=document.createElement("div");el.className="message "+item.role;el.textContent=item.content||"";$("messages").append(el);});}
-    else{activeChatId="chat-"+Date.now();const el=document.createElement("div");el.className="message assistant";el.textContent="Привет! Я Карим — главный ИИ Oxygen UNI, проект Bloom. Запускаю локальную модель. Первый запуск может занять время и потребовать интернет.";$("messages").append(el);}
+    // Start with a clean conversation on every page load; keep previous sessions in history.
+    activeChatId="chat-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+    history.length=0;
+    $("messages").replaceChildren();
+    addMessage("assistant","Привет! Я Карим. Чем займёмся?");
     renderChatSessions();
   }catch(error){console.warn("Conversation restore failed",error);}
 }
