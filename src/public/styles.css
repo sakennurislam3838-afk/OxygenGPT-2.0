@@ -422,3 +422,13 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 .message mjx-container{color:#f2f7ff!important;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0}
 .message mjx-container[display="true"]{margin:.7em 0!important;text-align:left!important}
 .message mjx-math{font-size:1.02em}
+
+
+/* UNI color selection: rainbow spin first, then settle into the active assistant color. */
+.mini-orb{--uni-color:#55c8ff}
+.mini-orb i{background:radial-gradient(circle at 35% 25%,#fff,var(--uni-color) 48%,#142b43 82%);box-shadow:0 0 12px var(--uni-color)}
+.mini-orb:before,.mini-orb:after{border-color:var(--uni-color);filter:drop-shadow(0 0 4px var(--uni-color));transition:border-color .55s ease,filter .55s ease}
+.mini-orb.uni-rainbow:before,.mini-orb.uni-rainbow:after{border-top-color:#ff658c;border-right-color:#ffc45c;border-bottom-color:#64e3b2;border-left-color:#66adff;filter:drop-shadow(0 0 5px #b57cff);animation:uniAtomSpin .7s linear infinite}
+.mini-orb.uni-rainbow:after{border-top-color:#a27cff;border-right-color:#55d8ef;border-bottom-color:#f17ac9;border-left-color:#80df9d;animation-direction:reverse;animation-duration:.85s}
+.chat.thinking .mini-orb{animation:none;box-shadow:0 0 0 5px color-mix(in srgb,var(--uni-color,#f5b82e) 14%,transparent),0 0 28px color-mix(in srgb,var(--uni-color,#f5b82e) 65%,transparent)}
+.chat.thinking .mini-orb:before,.chat.thinking .mini-orb:after{border-color:var(--uni-color);filter:drop-shadow(0 0 5px var(--uni-color))}
