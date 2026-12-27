@@ -19,16 +19,17 @@ app.get("/health", (_req, res) => {
 });
 
 // Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
-const GEMINI_API_KEY = String(
-  process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_1 || process.env.GEMINI_API_KEY_2 ||
-  process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_4 || ""
-).trim();
-const GEMINI_MODELS = Object.freeze([
-  "gemini-helium",
-  "gemini-3.8-flash",
-  "gemini-3.6-flash",
-  "gemini-3.5-flash-lite"
-]);
+// Each model has its own key. GEMINI_API_KEY is only a fallback for an empty slot.
+const GEMINI_KEY_NAMES = Object.freeze({
+  "gemini-helium": "GEMINI_API_KEY_1",
+  "gemini-3.8-flash": "GEMINI_API_KEY_2",
+  "gemini-3.6-flash": "GEMINI_API_KEY_3",
+  "gemini-3.5-flash-lite": "GEMINI_API_KEY_4"
+});
+const GEMINI_MODELS = Object.freeze(Object.keys(GEMINI_KEY_NAMES));
+const geminiKey = model =>
+  String(process.env[GEMINI_KEY_NAMES[model]] || process.env.GEMINI_API_KEY || "").trim();
+const geminiConfigured = () => GEMINI_MODELS.some(model => geminiKey(model));
 const configuredGeminiModel = String(process.env.GEMINI_MODEL || "gemini-helium").trim();
 const GEMINI_MODEL = GEMINI_MODELS.includes(configuredGeminiModel) ? configuredGeminiModel : GEMINI_MODELS[0];
 const geminiRequestWindows = new Map();
@@ -53,15 +54,15 @@ function allowGeminiRequest(req) {
 
 app.get("/api/gemini/status", (_req, res) => {
   res.set("Cache-Control", "no-store");
-  res.json({ configured: Boolean(GEMINI_API_KEY), model: GEMINI_MODEL, models: GEMINI_MODELS });
+  res.json({ configured: geminiConfigured(), model: GEMINI_MODEL, models: GEMINI_MODELS });
 });
 
 app.post("/api/gemini", async (req, res) => {
   if (!allowGeminiRequest(req)) {
     return res.status(429).json({ error: "Слишком много запросов. Подожди минуту и попробуй снова." });
   }
-  if (!GEMINI_API_KEY) {
-    return res.status(503).json({ error: "Gemini не настроен на сервере. Добавьте GEMINI_API_KEY в переменные окружения Render." });
+  if (!geminiConfigured()) {
+    return res.status(503).json({ error: "Gemini не настроен на сервере. Добавьте GEMINI_API_KEY_1–GEMINI_API_KEY_4 в переменные окружения Render." });
   }
 
   const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-16) : [];
@@ -88,7 +89,8 @@ app.post("/api/gemini", async (req, res) => {
     parts: [{ text: item.content.slice(0, 8000) }]
   }));
 
-  const fallbackOrder = [requestedModel, ...GEMINI_MODELS.filter(model => model !== requestedModel)];
+  const fallbackOrder = [requestedModel, ...GEMINI_MODELS.filter(model => model !== requestedModel)]
+    .filter(model => geminiKey(model));
   const quotaFailures = [];
 
   for (const model of fallbackOrder) {
@@ -97,7 +99,7 @@ app.post("/api/gemini", async (req, res) => {
         "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
         {
           method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": geminiKey(model) },
           body: JSON.stringify({
             systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
             contents,
@@ -110,10 +112,10 @@ app.post("/api/gemini", async (req, res) => {
       if (!upstream.ok) {
         const upstreamMessage = String(payload?.error?.message || "");
         const isQuota = upstream.status === 429 || String(payload?.error?.status || "").toUpperCase() === "RESOURCE_EXHAUSTED";
-        console.error("Gemini API error:", model, upstream.status, upstreamMessage.slice(0, 300));
+        console.error("Gemini API error:", model, upstream.status, String(payload?.error?.status || ""));
         if (isQuota) { quotaFailures.push(model); continue; }
         const message = upstream.status === 401 || upstream.status === 403
-          ? "Gemini отклонил API key. Проверьте GEMINI_API_KEY в Render."
+          ? "Gemini отклонил API key. Проверьте " + GEMINI_KEY_NAMES[model] + " в Render."
           : upstream.status === 404 ? "Модель " + model + " недоступна для этого API-проекта."
           : "Gemini вернул ошибку HTTP " + upstream.status + ".";
         return res.status(upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status === 404 ? 400 : 502)
@@ -124,11 +126,11 @@ app.post("/api/gemini", async (req, res) => {
       res.set("Cache-Control", "no-store");
       return res.json({ text: answer, model, fallbackFrom: model !== requestedModel ? requestedModel : null, quotaLimitedModels: quotaFailures });
     } catch (error) {
-      console.error("Gemini request failed:", model, error?.message || error);
+      console.error("Gemini request failed:", model, error?.name || "Error");
       return res.status(504).json({ error: "Не удалось связаться с Gemini. Проверьте соединение и повторите попытку.", model });
     }
   }
-  return res.status(429).json({ error: "У всех четырёх настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
+  return res.status(429).json({ error: "У всех настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
 });
 
 // Search through SearXNG. No API key is used.
