@@ -411,10 +411,20 @@ $("loadBtn").addEventListener("click",startKarim);
 $("modelRetryBtn").addEventListener("click",startKarim);
 
 
+async function imageFileToGeminiPart(file){
+  if(!file.type||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Поддерживаются изображения JPEG, PNG и WEBP.");
+  if(file.size>4*1024*1024)throw new Error("Каждое изображение должно быть не больше 4 МБ.");
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Не удалось прочитать изображение."));reader.readAsDataURL(file);});
+  const comma=dataUrl.indexOf(",");
+  if(comma<0)throw new Error("Не удалось подготовить изображение.");
+  return {mimeType:file.type,data:dataUrl.slice(comma+1),name:file.name};
+}
 $("chatForm").addEventListener("submit",async e=>{
-  e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;
-  // Persist the user bubble before clearing the composer, even when Gemini is not ready.
-  history.push({role:"user",content});addMessage("user",content);input.value="";input.style.height="auto";try{localStorage.removeItem(DRAFT_STORAGE_KEY);}catch{}
+  e.preventDefault();const input=$("prompt");const typedContent=input.value.trim();if(generating||(!typedContent&&!selectedAttachments.length))return;
+  const attachments=selectedAttachments.slice();
+  const content=typedContent||"Проанализируй прикреплённое изображение и опиши, что на нём.";
+  const visibleContent=attachments.length?content+"\n\nПрикреплено изображений: "+attachments.filter(file=>file.type.startsWith("image/")).length:content;
+  history.push({role:"user",content:visibleContent});addMessage("user",visibleContent);input.value="";input.style.height="auto";try{localStorage.removeItem(DRAFT_STORAGE_KEY);}catch{}
   if(!engine?.gemini){addMessage("assistant","Сообщение сохранено в чате, но Gemini пока не подключён. Нажми «Повторить подключение Gemini» — текст не потеряется.");return;}
   const rememberMatch=content.match(/^(?:карим[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
@@ -446,13 +456,21 @@ $("chatForm").addEventListener("submit",async e=>{
 Для математических решений пиши обычные цифры и понятные дроби; формулы оформляй LaTeX только внутри \\( ... \\) для строки или \\[ ... \\] для отдельной формулы. Не оставляй команды \\frac, \\sqrt и техническую запись без математических delimiters. Пиши естественно, без декоративного выделения каждой фразы и без лишних звёздочек. Не выдумывай интернет-источники; если материалы ниже отсутствуют, честно скажи об этом. ${sourceText}`;
     if(engine?.gemini){
       geminiAbortController=new AbortController();
+      const imageFiles=attachments.filter(file=>file.type.startsWith("image/"));
+      let images=[];
+      if(imageFiles.length){
+        const totalBytes=imageFiles.reduce((sum,file)=>sum+file.size,0);
+        if(totalBytes>12*1024*1024)throw new Error("Общий размер изображений не должен превышать 12 МБ.");
+        images=await Promise.all(imageFiles.map(imageFileToGeminiPart));
+      }
       const response=await fetch(new URL("/api/gemini",engine.base),{
         method:"POST",
         headers:{"Content-Type":"application/json",Accept:"application/json"},
         body:JSON.stringify({
           systemInstruction:unitPrompt,
           model:selectedGeminiModel,
-          messages:history.slice(-16).map(m=>({role:m.role,content:m.content}))
+          messages:history.slice(-16).map(m=>({role:m.role,content:m.content})),
+          images
         }),
         signal:geminiAbortController.signal
       });
@@ -475,7 +493,7 @@ $("chatForm").addEventListener("submit",async e=>{
     }else{
       throw new Error("Нет подключения к Gemini API. Проверьте адрес сервера и подключение.");
     }
-    if(answer){renderMessage(bubble,answer); $("messages").scrollTop=$("messages").scrollHeight;saveConversation();}
+    if(answer){renderMessage(bubble,answer); $("messages").scrollTop=$("messages").scrollHeight;selectedAttachments.splice(0,attachments.length);renderAttachments();saveConversation();}
     if(answer){if(sources.length){answer+="\n\nИнтернет-источники:\n"+sources.map((s,i)=>"["+String(i+1)+"] ["+s.source+"] "+s.title+" — "+s.url).join("\n");renderMessage(bubble,answer);}history.push({role:"assistant",content:answer});}
     else renderMessage(bubble,stopRequested?"Генерация остановлена.":"Модель не вернула ответ.");
     saveConversation();
@@ -630,7 +648,7 @@ function renderAttachments(){
   const name=document.createElement("span");name.textContent=file.name;chip.append(name);
   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.setAttribute("aria-label","Удалить "+file.name);remove.addEventListener("click",()=>{selectedAttachments.splice(index,1);renderAttachments();});chip.append(remove);wrap.append(chip);
  });
- if(selectedAttachments.length){const note=document.createElement("div");note.className="attachment-note";note.textContent="Фото и файлы можно выбрать и просмотреть; текущая текстовая модель пока не анализирует их содержимое.";wrap.append(note);}
+ if(selectedAttachments.length){const note=document.createElement("div");note.className="attachment-note";note.textContent="Изображения JPEG, PNG и WEBP будут переданы Gemini для анализа. Другие типы файлов пока не распознаются.";wrap.append(note);}
 }
 function addSelectedFiles(files){for(const file of Array.from(files||[])){if(selectedAttachments.length>=5)break;selectedAttachments.push(file);}renderAttachments();}
 $("cameraInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
