@@ -479,3 +479,16 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 @keyframes uniElectronOrbitA{from{transform:rotate(0deg) translateX(13px) rotate(0deg)}to{transform:rotate(360deg) translateX(13px) rotate(-360deg)}}
 @keyframes uniElectronOrbitB{from{transform:rotate(180deg) translateX(11px) rotate(-180deg)}to{transform:rotate(540deg) translateX(11px) rotate(-540deg)}}
 @media(prefers-reduced-motion:reduce){.uni-thinking-atom.selected,.uni-thinking-atom.selected:before,.uni-thinking-atom.selected:after,.uni-electron{animation:none!important}}
+
+
+/* Dedicated animated memory book shown only during an actual memory lookup. */
+.memory-recall-indicator{display:flex;align-items:center;gap:10px;align-self:flex-start;margin:5px 0 9px 8px;color:#b9c8d8;font-size:12px;letter-spacing:.015em;animation:memoryRecallIn .3s ease both}
+.memory-recall-book{position:relative;width:27px;height:21px;flex:0 0 27px;display:block;perspective:90px;filter:drop-shadow(0 0 7px #83b9ff66)}
+.memory-recall-book:before,.memory-recall-book:after{content:"";position:absolute;top:2px;bottom:1px;width:12px;border:1px solid #c5ddff;border-radius:3px 2px 2px 3px;background:linear-gradient(135deg,#e9f3ff,#8fb8e8);transform-origin:right center;animation:memoryBookLeft .9s ease-in-out infinite alternate}
+.memory-recall-book:after{left:13px;border-radius:2px 3px 3px 2px;transform-origin:left center;background:linear-gradient(225deg,#dcecff,#78a5dc);animation-name:memoryBookRight}
+.memory-recall-book i{position:absolute;z-index:2;left:13px;top:3px;bottom:1px;width:1px;background:#4e76a6}
+.memory-recall-indicator.finished{opacity:0;transform:translateY(-3px);transition:opacity .2s ease,transform .2s ease}
+@keyframes memoryBookLeft{from{transform:rotateY(0)}to{transform:rotateY(-48deg)}}
+@keyframes memoryBookRight{from{transform:rotateY(0)}to{transform:rotateY(48deg)}}
+@keyframes memoryRecallIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.memory-recall-book:before,.memory-recall-book:after{animation:none!important}}
