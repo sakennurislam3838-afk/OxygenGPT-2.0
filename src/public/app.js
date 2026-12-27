@@ -224,7 +224,17 @@ function chooseUNI(text){
   return {id:"K",name:"Karim",color:"#f5b82e"};
 }
 function setActiveUNI(unit){
-  activeUNI=unit;const orb=$("miniOrb");if(orb){orb.style.setProperty("--uni-color",unit.color);orb.title=unit.id==="K"?"Karim":"UNI "+unit.id+" · "+unit.name;}
+  activeUNI=unit;
+  const orb=$("miniOrb");
+  if(orb){
+    orb.style.setProperty("--uni-color",unit.color);
+    orb.title=unit.id==="K"?"Karim":"UNI "+unit.id+" · "+unit.name;
+    orb.classList.remove("uni-rainbow");
+    void orb.offsetWidth;
+    orb.classList.add("uni-rainbow");
+    window.clearTimeout(orb._uniColorTimer);
+    orb._uniColorTimer=window.setTimeout(()=>orb.classList.remove("uni-rainbow"),700);
+  }
   const label=$("chatModel");if(label)label.textContent=unit.id==="K"?"Главный координатор · Karim":"Активен UNI "+unit.id+" · "+unit.name;
 }
 $("uniSelectorBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("uniSelectorMenu");menu.hidden=!menu.hidden;$("uniSelectorBtn").setAttribute("aria-expanded",String(!menu.hidden));});
