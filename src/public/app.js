@@ -132,8 +132,19 @@ function appendInlineMarkdown(parent, text){
   }
   if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
 }
+function appendRichInline(parent,text){
+  const mathPattern=/(\\\\\\([\\s\\S]+?\\\\\\)|\\\\\\[[\\s\\S]+?\\\\\\]|\\$\\$[\\s\\S]+?\\$\\$|\\$[^$\\n]+\\$)/g;
+  let cursor=0,match;
+  while((match=mathPattern.exec(text))){
+    if(match.index>cursor)appendInlineMarkdown(parent,text.slice(cursor,match.index));
+    parent.append(document.createTextNode(match[0]));
+    cursor=mathPattern.lastIndex;
+  }
+  if(cursor<text.length)appendInlineMarkdown(parent,text.slice(cursor));
+}
 function renderMessage(el, raw){
-  const source=String(raw??"");el.replaceChildren();el.dataset.rawContent=source;
+  const source=String(raw??"").replace(/(^|\\n)([ \\t]*)(\\\\(?:frac|sqrt|sum|cdot|times|div|left|right|begin|alpha|beta|pi|geq|leq)[^\\n]*)(?=$|\\n)/g,(all,start,indent,formula)=>start+indent+"\\\\("+formula+"\\\\)");
+  el.replaceChildren();el.dataset.rawContent=String(raw??"");
   const lines=source.replace(/\r\n?/g,"\n").split("\n");
   let list=null,listType="";
   const closeList=()=>{list=null;listType="";};
@@ -145,13 +156,14 @@ function renderMessage(el, raw){
     if(bullet||ordered){
       const type=bullet?"ul":"ol";
       if(!list||listType!==type){closeList();list=document.createElement(type);el.append(list);listType=type;}
-      const item=document.createElement("li");appendInlineMarkdown(item,(bullet||ordered)[1]);list.append(item);continue;
+      const item=document.createElement("li");appendRichInline(item,(bullet||ordered)[1]);list.append(item);continue;
     }
     closeList();
     if(!line.trim()){el.append(document.createElement("br"));continue;}
     const node=document.createElement(heading?"h"+heading[1].length:quote?"blockquote":"p");
-    appendInlineMarkdown(node,heading?heading[2]:quote?quote[1]:line);el.append(node);
+    appendRichInline(node,heading?heading[2]:quote?quote[1]:line);el.append(node);
   }
+  if(window.MathJax?.typesetPromise)window.MathJax.typesetPromise([el]).catch(error=>console.warn("Math typesetting failed",error));
 }
 
 function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;renderMessage(el,content);$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;saveConversation();return el;}
@@ -399,7 +411,7 @@ $("chatForm").addEventListener("submit",async e=>{
 Распределяй работу по содержанию задания и требуемому действию, а не по манере речи. Все UNI отвечают естественным единым стилем без искусственного отыгрывания характеров. Для школьных предметов: UNI Y отвечает за алгебру и геометрию; UNI S — за русский язык, казахский язык, литературу, историю, химию, физику, биологию и другие предметы, кроме алгебры и геометрии. Если задание объединяет несколько направлений, используй знания соответствующих UNI совместно, но выдай один цельный ответ без отдельных вымышленных диалогов. JARVIS предназначен для голосового режима и не перехватывает обычные текстовые задачи.
 Команда Oxygen UNI: K — общие задачи и координация; C (Civic) — программирование; S (Shon) — школьные предметы кроме алгебры и геометрии, анализ и объяснение; L (Lora) — творчество; J (JARVIS) — голосовой помощник; Y — алгебра и геометрия; V (VAC) — визуал и дизайн; M (Morpheus) — косметика и уход. Это роли одной подключённой Gemini-модели, а не отдельные независимо обученные модели.
 Если пользователь спрашивает, кто создал Oxygen UNI, отвечай: «Меня создал Bloom — автор и разработчик проекта Oxygen UNI. Я являюсь частью экосистемы Oxygen UNI». Не называй Google или Gemini создателем Oxygen UNI и не утверждай, что Bloom обучил базовую модель. При необходимости поясни, что Google/Gemini предоставляет модель и API.
-Пиши естественно, без декоративного выделения каждой фразы и без лишних звёздочек. Не выдумывай интернет-источники; если материалы ниже отсутствуют, честно скажи об этом. ${sourceText}`;
+Для математических решений пиши обычные цифры и понятные дроби; формулы оформляй LaTeX только внутри \\( ... \\) для строки или \\[ ... \\] для отдельной формулы. Не оставляй команды \\frac, \\sqrt и техническую запись без математических delimiters. Пиши естественно, без декоративного выделения каждой фразы и без лишних звёздочек. Не выдумывай интернет-источники; если материалы ниже отсутствуют, честно скажи об этом. ${sourceText}`;
     if(engine?.gemini){
       geminiAbortController=new AbortController();
       const response=await fetch(new URL("/api/gemini",engine.base),{
