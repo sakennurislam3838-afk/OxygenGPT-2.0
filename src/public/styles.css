@@ -530,3 +530,6 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 @keyframes oxygenElectronB{from{transform:rotate(120deg) translateX(28px)}to{transform:rotate(480deg) translateX(28px)}}
 @keyframes oxygenElectronC{from{transform:rotate(240deg) translateX(33px)}to{transform:rotate(600deg) translateX(33px)}}
 @media(prefers-reduced-motion:reduce){.mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark,.logo-electron{animation:none!important}}
+
+/* Interwoven six-strand Oxygen emblem, mirrored weave direction. */
+.openai-flower{animation:none!important;filter:none!important;}
