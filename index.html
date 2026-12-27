@@ -28,21 +28,21 @@
       <div class="orb-wrap"><div class="orb"><div class="orb-core"></div><div class="orb-glow"></div></div></div>
       <p class="eyebrow">BLOOM AI</p>
       <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
-      <p class="intro">BLOOM использует подключённую модель Gemini. Для ответов требуется интернет-соединение.</p>
+      <p class="intro">BLOOM готов помочь. Для ответов требуется подключение к интернету.</p>
       <div class="model-panel">
-        <div class="model-info"><strong>Gemini API</strong><small>Облачная модель Gemini от Google</small></div>
-        <button id="loadBtn" class="primary">Подключить Gemini</button>
+        <div class="model-info"><strong>Модель BLOOM</strong><small>Интеллектуальный движок</small></div>
+        <button id="loadBtn" class="primary">Запустить BLOOM</button>
       </div>
       
-      <div class="capability" id="capability">Проверяем подключение к Gemini API…</div>
+      <div class="capability" id="capability">Проверяем подключение…</div>
     </section>
 
     <section class="chat" id="chat">
       <div class="chat-head"><div class="chat-identity">
         <div class="uni-selector-wrap" hidden><button id="uniSelectorBtn" type="button" aria-hidden="true"></button><div id="uniSelectorMenu" hidden></div></div>
-        <span><strong>BLOOM</strong><small id="chatModel">Gemini подключается · чат уже открыт</small></span>
-      </div><div class="chat-actions"><label class="model-select-label" for="geminiModelSelect">Модель</label><select id="geminiModelSelect" class="gemini-model-select" aria-label="Выбрать модель Gemini"><option value="gemini-helium">Gemini Helium</option><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gemini-3.6-flash">Gemini 3.6 Flash</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option></select><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
-      <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю подключение к Gemini API…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Подключение к Gemini API" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Подключить Gemini</button></div>
+        <span><strong>BLOOM</strong><small id="chatModel">BLOOM · готовится к работе</small></span>
+      </div><div class="chat-actions"><label class="model-select-label" for="geminiModelSelect">Режим</label><select id="geminiModelSelect" class="gemini-model-select" aria-label="Режим работы"><option value="gemini-helium">Автоматический</option><option value="gemini-3.8-flash">Быстрый</option><option value="gemini-3.6-flash">Сбалансированный</option><option value="gemini-3.5-flash-lite">Лёгкий</option></select><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
+      <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю подключение…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Подключение к Gemini API" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Подключить Gemini</button></div>
       <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— BLOOM</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память BLOOM</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я BLOOM — независимый ИИ-проект. Подключаюсь к Gemini API.</div></div>
       <div class="attachment-area">
         <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
