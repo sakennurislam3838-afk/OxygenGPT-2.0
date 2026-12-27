@@ -173,7 +173,7 @@ try{$("prompt").value=localStorage.getItem(DRAFT_STORAGE_KEY)||"";}catch{}
 function createUNIThinking(unit){
   const row=document.createElement("div");row.className="uni-thinking";row.style.setProperty("--uni-color",unit.color);
   const atom=document.createElement("span");atom.className="uni-thinking-atom rainbow";atom.style.setProperty("--uni-color",unit.color);
-  const core=document.createElement("i");atom.append(core);
+  const core=document.createElement("i");const electronA=document.createElement("b");electronA.className="uni-electron uni-electron-a";const electronB=document.createElement("b");electronB.className="uni-electron uni-electron-b";atom.append(core,electronA,electronB);
   const label=document.createElement("span");label.className="uni-thinking-text";label.textContent="UNI "+unit.id+" думает…";
   row.append(atom,label);const anchor=$("messages").querySelector(".message.assistant:last-of-type");if(anchor&&anchor.nextSibling)anchor.parentNode.insertBefore(row,anchor.nextSibling);else $("messages").append(row);$("messages").scrollTop=$("messages").scrollHeight;
   window.setTimeout(()=>{atom.classList.remove("rainbow");atom.classList.add("selected");},650);
