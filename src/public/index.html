@@ -11,7 +11,16 @@
   <script>
     window.MathJax = {
       tex: {
-        inlineMath: [['\\\\(', '\\\\)'], ['
+        inlineMath: [['\(', '\)'], ['$', '$']],
+        displayMath: [['\[', '\]'], ['$$', '$$']],
+        processEscapes: true
+      },
+      options: {
+        skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code']
+      }
+    };
+  </script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
   <title>Oxygen UNI 2.0</title>
 </head>
 <body>
