@@ -359,7 +359,8 @@ $("chatForm").addEventListener("submit",async e=>{
       if(result.fallbackFrom){
         const fromLabel=GEMINI_MODEL_OPTIONS.find(item=>item.id===result.fallbackFrom)?.label||result.fallbackFrom;
         const toLabel=GEMINI_MODEL_OPTIONS.find(item=>item.id===result.model)?.label||result.model;
-        answer="⚡ У "+fromLabel+" закончилась квота. Автоматически переключился на "+toLabel+".\n\n"+answer;
+        const reason=result.quotaLimitedModels?.includes(result.fallbackFrom)?"У "+fromLabel+" закончилась квота":fromLabel+" не ответила вовремя";
+        answer="⚡ "+reason+". Автоматически переключился на "+toLabel+".\n\n"+answer;
       }
     }else{
       throw new Error("Нет подключения к Gemini API. Проверьте адрес сервера и подключение.");

@@ -92,6 +92,7 @@ app.post("/api/gemini", async (req, res) => {
   const fallbackOrder = [requestedModel, ...GEMINI_MODELS.filter(model => model !== requestedModel)]
     .filter(model => geminiKey(model));
   const quotaFailures = [];
+  let timedOut = 0;
 
   for (const model of fallbackOrder) {
     try {
@@ -105,7 +106,7 @@ app.post("/api/gemini", async (req, res) => {
             contents,
             generationConfig: { temperature: 0.7, maxOutputTokens: 1400 }
           }),
-          signal: AbortSignal.timeout(60000)
+          signal: AbortSignal.timeout(Number(process.env.GEMINI_TIMEOUT_MS) || 25000)
         }
       );
       const payload = await upstream.json().catch(() => ({}));
@@ -127,9 +128,12 @@ app.post("/api/gemini", async (req, res) => {
       return res.json({ text: answer, model, fallbackFrom: model !== requestedModel ? requestedModel : null, quotaLimitedModels: quotaFailures });
     } catch (error) {
       console.error("Gemini request failed:", model, error?.name || "Error");
+      // A silent model must not block the chat: try the next one.
+      if (error?.name === "TimeoutError") { timedOut += 1; continue; }
       return res.status(504).json({ error: "Не удалось связаться с Gemini. Проверьте соединение и повторите попытку.", model });
     }
   }
+  if (timedOut) return res.status(504).json({ error: "Модели Gemini не ответили вовремя. Попробуйте ещё раз.", quotaLimitedModels: quotaFailures });
   return res.status(429).json({ error: "У всех настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
 });
 
