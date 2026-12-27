@@ -92,6 +92,7 @@ app.post("/api/gemini", async (req, res) => {
   const fallbackOrder = [requestedModel, ...GEMINI_MODELS.filter(model => model !== requestedModel)]
     .filter(model => geminiKey(model));
   const quotaFailures = [];
+  const upstreamFailures = [];
   let timedOut = 0;
 
   for (const model of fallbackOrder) {
@@ -115,12 +116,11 @@ app.post("/api/gemini", async (req, res) => {
         const isQuota = upstream.status === 429 || String(payload?.error?.status || "").toUpperCase() === "RESOURCE_EXHAUSTED";
         console.error("Gemini API error:", model, upstream.status, String(payload?.error?.status || ""));
         if (isQuota) { quotaFailures.push(model); continue; }
-        const message = upstream.status === 401 || upstream.status === 403
-          ? "Gemini отклонил API key. Проверьте " + GEMINI_KEY_NAMES[model] + " в Render."
-          : upstream.status === 404 ? "Модель " + model + " недоступна для этого API-проекта."
-          : "Gemini вернул ошибку HTTP " + upstream.status + ".";
-        return res.status(upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status === 404 ? 400 : 502)
-          .json({ error: message, model });
+        if (upstream.status === 401 || upstream.status === 403 || upstream.status === 404 || upstream.status >= 500) {
+          upstreamFailures.push({ model, status: upstream.status });
+          continue;
+        }
+        return res.status(400).json({ error: "Gemini отклонил запрос: " + (upstreamMessage || "проверьте формат запроса и выбранную модель."), model });
       }
       const answer = (payload?.candidates?.[0]?.content?.parts || []).map(part => typeof part.text === "string" ? part.text : "").join("").trim();
       if (!answer) return res.status(502).json({ error: "Gemini не вернул текстовый ответ.", model });
@@ -133,7 +133,16 @@ app.post("/api/gemini", async (req, res) => {
       return res.status(504).json({ error: "Не удалось связаться с Gemini. Проверьте соединение и повторите попытку.", model });
     }
   }
-  if (timedOut) return res.status(504).json({ error: "Модели Gemini не ответили вовремя. Попробуйте ещё раз.", quotaLimitedModels: quotaFailures });
+  if (timedOut && !upstreamFailures.length) return res.status(504).json({ error: "Модели Gemini не ответили вовремя. Попробуйте ещё раз.", quotaLimitedModels: quotaFailures });
+  if (upstreamFailures.length) {
+    const last = upstreamFailures[upstreamFailures.length - 1];
+    return res.status(502).json({
+      error: "Gemini временно недоступен: все доступные модели завершились ошибкой. Последняя ошибка HTTP " + last.status + " (" + last.model + "). Повторите попытку позже.",
+      model: last.model,
+      failedModels: upstreamFailures,
+      quotaLimitedModels: quotaFailures
+    });
+  }
   return res.status(429).json({ error: "У всех настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
 });
 
