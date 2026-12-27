@@ -108,10 +108,64 @@ const OXYGEN_QUOTES=[
   {text:"Точность важнее поспешности.",author:"Принцип исследования"},
   {text:"Каждая новая идея начинается с попытки понять.",author:"BLOOM"}
 ];
-let quoteIndex=Math.floor(Math.random()*OXYGEN_QUOTES.length);
-function showQuote(){const q=OXYGEN_QUOTES[quoteIndex];const text=$("quoteText"),author=$("quoteAuthor");if(text&&author){text.textContent="“"+q.text+"”";author.textContent="— "+q.author;}}
-showQuote();
-setInterval(()=>{quoteIndex=(quoteIndex+1)%OXYGEN_QUOTES.length;showQuote();},12000);
+let quoteIndex=0;
+let quoteAudioContext=null;
+let quoteAudioReady=false;
+function unlockQuoteAudio(){
+  if(quoteAudioReady)return;
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)return;
+  try{quoteAudioContext=new AudioContextClass();quoteAudioContext.resume();quoteAudioReady=true;}catch{}
+}
+document.addEventListener("pointerdown",unlockQuoteAudio,{once:true,passive:true});
+function playQuoteKeySound(kind){
+  if(!quoteAudioContext||quoteAudioContext.state!=="running")return;
+  try{
+    const now=quoteAudioContext.currentTime;
+    const osc=quoteAudioContext.createOscillator();
+    const gain=quoteAudioContext.createGain();
+    osc.type=kind==="iphone"?"sine":"triangle";
+    osc.frequency.setValueAtTime(kind==="iphone"?1180:820,now);
+    osc.frequency.exponentialRampToValueAtTime(kind==="iphone"?620:430,now+.025);
+    gain.gain.setValueAtTime(kind==="iphone"?.0001:.0001,now);
+    gain.gain.exponentialRampToValueAtTime(kind==="iphone"?.018:.025,now+.003);
+    gain.gain.exponentialRampToValueAtTime(.0001,now+.035);
+    osc.connect(gain);gain.connect(quoteAudioContext.destination);
+    osc.start(now);osc.stop(now+.04);
+  }catch{}
+}
+const quoteWait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function animateQuote(){
+  const text=$("quoteText"),author=$("quoteAuthor"),card=text?.closest(".quote-card");
+  if(!text||!author||!card)return;
+  while(true){
+    const q=OXYGEN_QUOTES[quoteIndex%OXYGEN_QUOTES.length];
+    const kind=quoteIndex===0?"iphone":"windows";
+    card.classList.toggle("iphone-font",kind==="iphone");
+    card.classList.toggle("windows-font",kind==="windows");
+    card.classList.remove("quote-visible");
+    author.textContent="— "+q.author;
+    text.textContent="";
+    await quoteWait(450);
+    card.classList.add("quote-visible");
+    const phrase="“"+q.text+"”";
+    for(let i=0;i<phrase.length;i++){
+      text.textContent+=phrase[i];
+      if(phrase[i]!==" "&&phrase[i]!=="“"&&phrase[i]!=="”")playQuoteKeySound(kind);
+      await quoteWait(kind==="iphone"?66:54);
+    }
+    await quoteWait(2600);
+    for(let i=phrase.length;i>0;i--){
+      text.textContent=phrase.slice(0,i-1);
+      if(phrase[i-1]!==" "&&phrase[i-1]!=="“"&&phrase[i-1]!=="”")playQuoteKeySound(kind);
+      await quoteWait(kind==="iphone"?35:29);
+    }
+    card.classList.remove("quote-visible");
+    await quoteWait(900);
+    quoteIndex=(quoteIndex+1)%OXYGEN_QUOTES.length;
+  }
+}
+animateQuote();
 
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
