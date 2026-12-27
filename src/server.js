@@ -8,7 +8,7 @@ const SEARXNG_URL = String(process.env.SEARXNG_URL || "https://searx.be").trim()
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "18mb" }));
 
 app.get("/health", (_req, res) => {
   res.status(200).json({
@@ -84,9 +84,30 @@ app.post("/api/gemini", async (req, res) => {
     return res.status(400).json({ error: "Выбрана неподдерживаемая модель Gemini." });
   }
 
-  const contents = messages.map(item => ({
+  const images = Array.isArray(req.body?.images) ? req.body.images : [];
+  if (images.length > 5) return res.status(400).json({ error: "Можно отправить не больше пяти изображений за раз." });
+  const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+  let imageBytesApprox = 0;
+  for (const image of images) {
+    if (!image || !allowedImageTypes.has(image.mimeType) || typeof image.data !== "string" ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(image.data) || image.data.length > 5_600_000) {
+      return res.status(400).json({ error: "Формат изображения не поддерживается или файл слишком большой. Используйте JPEG, PNG или WEBP до 4 МБ." });
+    }
+    imageBytesApprox += image.data.length;
+  }
+  if (imageBytesApprox > 16_800_000) return res.status(413).json({ error: "Общий размер изображений слишком большой. Максимум — 12 МБ." });
+  if (images.length && messages[messages.length - 1]?.role !== "user") {
+    return res.status(400).json({ error: "Изображения должны быть прикреплены к последнему сообщению пользователя." });
+  }
+
+  const contents = messages.map((item, index) => ({
     role: item.role === "assistant" ? "model" : "user",
-    parts: [{ text: item.content.slice(0, 8000) }]
+    parts: [
+      { text: item.content.slice(0, 8000) },
+      ...(index === messages.length - 1 ? images.map(image => ({
+        inlineData: { mimeType: image.mimeType, data: image.data }
+      })) : [])
+    ]
   }));
 
   const fallbackOrder = [requestedModel, ...GEMINI_MODELS.filter(model => model !== requestedModel)]
