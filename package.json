@@ -1,8 +1,8 @@
 {
-  "name": "oxygen",
+  "name": "bloom",
   "version": "1.5.0",
   "private": true,
-  "description": "Oxygen UNI by Bloom — multi-role local AI assistant",
+  "description": "BLOOM — independent AI project",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
