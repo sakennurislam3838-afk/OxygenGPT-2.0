@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08090d">
-  <meta name="description" content="OxygenGPT — локальный ИИ, который работает прямо в браузере.">
+  <meta name="theme-color" content="#0b160f">
+  <meta name="description" content="BLOOM — независимый ИИ-проект.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./styles.css">
-  <title>OxygenGPT 1.1</title>
+  <title>Независимый ИИ-проект</title>
 </head>
 <body>
   <main class="app">
@@ -21,40 +21,29 @@
     </aside>
     <header class="topbar">
       <button id="historyToggle" class="history-toggle" type="button" aria-label="Открыть историю чатов" aria-expanded="false" onclick="document.getElementById('historySidebar').classList.add('visible');document.getElementById('historySidebar').setAttribute('aria-hidden','false');document.getElementById('historyScrim').hidden=false;"><span></span><span></span><span></span></button>
-      <a class="brand" href="./" aria-label="OxygenGPT home"><span class="brand-mark">O</span><span>OXYGEN<span class="muted">GPT</span></span></a>
+      
       <div class="top-actions"><span id="connectionState" class="connection-state">Проверка сети…</span><span id="engineState" class="state"><i></i> Модель не загружена</span><button id="installBtn" class="icon-btn" hidden aria-label="Установить приложение">↓</button></div>
     </header>
     <section class="hero" id="welcome" hidden>
       <div class="orb-wrap"><div class="orb"><div class="orb-core"></div><div class="orb-glow"></div></div></div>
-      <p class="eyebrow">BLEN × OXYGEN</p>
+      <p class="eyebrow">BLOOM AI</p>
       <h1>Твой ИИ.<br><span>На твоём устройстве.</span></h1>
-      <p class="intro">Карим запускает локальную языковую модель на устройстве. Интернет-поиск подключается отдельно, когда сеть доступна.</p>
+      <p class="intro">BLOOM готов помочь. Для ответов требуется подключение к интернету.</p>
       <div class="model-panel">
-        <div class="model-info"><strong>Oxygen Brain · 1.7B</strong><small>Qwen3 Instruct · WebGPU · локально</small></div>
-        <button id="loadBtn" class="primary">Запустить Карима</button>
+        <div class="model-info"><strong>Модель BLOOM</strong><small>Интеллектуальный движок</small></div>
+        <button id="loadBtn" class="primary">Запустить BLOOM</button>
       </div>
       
-      <div class="capability" id="capability">Проверяем поддержку WebGPU…</div>
+      <div class="capability" id="capability">Проверяем подключение…</div>
     </section>
 
     <section class="chat" id="chat">
       <div class="chat-head"><div class="chat-identity">
-        <div class="uni-selector-wrap">
-          <button id="uniSelectorBtn" class="uni-selector-btn" type="button" aria-label="Выбрать ассистента UNI" aria-expanded="false"><span class="mini-orb" id="miniOrb"><i></i></span></button>
-          <div id="uniSelectorMenu" class="uni-selector-menu" hidden>
-            <button type="button" data-uni="K">⚛️ Карим · Координатор</button>
-            <button type="button" data-uni="C">🔹 UNI C · Код</button>
-            <button type="button" data-uni="S">🟢 UNI S · Наука</button>
-            <button type="button" data-uni="V">🟣 UNI V · Визуал</button>
-            <button type="button" data-uni="M">🟠 UNI M · Память</button>
-            <button type="button" data-uni="J">🎙️ UNI J · Голос</button>
-            <button type="button" data-uni="AUTO">Автовыбор</button>
-          </div>
-        </div>
-        <span><strong>OxygenGPT</strong><small id="chatModel">Карим подключается · чат уже открыт</small></span>
-      </div><div class="chat-actions"><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
-      <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю поддержку WebGPU и готовность Qwen3…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Загрузка модели Qwen3" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Запустить Qwen3</button></div>
-      <div class="quote-card" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— OxygenGPT</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память Карима</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я Карим — главный ИИ OxygenGPT. Запускаю локальную модель. Первый запуск может занять время и потребовать интернет.</div></div>
+        <div class="uni-selector-wrap" hidden><button id="uniSelectorBtn" type="button" aria-hidden="true"></button><div id="uniSelectorMenu" hidden></div></div>
+        <span><strong>ИИ-помощник</strong><small id="chatModel">Готовится к работе</small></span>
+      </div><div class="chat-actions"><label class="model-select-label" for="geminiModelSelect">Режим</label><select id="geminiModelSelect" class="gemini-model-select" aria-label="Режим работы"><option value="gemini-helium">Автоматический</option><option value="gemini-3.8-flash">Быстрый</option><option value="gemini-3.6-flash">Сбалансированный</option><option value="gemini-3.5-flash-lite">Экономный</option></select><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
+      <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю подключение…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Подключение модели" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Повторить подключение</button></div>
+      <div class="quote-card quote-animation iphone-font" aria-live="polite"><p id="quoteText">“Любопытство — начало каждого открытия.”</p><span id="quoteAuthor">— BLOOM</span></div><div id="memoryPanel" class="memory-panel" hidden><div class="memory-panel-head"><strong>Память BLOOM</strong><button id="closeMemoryBtn" class="text-btn" type="button">Закрыть</button></div><p class="memory-caption">Здесь хранятся только факты, которые ты явно попросил запомнить.</p><div id="memoryItems"></div></div><div id="messages" class="messages" aria-live="polite"><div class="message assistant">Привет! Я BLOOM — независимый ИИ-проект.</div></div>
       <div class="attachment-area">
         <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
         <input id="photoInput" type="file" accept="image/*" multiple hidden>
@@ -63,14 +52,14 @@
       </div>
       <form id="chatForm" class="composer">
         <div class="atom-launcher composer-atom-launcher" id="atomLauncher">
-          <button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false" onclick="event.preventDefault();event.stopPropagation();const m=document.getElementById(\'attachmentMenu\');const open=m.hidden;m.hidden=!open;this.closest(\'.atom-launcher\').classList.toggle(\'open\',open);this.setAttribute(\'aria-expanded\',String(open));"><span></span></button>
+          <button class="atom-core" id="atomBtn" type="button" aria-label="Открыть вложения" aria-expanded="false" onclick="event.preventDefault();event.stopPropagation();const m=document.getElementById('attachmentMenu');const open=m.hidden;m.hidden=!open;this.closest('.atom-launcher').classList.toggle('open',open);this.setAttribute('aria-expanded',String(open));"><span></span></button>
           <div class="attachment-menu" id="attachmentMenu" hidden>
-            <button class="attachment-choice" id="cameraBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'cameraInput\').click();">📷 <span>Камера</span></button>
-            <button class="attachment-choice" id="galleryBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'photoInput\').click();">🖼️ <span>Галерея</span></button>
-            <button class="attachment-choice" id="fileBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById(\'attachmentMenu\').hidden=true;document.getElementById(\'atomBtn\').setAttribute(\'aria-expanded\',\'false\');document.getElementById(\'fileInput\').click();">📁 <span>Файлы</span></button>
+            <button class="attachment-choice" id="cameraBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById('attachmentMenu').hidden=true;document.getElementById('atomBtn').setAttribute('aria-expanded','false');document.getElementById('cameraInput').click();"><span>Камера</span></button>
+            <button class="attachment-choice" id="galleryBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById('attachmentMenu').hidden=true;document.getElementById('atomBtn').setAttribute('aria-expanded','false');document.getElementById('photoInput').click();"><span>Галерея</span></button>
+            <button class="attachment-choice" id="fileBtn" type="button" onclick="event.preventDefault();event.stopPropagation();document.getElementById('attachmentMenu').hidden=true;document.getElementById('atomBtn').setAttribute('aria-expanded','false');document.getElementById('fileInput').click();"><span>Файлы</span></button>
           </div>
         </div>
-        <textarea id="prompt" rows="1" placeholder="Напиши OxygenGPT…" required></textarea>
+        <textarea id="prompt" rows="1" placeholder="Напиши BLOOM…" required></textarea>
         <button id="sendBtn" class="send" type="submit" aria-label="Отправить">↑</button>
         <button id="stopBtn" class="stop-btn" type="button" hidden>Стоп</button>
         <button id="voiceAssistantBtn" class="voice-assistant-btn" type="button" aria-label="Открыть голосового ассистента"><span class="voice-assistant-core"></span></button>
@@ -78,19 +67,13 @@
       <section id="voiceAssistantScreen" class="voice-assistant-screen" hidden aria-label="Голосовой ассистент">
         <button id="voiceCloseBtn" class="voice-close" type="button">← Назад</button>
         <div class="voice-orb-stage"><div class="voice-rainbow"></div><div class="voice-black-orb"><span></span></div></div>
-        <strong>UNI J · Голосовой ассистент</strong>
-        <p id="voiceScreenStatus">Нажми «Начать слушать», чтобы обратиться к UNI J.</p>
+        <strong>Голосовой режим BLOOM</strong>
+        <p id="voiceScreenStatus">Нажми «Начать слушать», чтобы обратиться к BLOOM.</p>
         <div class="voice-screen-actions"><button id="voiceStartBtn" type="button">Начать слушать</button><label for="voiceLanguage">Язык</label><select id="voiceLanguage"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option></select></div>
       </section>
-      <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguageLegacy">Язык</label><select id="voiceLanguageLegacy" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает локально.</div>
+      <div class="voice-tools" hidden><button id="micBtn" class="voice-btn" type="button"><span>●</span> Голосовой чат · говорить</button><label class="voice-language-label" for="voiceLanguageLegacy">Язык</label><select id="voiceLanguageLegacy" class="voice-language"><option value="auto">Авто (русский/казахский/английский)</option><option value="ru-RU">Русский</option><option value="kk-KZ">Қазақша</option><option value="en-US">English</option><option value="tr-TR">Türkçe</option><option value="zh-CN">中文</option><option value="es-ES">Español</option><option value="fr-FR">Français</option><option value="de-DE">Deutsch</option><option value="ar-SA">العربية</option><option value="hi-IN">हिन्दी</option></select><span id="voiceStatus" class="voice-status">Нажми микрофон, чтобы начать</span></div><div id="deviceNotice" class="composer-note">Голосовой ввод зависит от поддержки браузера и может использовать его сервис распознавания. Текстовый ИИ работает через Gemini API.</div>
     </section>
-    <section class="web-tools" aria-label="Интернет-поиск">
-      <label for="webQuery">Интернет-поиск · SearXNG</label>
-      <div class="web-search-row"><input id="webQuery" type="search" placeholder="Искать по всему открытому интернету"><select id="webProvider" aria-label="Источник"><option value="searxng">Весь интернет · SearXNG</option><option value="wikipedia">Wikipedia</option><option value="brainly">Brainly</option></select><button id="webSearchBtn" type="button">Открыть поиск</button></div>
-      <details class="search-settings"><summary>Настройки сервера поиска</summary><p>На сайте OxygenGPT адрес сервера определяется автоматически. В установленном APK укажи адрес своего сервера OxygenGPT. Ключ API не нужен.</p><input id="searchServerUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://адрес-твоего-сервера"><button id="saveSearchServer" type="button">Сохранить адрес</button></details>
-      <p id="webSearchStatus">Карим автоматически ищет через SearXNG и Wikipedia, когда сервер поиска подключён и есть интернет. API-ключ не требуется.</p><div id="webSearchResults" class="web-search-results" aria-live="polite"></div>
-    </section>
-    <footer>OXYGEN 2.0 <span>·</span> LOCAL-FIRST AI</footer>
+    <footer>Проект создан 14-летним разработчиком Сакеном Нурисламом, известным под псевдонимом Blen.</footer>
   </main>
   <script type="module" src="./app.js"></script>
 </body>

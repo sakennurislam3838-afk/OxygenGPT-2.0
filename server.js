@@ -7,14 +7,128 @@ const PORT = Number(process.env.PORT) || 3000;
 const SEARXNG_URL = String(process.env.SEARXNG_URL || "https://searx.be").trim().replace(/\/+$/, "");
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/health", (_req, res) => {
   res.status(200).json({
     status: "ok",
-    service: "OxygenGPT",
+    service: "BLOOM",
     search: SEARXNG_URL ? "searxng-configured" : "wikipedia-fallback"
   });
+});
+
+// Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
+const GEMINI_API_KEY = String(
+  process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_1 || process.env.GEMINI_API_KEY_2 ||
+  process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_4 || ""
+).trim();
+const GEMINI_MODELS = Object.freeze([
+  "gemini-helium",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite"
+]);
+const configuredGeminiModel = String(process.env.GEMINI_MODEL || "gemini-helium").trim();
+const GEMINI_MODEL = GEMINI_MODELS.includes(configuredGeminiModel) ? configuredGeminiModel : GEMINI_MODELS[0];
+const geminiRequestWindows = new Map();
+function allowGeminiRequest(req) {
+  const key = req.ip || req.socket?.remoteAddress || "unknown";
+  const now = Date.now();
+  const windowMs = 60_000;
+  const limit = 15;
+  let entry = geminiRequestWindows.get(key);
+  if (!entry || now - entry.startedAt >= windowMs) {
+    entry = { startedAt: now, count: 0 };
+    geminiRequestWindows.set(key, entry);
+  }
+  entry.count += 1;
+  if (geminiRequestWindows.size > 1000) {
+    for (const [ip, value] of geminiRequestWindows) {
+      if (now - value.startedAt >= windowMs) geminiRequestWindows.delete(ip);
+    }
+  }
+  return entry.count <= limit;
+}
+
+app.get("/api/gemini/status", (_req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ configured: Boolean(GEMINI_API_KEY), model: GEMINI_MODEL, models: GEMINI_MODELS });
+});
+
+app.post("/api/gemini", async (req, res) => {
+  if (!allowGeminiRequest(req)) {
+    return res.status(429).json({ error: "Слишком много запросов. Подожди минуту и попробуй снова." });
+  }
+  if (!GEMINI_API_KEY) {
+    return res.status(503).json({ error: "Gemini не настроен на сервере. Добавьте GEMINI_API_KEY в переменные окружения Render." });
+  }
+
+  const messages = Array.isArray(req.body?.messages) ? req.body.messages.slice(-16) : [];
+  const systemInstruction = String(req.body?.systemInstruction || "").slice(0, 6000);
+  if (!messages.length || messages.some(item =>
+    !item || !["user", "assistant"].includes(item.role) ||
+    typeof item.content !== "string" || !item.content.trim()
+  )) {
+    return res.status(400).json({ error: "Передайте историю сообщений с ролями user и assistant." });
+  }
+
+  const totalChars = messages.reduce((sum, item) => sum + item.content.length, 0);
+  if (totalChars > 24000) {
+    return res.status(413).json({ error: "История слишком большая. Сократите сообщение или начните новый чат." });
+  }
+
+  const requestedModel = String(req.body?.model || GEMINI_MODEL);
+  if (!GEMINI_MODELS.includes(requestedModel)) {
+    return res.status(400).json({ error: "Выбрана неподдерживаемая модель Gemini." });
+  }
+
+  const contents = messages.map(item => ({
+    role: item.role === "assistant" ? "model" : "user",
+    parts: [{ text: item.content.slice(0, 8000) }]
+  }));
+
+  const fallbackOrder = [requestedModel, ...GEMINI_MODELS.filter(model => model !== requestedModel)];
+  const quotaFailures = [];
+
+  for (const model of fallbackOrder) {
+    try {
+      const upstream = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+            contents,
+            generationConfig: { temperature: 0.7, maxOutputTokens: 1400 }
+          }),
+          signal: AbortSignal.timeout(60000)
+        }
+      );
+      const payload = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        const upstreamMessage = String(payload?.error?.message || "");
+        const isQuota = upstream.status === 429 || String(payload?.error?.status || "").toUpperCase() === "RESOURCE_EXHAUSTED";
+        console.error("Gemini API error:", model, upstream.status, upstreamMessage.slice(0, 300));
+        if (isQuota) { quotaFailures.push(model); continue; }
+        const message = upstream.status === 401 || upstream.status === 403
+          ? "Gemini отклонил API key. Проверьте GEMINI_API_KEY в Render."
+          : upstream.status === 404 ? "Модель " + model + " недоступна для этого API-проекта."
+          : "Gemini вернул ошибку HTTP " + upstream.status + ".";
+        return res.status(upstream.status === 401 || upstream.status === 403 ? 502 : upstream.status === 404 ? 400 : 502)
+          .json({ error: message, model });
+      }
+      const answer = (payload?.candidates?.[0]?.content?.parts || []).map(part => typeof part.text === "string" ? part.text : "").join("").trim();
+      if (!answer) return res.status(502).json({ error: "Gemini не вернул текстовый ответ.", model });
+      res.set("Cache-Control", "no-store");
+      return res.json({ text: answer, model, fallbackFrom: model !== requestedModel ? requestedModel : null, quotaLimitedModels: quotaFailures });
+    } catch (error) {
+      console.error("Gemini request failed:", model, error?.message || error);
+      return res.status(504).json({ error: "Не удалось связаться с Gemini. Проверьте соединение и повторите попытку.", model });
+    }
+  }
+  return res.status(429).json({ error: "У всех четырёх настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
 });
 
 // Search through SearXNG. No API key is used.
@@ -25,7 +139,7 @@ app.get("/api/search", async (req, res) => {
   }
   if (!SEARXNG_URL) {
     return res.status(503).json({
-      error: "SearXNG ещё не подключён. Укажите SearXNG_URL в настройках сервера OxygenGPT."
+      error: "SearXNG ещё не подключён. Укажите SearXNG_URL в настройках сервера BLOOM."
     });
   }
 
@@ -43,7 +157,7 @@ app.get("/api/search", async (req, res) => {
   endpoint.searchParams.set("safesearch", "1");
   try {
     const upstream = await fetch(endpoint, {
-      headers: { Accept: "application/json", "User-Agent": "OxygenGPT/2.0 (SearXNG search)" },
+      headers: { Accept: "application/json", "User-Agent": "BLOOM/2.0 (SearXNG search)" },
       signal: AbortSignal.timeout(10000)
     });
     if (!upstream.ok) {
@@ -88,9 +202,9 @@ app.get("/:asset", (req, res, next) => {
 });
 
 app.use((_req, res) => {
-  res.status(404).send("OxygenGPT: page not found");
+  res.status(404).send("BLOOM: page not found");
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`OxygenGPT 2.0 listening on port ${PORT}`);
+  console.log(`BLOOM 2.0 listening on port ${PORT}`);
 });
