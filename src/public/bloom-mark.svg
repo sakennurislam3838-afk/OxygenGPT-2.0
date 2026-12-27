@@ -1,31 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bloom six-way woven emblem">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bloom — sculpted six-loop knot">
 <defs>
-  <linearGradient id="bloom" x1="18" y1="12" x2="110" y2="116" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#DDFBFF"/><stop offset=".32" stop-color="#82DFFF"/><stop offset=".7" stop-color="#398BFF"/><stop offset="1" stop-color="#304EDB"/>
+  <linearGradient id="body" x1="20" y1="8" x2="106" y2="120" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#C9F7FF"/><stop offset=".28" stop-color="#72D8F4"/><stop offset=".62" stop-color="#2999E8"/><stop offset="1" stop-color="#174DBB"/>
   </linearGradient>
-  <filter id="glow" x="-25%" y="-25%" width="150%" height="150%">
-    <feGaussianBlur stdDeviation="1.1" result="g"/>
-    <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+  <linearGradient id="shine" x1="24" y1="12" x2="95" y2="110" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#FFFFFF" stop-opacity=".8"/><stop offset=".38" stop-color="#B9F4FF" stop-opacity=".25"/><stop offset="1" stop-color="#062E83" stop-opacity=".35"/>
+  </linearGradient>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="blur"/>
+    <feOffset dy="2" dx="1" result="offset"/>
+    <feComponentTransfer><feFuncA type="linear" slope=".34"/></feComponentTransfer>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
-  <!-- A continuous angular S-shaped ribbon. Six rotations interlock around a small hexagonal core. -->
-  <path id="strand" d="M64 8
-    C79 8 91 19 91 33
-    C91 42 86 48 77 54
-    L64 64
-    L77 74
-    C86 80 91 86 91 95
-    C91 109 79 120 64 120"/>
+  <!-- Six curved loop-arms: deliberately asymmetric at the center for a distinct Bloom silhouette. -->
+  <path id="loop" d="M64 12
+    C79 12 91 23 91 37
+    C91 47 85 53 76 59
+    L65 66
+    C58 70 52 76 52 85
+    C52 98 62 108 75 108
+    C84 108 91 103 95 96"/>
 </defs>
-<!-- Dark separation edge -->
-<g fill="none" stroke="#06172B" stroke-width="6.5" stroke-linecap="butt" stroke-linejoin="round">
-  <use href="#strand"/><use href="#strand" transform="rotate(60 64 64)"/>
-  <use href="#strand" transform="rotate(120 64 64)"/><use href="#strand" transform="rotate(180 64 64)"/>
-  <use href="#strand" transform="rotate(240 64 64)"/><use href="#strand" transform="rotate(300 64 64)"/>
+<!-- Sculpted ribbon base and cool shadow -->
+<g fill="none" stroke="#0A397E" stroke-width="11.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55" filter="url(#shadow)">
+  <use href="#loop"/><use href="#loop" transform="rotate(60 64 64)"/>
+  <use href="#loop" transform="rotate(120 64 64)"/><use href="#loop" transform="rotate(180 64 64)"/>
+  <use href="#loop" transform="rotate(240 64 64)"/><use href="#loop" transform="rotate(300 64 64)"/>
 </g>
-<!-- Six broad blue ribbons -->
-<g fill="none" stroke="url(#bloom)" stroke-width="4.5" stroke-linecap="butt" stroke-linejoin="round" filter="url(#glow)">
-  <use href="#strand"/><use href="#strand" transform="rotate(60 64 64)"/>
-  <use href="#strand" transform="rotate(120 64 64)"/><use href="#strand" transform="rotate(180 64 64)"/>
-  <use href="#strand" transform="rotate(240 64 64)"/><use href="#strand" transform="rotate(300 64 64)"/>
+<g fill="none" stroke="url(#body)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+  <use href="#loop"/><use href="#loop" transform="rotate(60 64 64)"/>
+  <use href="#loop" transform="rotate(120 64 64)"/><use href="#loop" transform="rotate(180 64 64)"/>
+  <use href="#loop" transform="rotate(240 64 64)"/><use href="#loop" transform="rotate(300 64 64)"/>
+</g>
+<g fill="none" stroke="url(#shine)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" opacity=".8">
+  <use href="#loop"/><use href="#loop" transform="rotate(60 64 64)"/>
+  <use href="#loop" transform="rotate(120 64 64)"/><use href="#loop" transform="rotate(180 64 64)"/>
+  <use href="#loop" transform="rotate(240 64 64)"/><use href="#loop" transform="rotate(300 64 64)"/>
 </g>
 </svg>
