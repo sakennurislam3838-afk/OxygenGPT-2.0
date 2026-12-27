@@ -23,12 +23,15 @@ let voiceEnabled = false;
 let preferredVoiceLanguage = "auto";
 const history = [];
 let manualUNI="";
+let activeUNI={id:"K",name:"Karim",color:"#55c8ff"};
+let voiceAssistantOpen=false;
+let voiceSpeaking=false;
 const CHAT_STORAGE_KEY = "oxygen-chat-state-v2";
 const DRAFT_STORAGE_KEY = "oxygen-chat-draft-v1";
 const SESSIONS_KEY="oxygen-chat-sessions-v1";
 let chatSessions=[];
 let activeChatId="";
-function readMessages(){return [...$("messages").querySelectorAll(".message")].map(node=>({role:node.classList.contains("user")?"user":"assistant",content:node.textContent||""})).slice(-80);}
+function readMessages(){return [...$("messages").querySelectorAll(".message")].map(node=>({role:node.classList.contains("user")?"user":"assistant",content:node.dataset.rawContent??node.textContent??""})).slice(-80);}
 function saveConversation(){
   try{
     const messages=readMessages();
@@ -59,7 +62,7 @@ function closeHistory(){ $("historySidebar").classList.remove("visible");$("hist
 function openChatSession(id){
   saveConversation();const session=chatSessions.find(item=>item.id===id);if(!session)return;
   activeChatId=id;history.length=0;history.push(...(session.history||[]));$("messages").replaceChildren();
-  (session.messages||[]).forEach(item=>{const el=document.createElement("div");el.className="message "+item.role;el.textContent=item.content||"";$("messages").append(el);});
+  (session.messages||[]).forEach(item=>{const el=document.createElement("div");el.className="message "+item.role;renderMessage(el,item.content||"");$("messages").append(el);});
   closeHistory();renderChatSessions();saveConversation();
 }
 function createNewChat(){
@@ -115,19 +118,55 @@ setInterval(()=>{quoteIndex=(quoteIndex+1)%OXYGEN_QUOTES.length;showQuote();},12
 
 
 function setState(label, ready=false){state.innerHTML='<i></i> '+label;state.classList.toggle("ready",ready);}
-function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;el.textContent=content;$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;saveConversation();return el;}
+
+function appendInlineMarkdown(parent, text){
+  const pattern=/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|__[^_]+__|_[^_]+_)/g;
+  let cursor=0, match;
+  while((match=pattern.exec(text))){
+    if(match.index>cursor)parent.append(document.createTextNode(text.slice(cursor,match.index)));
+    const token=match[0];let node;
+    if(token.startsWith("`")){node=document.createElement("code");node.textContent=token.slice(1,-1);}
+    else if(token.startsWith("**")||token.startsWith("__")){node=document.createElement("strong");node.textContent=token.slice(2,-2);}
+    else{node=document.createElement("em");node.textContent=token.slice(1,-1);}
+    parent.append(node);cursor=pattern.lastIndex;
+  }
+  if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
+}
+function renderMessage(el, raw){
+  const source=String(raw??"");el.replaceChildren();el.dataset.rawContent=source;
+  const lines=source.replace(/\r\n?/g,"\n").split("\n");
+  let list=null,listType="";
+  const closeList=()=>{list=null;listType="";};
+  for(const line of lines){
+    const heading=line.match(/^(#{1,3})\s+(.+)$/);
+    const bullet=line.match(/^\s*[-*+]\s+(.+)$/);
+    const ordered=line.match(/^\s*\d+[.)]\s+(.+)$/);
+    const quote=line.match(/^>\s?(.*)$/);
+    if(bullet||ordered){
+      const type=bullet?"ul":"ol";
+      if(!list||listType!==type){closeList();list=document.createElement(type);el.append(list);listType=type;}
+      const item=document.createElement("li");appendInlineMarkdown(item,(bullet||ordered)[1]);list.append(item);continue;
+    }
+    closeList();
+    if(!line.trim()){el.append(document.createElement("br"));continue;}
+    const node=document.createElement(heading?"h"+heading[1].length:quote?"blockquote":"p");
+    appendInlineMarkdown(node,heading?heading[2]:quote?quote[1]:line);el.append(node);
+  }
+}
+
+function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;renderMessage(el,content);$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;saveConversation();return el;}
 restoreConversation();
 try{$("prompt").value=localStorage.getItem(DRAFT_STORAGE_KEY)||"";}catch{}
-function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;/* Keep the composer editable while the model answers; only a second submission is blocked. */$("prompt").disabled=false;$("chat").classList.toggle("thinking",value);if(value)setOrbMode("thinking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
+function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=false;$("chat").classList.toggle("thinking",value);const label=$("thinkingLabel");if(label){label.textContent="UNI "+activeUNI.id+" думает…";label.classList.toggle("visible",value);}if(value)setOrbMode("thinking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
 function setOrbMode(mode){$("miniOrb").classList.remove("listening","thinking");if(mode)$("miniOrb").classList.add(mode);}
 function setupRecognition(){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SpeechRecognition){$("micBtn").disabled=true;$("voiceStatus").textContent="Распознавание не поддерживается";return;}
   recognition=new SpeechRecognition();recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;recognition.continuous=false;recognition.interimResults=true;
-  recognition.onstart=()=>{recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent="Слушаю…";$("voiceScreenStatus").textContent="UNI J слушает…";$("chat").classList.add("voice-active");$("micBtn").classList.add("active");setOrbMode("listening");};
+  recognition.onstart=()=>{recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent="Слушаю…";$("voiceScreenStatus").textContent="UNI J слушает…";$("chat").classList.add("voice-active");$("micBtn").classList.add("active");$("voiceAssistantBtn").classList.add("active");setOrbMode("listening");};
   recognition.onresult=e=>{let finalText="";let interim="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText+=t;else interim+=t;}const value=(finalText||interim).trim();$("prompt").value=value;if(finalText.trim()){recognition.stop();$("chatForm").requestSubmit();}};
-  recognition.onerror=e=>{$("chat").classList.remove("voice-active");$("voiceStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону":"Ошибка микрофона: "+e.error;};
-  recognition.onend=()=>{$("micBtn").classList.remove("active");$("chat").classList.remove("voice-active");setOrbMode("");$("voiceScreenStatus").textContent="Распознавание завершено. Можешь начать снова.";};
+  recognition.onerror=e=>{$("chat").classList.remove("voice-active");$("voiceAssistantBtn").classList.remove("active");$("voiceStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону":"Ошибка микрофона: "+e.error;$("voiceScreenStatus").textContent=e.error==="not-allowed"?"Разреши доступ к микрофону в браузере.":"Ошибка микрофона: "+e.error;};
+  recognition.onend=()=>{$("micBtn").classList.remove("active");$("voiceAssistantBtn").classList.remove("active");$("chat").classList.remove("voice-active");setOrbMode("");if(voiceAssistantOpen&&!voiceSpeaking)$("voiceScreenStatus").textContent="UNI J готов слушать…";};
 }
 setupRecognition();
 
@@ -158,7 +197,7 @@ function chooseUNI(text){
   return {id:"K",name:"Karim",color:"#f5b82e"};
 }
 function setActiveUNI(unit){
-  const orb=$("miniOrb");if(orb){orb.style.setProperty("--uni-color",unit.color);orb.title=unit.id==="K"?"Karim":"UNI "+unit.id+" · "+unit.name;}
+  activeUNI=unit;const orb=$("miniOrb");if(orb){orb.style.setProperty("--uni-color",unit.color);orb.title=unit.id==="K"?"Karim":"UNI "+unit.id+" · "+unit.name;}
   const label=$("chatModel");if(label)label.textContent=unit.id==="K"?"Главный координатор · Karim":"Активен UNI "+unit.id+" · "+unit.name;
 }
 $("uniSelectorBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("uniSelectorMenu");menu.hidden=!menu.hidden;$("uniSelectorBtn").setAttribute("aria-expanded",String(!menu.hidden));});
@@ -365,14 +404,14 @@ $("chatForm").addEventListener("submit",async e=>{
     }else{
       throw new Error("Нет подключения к Gemini API. Проверьте адрес сервера и подключение.");
     }
-    if(answer){bubble.textContent=answer; $("messages").scrollTop=$("messages").scrollHeight;saveConversation();}
-    if(answer){if(sources.length){answer+="\n\nИнтернет-источники:\n"+sources.map((s,i)=>"["+String(i+1)+"] ["+s.source+"] "+s.title+" — "+s.url).join("\n");bubble.textContent=answer;}history.push({role:"assistant",content:answer});}
-    else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
+    if(answer){renderMessage(bubble,answer); $("messages").scrollTop=$("messages").scrollHeight;saveConversation();}
+    if(answer){if(sources.length){answer+="\n\nИнтернет-источники:\n"+sources.map((s,i)=>"["+String(i+1)+"] ["+s.source+"] "+s.title+" — "+s.url).join("\n");renderMessage(bubble,answer);}history.push({role:"assistant",content:answer});}
+    else renderMessage(bubble,stopRequested?"Генерация остановлена.":"Модель не вернула ответ.");
     saveConversation();
   }catch(err){
-    bubble.textContent=answer?answer+"\n\n[Генерация остановлена]":(engine?.gemini?"Ошибка Gemini: ":"Ошибка генерации: ")+(err?.message||"неизвестная ошибка");
+    renderMessage(bubble,answer?answer+"\n\n[Генерация остановлена]":(engine?.gemini?"Ошибка Gemini: ":"Ошибка генерации: ")+(err?.message||"неизвестная ошибка"));
     if(!answer){input.value=content;try{localStorage.setItem(DRAFT_STORAGE_KEY,content);}catch{}}
-  }finally{geminiAbortController=null;saveConversation();setGenerating(false);$("prompt").disabled=false;$("prompt").focus();}
+  }finally{geminiAbortController=null;saveConversation();setGenerating(false);$("prompt").disabled=false;if(voiceAssistantOpen&&answer)speakVoiceReply(answer);else $("prompt").focus();}
 });
 
 $("stopBtn").addEventListener("click",()=>{
@@ -396,21 +435,47 @@ document.addEventListener("visibilitychange",()=>{
   if(document.hidden&&generating){stopRequested=true;try{engine?.interruptGenerate?.();}catch{}}
 });
 
-function startVoiceAssistant(){
-  $("voiceAssistantScreen").hidden=false;$("chat").classList.add("voice-mode");
-  $("voiceScreenStatus").textContent="UNI J готов. Нажми «Начать слушать».";
+function beginVoiceListening(){
+  if(!recognition){$("voiceScreenStatus").textContent="Распознавание речи не поддерживается этим браузером.";return;}
+  if(voiceSpeaking&&"speechSynthesis"in window)window.speechSynthesis.cancel();
+  voiceSpeaking=false;
+  $("voiceScreenStatus").textContent="UNI J слушает…";
+  try{recognition.start();}catch(err){$("voiceScreenStatus").textContent="Микрофон уже активен или занят.";}
 }
-function stopVoiceAssistant(){if(recognition&&$("micBtn").classList.contains("active"))recognition.stop();$("voiceAssistantScreen").hidden=true;$("chat").classList.remove("voice-mode");}
+function speakVoiceReply(text){
+  if(!voiceAssistantOpen||!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window)){
+    if(voiceAssistantOpen)$("voiceScreenStatus").textContent="Ответ готов. Можешь говорить снова.";
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(String(text).slice(0,7000));
+  utterance.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;
+  utterance.rate=1;utterance.pitch=1;voiceSpeaking=true;
+  $("voiceScreenStatus").textContent="UNI J отвечает голосом…";
+  utterance.onend=()=>{voiceSpeaking=false;if(voiceAssistantOpen){$("voiceScreenStatus").textContent="UNI J готов слушать…";setTimeout(beginVoiceListening,350);}};
+  utterance.onerror=()=>{voiceSpeaking=false;if(voiceAssistantOpen)$("voiceScreenStatus").textContent="Ответ готов. Нажми сферу, чтобы говорить снова.";};
+  window.speechSynthesis.speak(utterance);
+}
+function startVoiceAssistant(){
+  voiceAssistantOpen=true;$("voiceAssistantScreen").hidden=false;$("chat").classList.add("voice-mode");
+  $("voiceScreenStatus").textContent="Подключаю голосовой режим UNI J…";
+  beginVoiceListening();
+}
+function stopVoiceAssistant(){
+  voiceAssistantOpen=false;voiceSpeaking=false;
+  if(recognition&&$("micBtn").classList.contains("active"))recognition.stop();
+  if("speechSynthesis"in window)window.speechSynthesis.cancel();
+  $("voiceAssistantScreen").hidden=true;$("chat").classList.remove("voice-mode");
+}
 $("voiceAssistantBtn").addEventListener("click",startVoiceAssistant);
 $("voiceCloseBtn").addEventListener("click",stopVoiceAssistant);
 $("voiceStartBtn").addEventListener("click",()=>{
-  if(!recognition){$("voiceScreenStatus").textContent="Распознавание речи не поддерживается этим браузером.";return;}
-  $("voiceScreenStatus").textContent="UNI J слушает…";
-  try{recognition.start();}catch(err){$("voiceScreenStatus").textContent="Микрофон сейчас занят.";}
+  if(recognition&&$("micBtn").classList.contains("active")){recognition.stop();return;}
+  beginVoiceListening();
 });
 $("micBtn").addEventListener("click",()=>{
   if(!recognition)return;
-  try{if($("micBtn").classList.contains("active"))recognition.stop();else recognition.start();}
+  try{if($("micBtn").classList.contains("active"))recognition.stop();else beginVoiceListening();}
   catch(err){$("voiceScreenStatus").textContent="Микрофон сейчас занят";}
 });
 $("historyToggle").addEventListener("click",openHistory);
