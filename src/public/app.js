@@ -418,7 +418,7 @@ $("chatForm").addEventListener("submit",async e=>{
   if(/(помнишь|вспомни|вспоминаешь|мы обсуждали|я говорил|я рассказывал|что я просил|что ты помнишь)/i.test(content)){
     animateMemorySearch();const found=findMemory(content);setTimeout(()=>{finishMemorySearch();if(found)addMessage("assistant","Ооо, вспомнил! 🤔\n"+found.text);else addMessage("assistant","Блин, такого не нашёл 🤔\nНапомни мне, и если хочешь — попроси сохранить это в память.");},850);return;
   }
-  const unit=chooseUNI(content);manualUNI="";setActiveUNI(unit);
+  const unit=chooseUNI(content);setActiveUNI(unit);
   const bubble=addMessage("assistant",""); 
   const thinkingIndicator=createUNIThinking(unit);setGenerating(true);stopRequested=false;
   let answer="";
