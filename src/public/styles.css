@@ -497,11 +497,11 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 /* OpenAI flower mark replaces the old atom visuals. */
 .mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{position:relative;display:grid;place-items:center;overflow:visible}
 .mini-orb:before,.mini-orb:after,.composer-atom-launcher .atom-core:before,.composer-atom-launcher .atom-core:after,.uni-thinking-mark:before,.uni-thinking-mark:after{display:none!important;content:none!important}
-.mini-orb i,.composer-atom-launcher .atom-core>span:not(.openai-flower){display:none!important}
-.openai-flower{display:block;width:24px;height:24px;color:var(--uni-color,#f4f8ff);position:relative;z-index:2;filter:drop-shadow(0 0 5px var(--uni-color,#8bdcff));animation:openaiFlowerPulse 1.9s ease-in-out infinite}
-.mini-orb .openai-flower{width:27px;height:27px}
-.composer-atom-launcher .atom-core .openai-flower{width:21px;height:21px}
-.uni-thinking-mark .openai-flower{width:23px;height:23px}
+.mini-orb i,.composer-atom-launcher .atom-core>span:not(.bloom-mark){display:none!important}
+.bloom-mark{display:block;width:24px;height:24px;color:var(--uni-color,#f4f8ff);position:relative;z-index:2;filter:drop-shadow(0 0 5px var(--uni-color,#8bdcff));animation:openaiFlowerPulse 1.9s ease-in-out infinite}
+.mini-orb .bloom-mark{width:27px;height:27px}
+.composer-atom-launcher .atom-core .bloom-mark{width:21px;height:21px}
+.uni-thinking-mark .bloom-mark{width:23px;height:23px}
 .logo-electron{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--uni-color,#8bdcff),0 0 10px var(--uni-color,#8bdcff);z-index:3;pointer-events:none}
 .logo-electron-a{animation:openaiElectronA 1.25s linear infinite}
 .logo-electron-b{width:3.5px;height:3.5px;animation:openaiElectronB 1.65s linear infinite}
@@ -514,13 +514,13 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 @keyframes openaiElectronA{from{transform:rotate(0deg) translateX(17px)}to{transform:rotate(360deg) translateX(17px)}}
 @keyframes openaiElectronB{from{transform:rotate(120deg) translateX(15px)}to{transform:rotate(480deg) translateX(15px)}}
 @keyframes openaiElectronC{from{transform:rotate(240deg) translateX(19px)}to{transform:rotate(600deg) translateX(19px)}}
-.chat.thinking .mini-orb .openai-flower{filter:drop-shadow(0 0 9px var(--uni-color)) drop-shadow(0 0 15px var(--uni-color))}
+.chat.thinking .mini-orb .bloom-mark{filter:drop-shadow(0 0 9px var(--uni-color)) drop-shadow(0 0 15px var(--uni-color))}
 .uni-thinking-atom{display:none!important}
-@media(prefers-reduced-motion:reduce){.openai-flower,.logo-electron{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.bloom-mark,.logo-electron{animation:none!important}}
 
 
 /* Original Oxygen six-petal emblem: inspired by a woven flower, not an OpenAI logo. */
-.openai-flower{animation:none!important;filter:none!important;}
+.bloom-mark{animation:none!important;filter:none!important;}
 .mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{animation:oxygenFlowerAura 2.1s ease-in-out infinite;}
 .logo-electron-a{animation:oxygenElectronA 1.3s linear infinite!important;}
 .logo-electron-b{animation:oxygenElectronB 1.7s linear infinite!important;}
@@ -532,7 +532,7 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 @media(prefers-reduced-motion:reduce){.mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark,.logo-electron{animation:none!important}}
 
 /* Interwoven six-strand Oxygen emblem, mirrored weave direction. */
-.openai-flower{animation:none!important;filter:none!important;}
+.bloom-mark{animation:none!important;filter:none!important;}
 
 
 /* No orbiting electrons: keep only the pulsing six-strand mark. */
@@ -540,7 +540,16 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 
 
 /* Slow, gentle breathing pulse for the Oxygen emblem. */
-.openai-flower{animation:oxygenFlowerBreath 4.8s ease-in-out infinite!important;transform-origin:center;}
+.bloom-mark{animation:oxygenFlowerBreath 4.8s ease-in-out infinite!important;transform-origin:center;}
 .mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{animation:oxygenFlowerAura 4.8s ease-in-out infinite!important;}
 @keyframes oxygenFlowerBreath{0%,100%{opacity:.62;transform:scale(.97);filter:drop-shadow(0 0 2px var(--uni-color,#78cfff));}50%{opacity:1;transform:scale(1.025);filter:drop-shadow(0 0 7px var(--uni-color,#78cfff)) drop-shadow(0 0 12px var(--uni-color,#78cfff));}}
-@media(prefers-reduced-motion:reduce){.openai-flower,.mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{animation:none!important;}}
+@media(prefers-reduced-motion:reduce){.bloom-mark,.mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{animation:none!important;}}
+
+
+/* Bloom: original six-petal blue pinwheel mark */
+.bloom-mark{display:block;width:24px;height:24px;color:#55baff;filter:drop-shadow(0 0 5px #329dff99);animation:bloomMarkPulse 4.8s ease-in-out infinite;transform-origin:50% 50%;}
+.mini-orb .bloom-mark{width:27px;height:27px}
+.composer-atom-launcher .atom-core .bloom-mark{width:21px;height:21px}
+.uni-thinking-mark .bloom-mark{width:23px;height:23px}
+@keyframes bloomMarkPulse{0%,100%{opacity:.78;transform:scale(.97)}50%{opacity:1;transform:scale(1.045)}}
+@media(prefers-reduced-motion:reduce){.bloom-mark{animation:none!important}}
