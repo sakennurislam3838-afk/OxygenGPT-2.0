@@ -1,4 +1,4 @@
-// BLOOM · Gemini API runtime
+// BLOOM application runtime
 const $ = (id) => document.getElementById(id);
 let engine = null;
 let enginePromise = null;
@@ -297,9 +297,9 @@ $("modelRetryBtn").addEventListener("click",startBloom);
 
 $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;
-  // Persist the user bubble before clearing the composer, even when Gemini is not ready.
+  // Persist the user bubble before clearing the composer, even when the model is not ready.
   history.push({role:"user",content});addMessage("user",content);input.value="";input.style.height="auto";try{localStorage.removeItem(DRAFT_STORAGE_KEY);}catch{}
-  if(!engine?.gemini){addMessage("assistant","Сообщение сохранено в чате, но Gemini пока не подключён. Нажми «Повторить подключение» — текст не потеряется.");return;}
+  if(!engine?.gemini){addMessage("assistant","Сообщение сохранено в чате, но BLOOM пока не подключён. Нажми «Повторить подключение» — текст не потеряется.");return;}
   const rememberMatch=content.match(/^(?:bloom[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
   if(/^(?:bloom[, ]*)?(?:забудь всё|очисти память)$/i.test(content.trim())){memories=[];saveMemories();addMessage("assistant","Готово, сохранённые воспоминания очищены.");return;}
