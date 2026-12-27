@@ -498,7 +498,7 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 .mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{position:relative;display:grid;place-items:center;overflow:visible}
 .mini-orb:before,.mini-orb:after,.composer-atom-launcher .atom-core:before,.composer-atom-launcher .atom-core:after,.uni-thinking-mark:before,.uni-thinking-mark:after{display:none!important;content:none!important}
 .mini-orb i,.composer-atom-launcher .atom-core>span:not(.openai-flower){display:none!important}
-.openai-flower{display:block;width:24px;height:24px;color:#f4f8ff;position:relative;z-index:2;filter:drop-shadow(0 0 5px var(--uni-color,#8bdcff));animation:openaiFlowerPulse 1.9s ease-in-out infinite}
+.openai-flower{display:block;width:24px;height:24px;color:var(--uni-color,#f4f8ff);position:relative;z-index:2;filter:drop-shadow(0 0 5px var(--uni-color,#8bdcff));animation:openaiFlowerPulse 1.9s ease-in-out infinite}
 .mini-orb .openai-flower{width:27px;height:27px}
 .composer-atom-launcher .atom-core .openai-flower{width:21px;height:21px}
 .uni-thinking-mark .openai-flower{width:23px;height:23px}
