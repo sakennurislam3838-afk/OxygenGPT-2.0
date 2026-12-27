@@ -100,8 +100,19 @@ function renderMemories(){const wrap=$("memoryItems");if(!wrap)return;wrap.repla
 function showMemoryPanel(show=true){$("memoryPanel").hidden=!show;if(show)renderMemories();}
 function memoryTokens(text){return text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu," ").split(/\s+/).filter(w=>w.length>2&&!/[ьъ]/.test(w));}
 function findMemory(query){const q=memoryTokens(query).filter(w=>!/(помнишь|вспомни|вспомнил|память|помни|говорил|обсуждали|такое|это|что|когда|где|как)/.test(w));if(!q.length)return null;let best=null,score=0;for(const item of memories){const words=new Set(memoryTokens(item.text));const hits=q.filter(w=>words.has(w)).length;const ratio=hits/q.length;if(hits>score&&ratio>=0.25){score=hits;best=item;}}return best;}
-function animateMemorySearch(){const chat=$("chat");chat.classList.add("memory-searching");$("memoryPanel").hidden=true;}
-function finishMemorySearch(){ $("chat").classList.remove("memory-searching"); }
+let memoryBookIndicator=null;
+function animateMemorySearch(){
+  const chat=$("chat");chat.classList.add("memory-searching");$("memoryPanel").hidden=true;
+  memoryBookIndicator=document.createElement("div");memoryBookIndicator.className="memory-recall-indicator";
+  const book=document.createElement("span");book.className="memory-recall-book";book.setAttribute("aria-hidden","true");
+  const pages=document.createElement("i");book.append(pages);
+  const label=document.createElement("span");label.textContent="UNI вспоминает…";
+  memoryBookIndicator.append(book,label);$("messages").append(memoryBookIndicator);$("messages").scrollTop=$("messages").scrollHeight;
+}
+function finishMemorySearch(){
+  $("chat").classList.remove("memory-searching");
+  if(memoryBookIndicator){memoryBookIndicator.classList.add("finished");window.setTimeout(()=>memoryBookIndicator?.remove(),220);memoryBookIndicator=null;}
+}
 const state = $("engineState");
 const OXYGEN_QUOTES=[
   {text:"Большие открытия начинаются с правильного вопроса.",author:"OxygenGPT"},
