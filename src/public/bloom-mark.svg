@@ -1,23 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bloom emblem with six interwoven blue ribbons">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Bloom — six interwoven ribbons">
 <defs>
-  <linearGradient id="ribbon" x1="20" y1="12" x2="108" y2="116" gradientUnits="userSpaceOnUse">
-    <stop stop-color="#EAFBFF"/><stop offset=".3" stop-color="#80D9FF"/><stop offset=".68" stop-color="#438EFF"/><stop offset="1" stop-color="#3152D8"/>
+  <linearGradient id="blue" x1="15" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#DDFBFF"/><stop offset=".34" stop-color="#78D7FF"/><stop offset=".72" stop-color="#398BFF"/><stop offset="1" stop-color="#344FE0"/>
   </linearGradient>
-  <filter id="glow" x="-35%" y="-35%" width="170%" height="170%">
-    <feGaussianBlur stdDeviation="1.7" result="blur"/>
-    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  <filter id="softGlow" x="-35%" y="-35%" width="170%" height="170%">
+    <feGaussianBlur stdDeviation="1.6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
-  <path id="loop" d="M64 13 C78 13 88 26 84 40 C81 52 70 62 64 70 C58 62 47 52 44 40 C40 26 50 13 64 13 Z"/>
+  <path id="strand" d="M64 12
+    C78 12 91 23 91 37
+    C91 48 82 55 73 62
+    C64 69 55 76 55 88
+    C55 101 66 111 79 111
+    C91 111 101 102 101 90
+    C101 80 94 72 84 68
+    C73 64 61 63 52 56
+    C43 49 37 40 37 30
+    C37 20 45 13 55 13
+    C59 13 62 13 64 12"/>
+  <mask id="cutA"><rect width="128" height="128" fill="white"/><path d="M49 49 Q64 63 79 49" stroke="black" stroke-width="12" fill="none"/></mask>
 </defs>
-<!-- Six individually readable loops, arranged at equal 60-degree intervals. -->
+<!-- Dark under-stroke keeps every strand distinct on dark and light backgrounds. -->
 <g fill="none" stroke="#07172B" stroke-width="13" stroke-linecap="round" stroke-linejoin="round">
-  <use href="#loop"/><use href="#loop" transform="rotate(60 64 64)"/>
-  <use href="#loop" transform="rotate(120 64 64)"/><use href="#loop" transform="rotate(180 64 64)"/>
-  <use href="#loop" transform="rotate(240 64 64)"/><use href="#loop" transform="rotate(300 64 64)"/>
+  <use href="#strand"/>
+  <use href="#strand" transform="rotate(60 64 64)"/>
+  <use href="#strand" transform="rotate(120 64 64)"/>
+  <use href="#strand" transform="rotate(180 64 64)"/>
+  <use href="#strand" transform="rotate(240 64 64)"/>
+  <use href="#strand" transform="rotate(300 64 64)"/>
 </g>
-<g fill="none" stroke="url(#ribbon)" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)">
-  <use href="#loop"/><use href="#loop" transform="rotate(60 64 64)"/>
-  <use href="#loop" transform="rotate(120 64 64)"/><use href="#loop" transform="rotate(180 64 64)"/>
-  <use href="#loop" transform="rotate(240 64 64)"/><use href="#loop" transform="rotate(300 64 64)"/>
+<g fill="none" stroke="url(#blue)" stroke-width="8.2" stroke-linecap="round" stroke-linejoin="round" filter="url(#softGlow)">
+  <use href="#strand"/>
+  <use href="#strand" transform="rotate(60 64 64)"/>
+  <use href="#strand" transform="rotate(120 64 64)"/>
+  <use href="#strand" transform="rotate(180 64 64)"/>
+  <use href="#strand" transform="rotate(240 64 64)"/>
+  <use href="#strand" transform="rotate(300 64 64)"/>
 </g>
 </svg>
