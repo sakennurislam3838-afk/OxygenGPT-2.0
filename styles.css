@@ -439,3 +439,33 @@ body{background:#080d0a}
  .composer{bottom:7px;border-radius:22px}
  .messages{padding:18px 2px}
 }
+
+
+/* Minimal typewriter greeting: iPhone-style first line, then Windows-style lines. */
+.quote-card.quote-animation{
+ display:flex!important;position:relative;min-height:132px;margin:24px auto 12px;
+ padding:22px 12px;max-width:660px;width:100%;align-items:center;justify-content:center;
+ text-align:center;border:0;border-radius:0;background:transparent;box-shadow:none;
+ opacity:.72;transition:opacity .35s ease;
+}
+.quote-card.quote-animation.quote-visible{opacity:1}
+.quote-card.quote-animation p{
+ margin:0;max-width:620px;color:#edf5f1;font-size:clamp(19px,3.5vw,27px);
+ font-weight:500;line-height:1.45;letter-spacing:-.025em;min-height:2.9em;
+}
+.quote-card.quote-animation.iphone-font p{
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif;
+ font-weight:500;letter-spacing:-.035em;
+}
+.quote-card.quote-animation.windows-font p{
+ font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-weight:500;letter-spacing:-.015em;
+}
+.quote-card.quote-animation p:after{
+ content:"";display:inline-block;width:1px;height:1em;margin-left:4px;
+ vertical-align:-.12em;background:#b8f36b;animation:quoteCaret .85s steps(1,end) infinite;
+}
+.quote-card.quote-animation span{margin-top:10px;color:#91a89a;font-size:10px;letter-spacing:.04em;text-transform:none}
+@keyframes quoteCaret{50%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .quote-card.quote-animation p:after{animation:none}
+}
