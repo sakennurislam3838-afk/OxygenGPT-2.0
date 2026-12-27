@@ -144,7 +144,7 @@ function appendRichInline(parent,text){
 }
 function renderMessage(el, raw){
   let source=String(raw??"");
-  source=source.replace(/(^|\\n)([ \t]*)(\\(?:frac|sqrt|sum|cdot|times|div|left|right|begin|alpha|beta|pi|geq|leq)[^\n]*)(?=$|\\n)/g,(all,start,indent,formula)=>start+indent+"\\"+"("+formula+"\\"+")");
+  source=source.replace(/(^|\n)([ \t]*)(\\(?:frac|sqrt|sum|cdot|times|div|left|right|begin|alpha|beta|pi|geq|leq)[^\n]*)(?=$|\n)/g,(all,start,indent,formula)=>start+indent+"\\"+"("+formula+"\\"+")");
   el.replaceChildren();el.dataset.rawContent=String(raw??"");
   const lines=source.replace(/\r\n?/g,"\n").split("\n");
   let list=null,listType="";
