@@ -13,7 +13,7 @@ app.use(express.json({ limit: "1mb" }));
 app.get("/health", (_req, res) => {
   res.status(200).json({
     status: "ok",
-    service: "OxygenGPT",
+    service: "BLOOM",
     search: SEARXNG_URL ? "searxng-configured" : "wikipedia-fallback"
   });
 });
@@ -139,7 +139,7 @@ app.get("/api/search", async (req, res) => {
   }
   if (!SEARXNG_URL) {
     return res.status(503).json({
-      error: "SearXNG ещё не подключён. Укажите SearXNG_URL в настройках сервера OxygenGPT."
+      error: "SearXNG ещё не подключён. Укажите SearXNG_URL в настройках сервера BLOOM."
     });
   }
 
@@ -157,7 +157,7 @@ app.get("/api/search", async (req, res) => {
   endpoint.searchParams.set("safesearch", "1");
   try {
     const upstream = await fetch(endpoint, {
-      headers: { Accept: "application/json", "User-Agent": "OxygenGPT/2.0 (SearXNG search)" },
+      headers: { Accept: "application/json", "User-Agent": "BLOOM/2.0 (SearXNG search)" },
       signal: AbortSignal.timeout(10000)
     });
     if (!upstream.ok) {
@@ -202,9 +202,9 @@ app.get("/:asset", (req, res, next) => {
 });
 
 app.use((_req, res) => {
-  res.status(404).send("OxygenGPT: page not found");
+  res.status(404).send("BLOOM: page not found");
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`OxygenGPT 2.0 listening on port ${PORT}`);
+  console.log(`BLOOM 2.0 listening on port ${PORT}`);
 });
