@@ -362,3 +362,39 @@ body{
 .gemini-model-select{max-width:180px;min-width:0;padding:8px 9px;border:1px solid #35566e;border-radius:10px;background:#0d1823;color:#dceefa;font:inherit;font-size:10px;outline:none}
 .gemini-model-select:focus{border-color:#55c8ff;box-shadow:0 0 0 2px #55c8ff22}
 @media(max-width:600px){.chat-head{align-items:flex-start;gap:10px;flex-wrap:wrap}.chat-actions{justify-content:flex-start}.gemini-model-select{max-width:165px}}
+
+/* Oxygen UNI visual refresh: Claude-inspired readable typography, active UNI color and voice sphere. */
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;letter-spacing:-.008em}
+.message{font-size:14px;line-height:1.82;letter-spacing:-.012em;max-width:88%}
+.message p{margin:0 0 .72em}.message p:last-child{margin-bottom:0}
+.message h1,.message h2,.message h3{font-size:1.08em;line-height:1.35;margin:.85em 0 .45em;font-weight:700;color:#f3f8ff}
+.message ul,.message ol{margin:.35em 0 .7em;padding-left:1.35em}
+.message li{padding-left:.18em;margin:.22em 0}
+.message blockquote{margin:.45em 0;padding:.2em 0 .2em .85em;border-left:2px solid #55c8ff88;color:#b8c9d8}
+.message code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.9em;background:#071321;border:1px solid #29445a;border-radius:5px;padding:.12em .35em}
+.mini-orb{--uni-color:#55c8ff}
+.mini-orb:before{border:2px solid transparent;border-top-color:#ff6b8a;border-right-color:#ffce67;border-bottom-color:#65e4b3;border-left-color:#6daeff;filter:drop-shadow(0 0 5px #8fcfff);background:transparent}
+.mini-orb:after{border:2px solid transparent;border-top-color:#9d83ff;border-right-color:#55d9ff;border-bottom-color:#f07bc9;border-left-color:#77e0b0;filter:drop-shadow(0 0 5px #a78bff)}
+.mini-orb.thinking:before,.mini-orb.thinking:after{border-top-color:var(--uni-color);border-right-color:color-mix(in srgb,var(--uni-color),white 25%);border-bottom-color:var(--uni-color);border-left-color:color-mix(in srgb,var(--uni-color),white 25%);filter:drop-shadow(0 0 7px var(--uni-color))}
+.thinking-label{display:block;opacity:0;max-height:0;overflow:hidden;transform:translateY(-7px);text-align:center;color:#b7dfff;font-size:12px;letter-spacing:.02em;transition:opacity .28s ease,transform .28s ease,max-height .28s ease,margin .28s ease}
+.thinking-label.visible{opacity:1;max-height:32px;transform:translateY(0);margin:10px 0 2px;animation:thinkingSlide .42s cubic-bezier(.2,.75,.25,1) both}
+@keyframes thinkingSlide{from{opacity:0;transform:translateY(-12px)}to{opacity:1;transform:translateY(0)}}
+.voice-assistant-btn{position:relative;width:44px;height:44px;flex:0 0 44px;border:1px solid #536477;background:radial-gradient(circle at 34% 24%,#303b48,#080c13 62%,#010204);box-shadow:0 0 20px #55c8ff28,inset 0 0 15px #000;overflow:hidden}
+.voice-assistant-core{position:relative;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;gap:5px;background:radial-gradient(circle at 35% 25%,#27323e,#05070b 72%);box-shadow:0 0 13px #55c8ff32}
+.voice-assistant-core i{display:block;width:4px;height:6px;border-radius:50%;background:#f4fbff;box-shadow:0 0 7px #dff6ff;animation:voiceEyes 2.8s ease-in-out infinite}
+.voice-assistant-core i:nth-child(2){animation-delay:.12s}
+.voice-assistant-btn.active{border-color:#8bdcff;box-shadow:0 0 0 4px #55c8ff20,0 0 28px #55c8ff88}
+.voice-assistant-btn.active .voice-assistant-core{transform:scale(1.08);box-shadow:0 0 18px #55c8ff88}
+@keyframes voiceEyes{0%,42%,48%,100%{transform:scaleY(1)}45%{transform:scaleY(.12)}}
+.voice-black-orb{overflow:hidden;box-shadow:0 0 38px #55c8ff35,inset 0 0 22px #000}
+.voice-black-orb span{background:radial-gradient(circle at 35% 25%,#202a34,#030507 72%)}
+.voice-black-orb span:before,.voice-black-orb span:after{content:"";position:absolute;top:43%;width:10px;height:15px;border-radius:50%;background:#f4fbff;box-shadow:0 0 13px #d9f4ff,0 0 26px #55c8ff88;animation:voiceEyes 3.2s ease-in-out infinite}
+.voice-black-orb span:before{left:29%}.voice-black-orb span:after{right:29%;animation-delay:.12s}
+.voice-rainbow{filter:blur(2px);opacity:.9}
+.voice-assistant-screen{backdrop-filter:blur(12px)}
+.voice-assistant-screen p{line-height:1.6}
+.chat.voice-active .voice-black-orb,.chat.voice-mode .voice-black-orb{animation:voicePulse 2.4s ease-in-out infinite}
+.chat.voice-active .voice-rainbow,.chat.voice-mode .voice-rainbow{animation-duration:2.8s}
+@keyframes voicePulse{0%,100%{transform:scale(1);box-shadow:0 0 28px #55c8ff33,inset 0 0 22px #000}50%{transform:scale(1.045);box-shadow:0 0 52px #55c8ff88,inset 0 0 22px #000}}
+@media(max-width:600px){.message{font-size:14px;max-width:96%}.voice-assistant-btn{width:42px;height:42px;flex-basis:42px}}
+@media(prefers-reduced-motion:reduce){.mini-orb:before,.mini-orb:after,.voice-assistant-core i,.voice-black-orb span:before,.voice-black-orb span:after{animation:none!important}}
