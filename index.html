@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#08090d">
+  <meta name="theme-color" content="#0b160f">
   <meta name="description" content="BLOOM — независимый ИИ-проект.">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
@@ -39,20 +39,7 @@
 
     <section class="chat" id="chat">
       <div class="chat-head"><div class="chat-identity">
-        <div class="uni-selector-wrap">
-          <button id="uniSelectorBtn" class="uni-selector-btn" type="button" aria-label="Выбрать ассистента UNI" aria-expanded="false"><span class="mini-orb" id="miniOrb"><i></i></span></button>
-          <div id="uniSelectorMenu" class="uni-selector-menu" hidden>
-            <button type="button" data-uni="K">⚛️ UNI K · Karim · Координатор</button>
-            <button type="button" data-uni="C">🔹 UNI C · Civic · Код</button>
-            <button type="button" data-uni="S">🔷 UNI S · Shon · Анализ</button>
-            <button type="button" data-uni="L">🟣 UNI L · Lora · Творчество</button>
-            <button type="button" data-uni="J">🟡 UNI J · JARVIS · Команды</button>
-            <button type="button" data-uni="Y">🟨 UNI Y · Математика</button>
-            <button type="button" data-uni="V">🔵 UNI V · VAC · Визуал</button>
-            <button type="button" data-uni="M">🩵 UNI M · Morpheus · Уход</button>
-            <button type="button" data-uni="AUTO">Автовыбор</button>
-          </div>
-        </div>
+        <div class="uni-selector-wrap" hidden><button id="uniSelectorBtn" type="button" aria-hidden="true"></button><div id="uniSelectorMenu" hidden></div></div>
         <span><strong>BLOOM</strong><small id="chatModel">Gemini подключается · чат уже открыт</small></span>
       </div><div class="chat-actions"><label class="model-select-label" for="geminiModelSelect">Модель</label><select id="geminiModelSelect" class="gemini-model-select" aria-label="Выбрать модель Gemini"><option value="gemini-helium">Gemini Helium</option><option value="gemini-3.8-flash">Gemini 3.8 Flash</option><option value="gemini-3.6-flash">Gemini 3.6 Flash</option><option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option></select><button id="memoryBtn" class="text-btn" type="button">Память</button><button id="clearBtn" class="text-btn" type="button">Очистить</button></div></div>
       <div class="model-load-indicator"><p id="loadStatus" class="load-status" aria-live="polite">Проверяю подключение к Gemini API…</p><div id="modelProgress" class="model-progress" role="progressbar" aria-label="Подключение к Gemini API" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="modelProgressFill"></span></div><button id="modelRetryBtn" class="model-retry-btn" type="button">Подключить Gemini</button></div>
