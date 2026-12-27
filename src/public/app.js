@@ -172,7 +172,7 @@ restoreConversation();
 try{$("prompt").value=localStorage.getItem(DRAFT_STORAGE_KEY)||"";}catch{}
 function createUNIThinking(unit){
   const row=document.createElement("div");row.className="uni-thinking";row.style.setProperty("--uni-color",unit.color);
-  const atom=document.createElement("span");atom.className="uni-thinking-atom rainbow";
+  const atom=document.createElement("span");atom.className="uni-thinking-atom rainbow";atom.style.setProperty("--uni-color",unit.color);
   const core=document.createElement("i");atom.append(core);
   const label=document.createElement("span");label.className="uni-thinking-text";label.textContent="UNI "+unit.id+" думает…";
   row.append(atom,label);const anchor=$("messages").querySelector(".message.assistant:last-of-type");if(anchor&&anchor.nextSibling)anchor.parentNode.insertBefore(row,anchor.nextSibling);else $("messages").append(row);$("messages").scrollTop=$("messages").scrollHeight;
@@ -211,7 +211,7 @@ const UNI_CONFIG={
   J:{name:"JARVIS",color:"#ffd34d",terms:/$a^/},
   Y:{name:"UNI Y",color:"#ffd34d",terms:/(алгебр|геометр|уравнен|неравенств|вычисл|корень|процент|дроб|функци|график|теорем|доказательств|треугольник|угол|площадь|периметр|математ|посчитай)/iu},
   V:{name:"VAC",color:"#55a8ff",terms:/(визуал|изображ|картин|цвет|логотип|анимац|интерфейс|макет|композици|иллюстрац|дизайн)/iu},
-  M:{name:"Morpheus",color:"#55d9c8",terms:/(космет|уход|кож|макияж|ингредиент|состав крем|уходов)/iu}
+  M:{name:"Morpheus",color:"#55d9c8",terms:/(космет|уход|кож|макияж|ингредиент|состав крем|уходов|тоник|тонер|лосьон|сыворот|крем|молочк|мицелляр|очищени|умыван|spf|солнцезащит|маска для лиц|бальзам для губ)/iu}
 };
 function chooseUNI(text){
   if(manualUNI&&manualUNI!=="J"&&manualUNI!=="K"&&UNI_CONFIG[manualUNI])return {id:manualUNI,...UNI_CONFIG[manualUNI]};
@@ -219,7 +219,7 @@ function chooseUNI(text){
   const value=String(text||"");
   const mathTask=/(?:реши(?:ть)?|вычисли(?:ть)?|найди|найти|упрости(?:ть)?|рассчитай|рассчитать).{0,55}(?:[0-9xуy()+\-*/=^√]|уравнен|дроб|процент|корен|угол|площад|периметр)|(?:\d\s*[xуy]\s*[+\-*/=]|\d\s*[+\-*/]\s*\d|[xуy]\s*[=<>])/iu.test(value);
   if(mathTask||UNI_CONFIG.Y.terms.test(value))return {id:"Y",...UNI_CONFIG.Y};
-  const ordered=["C","V","M","L","S"];
+  const ordered=["M","C","V","L","S"];
   for(const id of ordered){const unit=UNI_CONFIG[id];if(unit.terms.test(value))return {id,...unit};}
   return {id:"K",name:"Karim",color:"#f5b82e"};
 }
@@ -227,7 +227,7 @@ function setActiveUNI(unit){
   activeUNI=unit;
   const orb=$("miniOrb");
   if(orb){
-    orb.style.setProperty("--uni-color",unit.color);
+    orb.style.setProperty("--uni-color",unit.color);orb.dataset.uni=unit.id;
     orb.title=unit.id==="K"?"Karim":"UNI "+unit.id+" · "+unit.name;
     orb.classList.remove("uni-rainbow");
     void orb.offsetWidth;
