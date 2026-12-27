@@ -553,3 +553,11 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 .uni-thinking-mark .bloom-mark{width:23px;height:23px}
 @keyframes bloomMarkPulse{0%,100%{opacity:.78;transform:scale(.97)}50%{opacity:1;transform:scale(1.045)}}
 @media(prefers-reduced-motion:reduce){.bloom-mark{animation:none!important}}
+
+
+/* Bloom emblem: six curved blades around a central hexagon. */
+.brand-mark{display:grid;place-items:center;overflow:visible;border:0;background:transparent;box-shadow:0 0 20px #399dff22;border-radius:0;color:transparent}
+.brand-mark .bloom-mark{width:100%;height:100%;display:block;filter:drop-shadow(0 0 5px #399dff66)}
+.bloom-mark{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 5px #399dff44)}
+.mini-orb .bloom-mark{padding:5px}
+.atom-core .bloom-mark{padding:2px}
