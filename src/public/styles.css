@@ -416,3 +416,9 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 @keyframes uniThinkingIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 @keyframes uniThinkingPulse{0%,100%{opacity:.62}50%{opacity:1;color:#f0f7ff}}
 @media(prefers-reduced-motion:reduce){.uni-thinking-atom,.uni-thinking-text{animation:none!important}}
+
+
+/* Readable mathematical notation in UNI answers */
+.message mjx-container{color:#f2f7ff!important;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.message mjx-container[display="true"]{margin:.7em 0!important;text-align:left!important}
+.message mjx-math{font-size:1.02em}
