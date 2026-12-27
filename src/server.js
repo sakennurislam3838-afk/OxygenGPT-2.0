@@ -275,7 +275,8 @@ const publicAssets = new Set([
   "styles.css",
   "sw.js",
   "manifest.webmanifest",
-  "icon.svg"
+  "icon.svg",
+  "bloom-mark.svg"
 ]);
 
 app.get("/:asset", (req, res, next) => {
