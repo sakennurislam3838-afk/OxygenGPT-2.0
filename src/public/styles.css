@@ -561,3 +561,17 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 .bloom-mark{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 0 5px #399dff44)}
 .mini-orb .bloom-mark{padding:5px}
 .atom-core .bloom-mark{padding:2px}
+
+/* Bloom rotor emblem: one consistent mark across Oxygen UNI */
+.bloom-mark{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 7px #55bfff88);animation:bloomPulse 5s ease-in-out infinite}
+@keyframes bloomPulse{0%,100%{filter:drop-shadow(0 0 5px #55bfff55)}50%{filter:drop-shadow(0 0 13px #55bfffaa)}}
+.brand-mark{border:0;border-radius:50%;background:transparent;box-shadow:none;padding:0;width:34px;height:34px;overflow:visible}
+.brand-mark .bloom-mark{width:100%;height:100%}
+.mini-orb{background:transparent!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+.mini-orb .bloom-mark{width:100%;height:100%}
+.mini-orb:before,.mini-orb:after{content:none!important;display:none!important}
+.composer-atom-launcher .atom-core{width:34px;height:34px;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;display:grid;place-items:center;overflow:visible}
+.composer-atom-launcher .atom-core .bloom-mark{width:100%;height:100%}
+.composer-atom-launcher .atom-core:before,.composer-atom-launcher .atom-core:after{content:none!important;display:none!important}
+.chat.thinking .atom-core,.chat.voice-active .atom-core,.atom-launcher.open .atom-core{animation:none;box-shadow:none;border-color:transparent}
+@media(prefers-reduced-motion:reduce){.bloom-mark{animation:none}}
