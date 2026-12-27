@@ -387,15 +387,15 @@ async function startKarim(){
       if(!response.ok)throw new Error(status.error||"Сервер Gemini недоступен");
       if(!status.configured)throw new Error("Gemini API не настроен на сервере. Проверьте GEMINI_API_KEY в переменных окружения.");
       engine={gemini:true,base};
-      setState("Gemini подключён",true);
+      setState("Система готова",true);
       $("chatModel").textContent="Gemini · "+(GEMINI_MODEL_OPTIONS.find(item=>item.id===selectedGeminiModel)?.label||selectedGeminiModel);
-      $("loadStatus").textContent="Gemini подключён. Карим готов отвечать через Gemini.";
+      $("loadStatus").textContent="Готово. Oxygen UNI готов отвечать.";
       $("modelRetryBtn").hidden=true;
       $("welcome").hidden=true;$("chat").hidden=false;
     }catch(error){
       enginePromise=null;
-      setState("Gemini недоступен");
-      $("chatModel").textContent="Gemini API · нет соединения";
+      setState("Нет соединения");
+      $("chatModel").textContent="Нет соединения";
       $("loadStatus").textContent="Не удалось подключить Gemini: "+(error?.message||"ошибка соединения");
       $("modelRetryBtn").hidden=false;
       $("modelRetryBtn").textContent="Повторить подключение Gemini";
