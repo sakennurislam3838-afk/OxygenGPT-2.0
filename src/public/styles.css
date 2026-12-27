@@ -537,3 +537,10 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 
 /* No orbiting electrons: keep only the pulsing six-strand mark. */
 .logo-electron,.uni-electron{display:none!important;animation:none!important;}
+
+
+/* Slow, gentle breathing pulse for the Oxygen emblem. */
+.openai-flower{animation:oxygenFlowerBreath 4.8s ease-in-out infinite!important;transform-origin:center;}
+.mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{animation:oxygenFlowerAura 4.8s ease-in-out infinite!important;}
+@keyframes oxygenFlowerBreath{0%,100%{opacity:.62;transform:scale(.97);filter:drop-shadow(0 0 2px var(--uni-color,#78cfff));}50%{opacity:1;transform:scale(1.025);filter:drop-shadow(0 0 7px var(--uni-color,#78cfff)) drop-shadow(0 0 12px var(--uni-color,#78cfff));}}
+@media(prefers-reduced-motion:reduce){.openai-flower,.mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{animation:none!important;}}
