@@ -508,8 +508,7 @@ document.addEventListener("visibilitychange",()=>{
 
 function beginVoiceListening(){
   if(!recognition){$("voiceScreenStatus").textContent="Распознавание речи не поддерживается этим браузером.";return;}
-  if(voiceSpeaking&&"speechSynthesis"in window)window.speechSynthesis.cancel();
-  voiceSpeaking=false;
+  stopJarvisAudio();
   $("voiceScreenStatus").textContent="UNI J слушает…";
   try{recognition.start();}catch(err){$("voiceScreenStatus").textContent="Микрофон уже активен или занят.";}
 }
@@ -522,7 +521,47 @@ function pickJarvisVoice(lang){
   return voices.find(v=>male.test(v.name)&&british(v))||voices.find(v=>male.test(v.name))||null;
 }
 if("speechSynthesis"in window)window.speechSynthesis.getVoices();
-function speakVoiceReply(text){
+// Голос Charon (Gemini TTS) с лёгким металлическим отзвуком. Если он недоступен — голос телефона.
+let jarvisAudio=null,jarvisSource=null,jarvisAbort=null,jarvisTurn=0;
+function unlockJarvisAudio(){
+  const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+  if(!jarvisAudio)jarvisAudio=new Ctx();
+  if(jarvisAudio.state==="suspended")jarvisAudio.resume().catch(()=>{});
+}
+function stopJarvisAudio(){
+  jarvisTurn++;
+  try{jarvisAbort?.abort();}catch{}
+  if(jarvisSource){jarvisSource.onended=null;try{jarvisSource.stop();}catch{}jarvisSource=null;}
+  if("speechSynthesis"in window)window.speechSynthesis.cancel();
+  voiceSpeaking=false;
+}
+async function speakVoiceReply(text){
+  if(!voiceAssistantOpen)return;
+  stopJarvisAudio();const turn=jarvisTurn;
+  const clean=String(text).replace(/```[\s\S]*?```/g," ").replace(/[*_`#>]/g,"").replace(/https?:\/\/\S+/g,"").trim().slice(0,1200);
+  if(!jarvisAudio||!engine?.base||!clean)return speakDeviceReply(text);
+  voiceSpeaking=true;$("voiceScreenStatus").textContent="UNI J готовит голос…";
+  try{
+    jarvisAbort=new AbortController();
+    const response=await fetch(new URL("/api/tts",engine.base),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:clean}),signal:jarvisAbort.signal});
+    if(!response.ok)throw new Error("TTS HTTP "+response.status);
+    const buffer=await jarvisAudio.decodeAudioData(await response.arrayBuffer());
+    if(turn!==jarvisTurn||!voiceAssistantOpen)return;
+    if(jarvisAudio.state!=="running")await Promise.race([jarvisAudio.resume(),new Promise(done=>setTimeout(done,800))]);
+    if(jarvisAudio.state!=="running")throw new Error("Audio is blocked");
+    const source=jarvisAudio.createBufferSource();source.buffer=buffer;
+    const echo=jarvisAudio.createDelay();echo.delayTime.value=0.012;
+    const mix=jarvisAudio.createGain();mix.gain.value=0.28;
+    source.connect(jarvisAudio.destination);source.connect(echo);echo.connect(mix);mix.connect(jarvisAudio.destination);
+    source.onended=()=>{jarvisSource=null;voiceSpeaking=false;if(voiceAssistantOpen){$("voiceScreenStatus").textContent="UNI J готов слушать…";setTimeout(beginVoiceListening,350);}};
+    jarvisSource=source;$("voiceScreenStatus").textContent="UNI J отвечает голосом…";source.start();
+  }catch(err){
+    if(turn!==jarvisTurn||!voiceAssistantOpen)return;
+    console.warn("JARVIS voice unavailable",err);voiceSpeaking=false;speakDeviceReply(text);
+  }
+}
+
+function speakDeviceReply(text){
   if(!voiceAssistantOpen||!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window)){
     if(voiceAssistantOpen)$("voiceScreenStatus").textContent="Ответ готов. Можешь говорить снова.";
     return;
@@ -538,12 +577,13 @@ function speakVoiceReply(text){
   window.speechSynthesis.speak(utterance);
 }
 function startVoiceAssistant(){
+  unlockJarvisAudio();
   voiceAssistantOpen=true;$("voiceAssistantScreen").hidden=false;$("chat").classList.add("voice-mode");
   $("voiceScreenStatus").textContent="Подключаю голосовой режим UNI J…";
   beginVoiceListening();
 }
 function stopVoiceAssistant(){
-  voiceAssistantOpen=false;voiceSpeaking=false;
+  voiceAssistantOpen=false;stopJarvisAudio();
   if(recognition&&$("micBtn").classList.contains("active"))recognition.stop();
   if("speechSynthesis"in window)window.speechSynthesis.cancel();
   $("voiceAssistantScreen").hidden=true;$("chat").classList.remove("voice-mode");

@@ -146,6 +146,52 @@ app.post("/api/gemini", async (req, res) => {
   return res.status(429).json({ error: "У всех настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
 });
 
+// Natural voice for UNI J. Keys stay on the server and are never logged.
+const TTS_MODELS = Object.freeze(["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"]);
+const TTS_VOICE = "Charon";
+
+app.post("/api/tts", async (req, res) => {
+  if (!allowGeminiRequest(req)) return res.status(429).json({ error: "Слишком много запросов." });
+  const text = String(req.body?.text || "").trim().slice(0, 1200);
+  if (!text) return res.status(400).json({ error: "Нет текста для озвучки." });
+  const keys = [...new Set([...GEMINI_MODELS].reverse().map(geminiKey).filter(Boolean))];
+  if (!keys.length) return res.status(503).json({ error: "Gemini не настроен на сервере." });
+  const deadline = AbortSignal.timeout(30000);
+
+  for (const model of TTS_MODELS) {
+    for (const key of keys) {
+      try {
+        const upstream = await fetch(
+          "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text, speech_metadata: { style: "calm, precise, polite AI butler, low and measured" } }] }],
+              generationConfig: { responseModalities: ["AUDIO"], speechConfig: { voiceConfig: { voice: TTS_VOICE } } }
+            }),
+            signal: deadline
+          }
+        );
+        const payload = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          console.error("Gemini TTS error:", model, upstream.status, String(payload?.error?.status || ""));
+          if (upstream.status === 400 || upstream.status === 404) break; // this model will not work with another key
+          continue;
+        }
+        const data = payload?.candidates?.[0]?.content?.parts?.find(part => part.inlineData)?.inlineData?.data;
+        if (!data) { console.error("Gemini TTS returned no audio:", model); break; }
+        res.set("Cache-Control", "no-store");
+        return res.type("audio/wav").send(Buffer.from(data, "base64"));
+      } catch (error) {
+        console.error("Gemini TTS request failed:", model, error?.name || "Error");
+        if (deadline.aborted) return res.status(504).json({ error: "Озвучка не ответила вовремя." });
+      }
+    }
+  }
+  return res.status(502).json({ error: "Голос Gemini сейчас недоступен." });
+});
+
 // Search through SearXNG. No API key is used.
 app.get("/api/search", async (req, res) => {
   const query = String(req.query.q || "").trim().slice(0, 300);
