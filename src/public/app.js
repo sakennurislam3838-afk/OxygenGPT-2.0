@@ -422,6 +422,10 @@ async function imageFileToGeminiPart(file){
 $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=$("prompt");const typedContent=input.value.trim();if(generating||(!typedContent&&!selectedAttachments.length))return;
   const attachments=selectedAttachments.slice();
+  if(attachments.length&&!attachments.some(file=>file.type.startsWith("image/"))){
+    addMessage("assistant","Пока Oxygen UNI анализирует только изображения JPEG, PNG и WEBP. Документы и другие файлы пока не распознаются.");
+    return;
+  }
   const content=typedContent||"Проанализируй прикреплённое изображение и опиши, что на нём.";
   const visibleContent=attachments.length?content+"\n\nПрикреплено изображений: "+attachments.filter(file=>file.type.startsWith("image/")).length:content;
   history.push({role:"user",content:visibleContent});addMessage("user",visibleContent);input.value="";input.style.height="auto";try{localStorage.removeItem(DRAFT_STORAGE_KEY);}catch{}
