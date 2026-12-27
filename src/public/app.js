@@ -157,6 +157,15 @@ function renderMessage(el, raw){
 function addMessage(role,content){const el=document.createElement("div");el.className="message "+role;renderMessage(el,content);$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight;saveConversation();return el;}
 restoreConversation();
 try{$("prompt").value=localStorage.getItem(DRAFT_STORAGE_KEY)||"";}catch{}
+function createUNIThinking(unit){
+  const row=document.createElement("div");row.className="uni-thinking";row.style.setProperty("--uni-color",unit.color);
+  const atom=document.createElement("span");atom.className="uni-thinking-atom rainbow";
+  const core=document.createElement("i");atom.append(core);
+  const label=document.createElement("span");label.className="uni-thinking-text";label.textContent="UNI "+unit.id+" думает…";
+  row.append(atom,label);$("messages").append(row);$("messages").scrollTop=$("messages").scrollHeight;
+  window.setTimeout(()=>{atom.classList.remove("rainbow");atom.classList.add("selected");},650);
+  return row;
+}
 function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=false;$("chat").classList.toggle("thinking",value);const label=$("thinkingLabel");if(label){label.textContent="UNI "+activeUNI.id+" думает…";label.classList.toggle("visible",value);}if(value)setOrbMode("thinking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
 function setOrbMode(mode){$("miniOrb").classList.remove("listening","thinking");if(mode)$("miniOrb").classList.add(mode);}
 function setupRecognition(){
@@ -367,6 +376,7 @@ $("chatForm").addEventListener("submit",async e=>{
     animateMemorySearch();const found=findMemory(content);setTimeout(()=>{finishMemorySearch();if(found)addMessage("assistant","Ооо, вспомнил! 🤔\n"+found.text);else addMessage("assistant","Блин, такого не нашёл 🤔\nНапомни мне, и если хочешь — попроси сохранить это в память.");},850);return;
   }
   const unit=chooseUNI(content);setActiveUNI(unit);
+  const thinkingIndicator=createUNIThinking(unit);
   const bubble=addMessage("assistant","");setGenerating(true);stopRequested=false;
   let answer="";
   try{
@@ -411,7 +421,7 @@ $("chatForm").addEventListener("submit",async e=>{
   }catch(err){
     renderMessage(bubble,answer?answer+"\n\n[Генерация остановлена]":(engine?.gemini?"Ошибка Gemini: ":"Ошибка генерации: ")+(err?.message||"неизвестная ошибка"));
     if(!answer){input.value=content;try{localStorage.setItem(DRAFT_STORAGE_KEY,content);}catch{}}
-  }finally{geminiAbortController=null;saveConversation();setGenerating(false);$("prompt").disabled=false;if(voiceAssistantOpen&&answer)speakVoiceReply(answer);else $("prompt").focus();}
+  }finally{geminiAbortController=null;saveConversation();setGenerating(false);thinkingIndicator.remove();$("prompt").disabled=false;if(voiceAssistantOpen&&answer)speakVoiceReply(answer);else $("prompt").focus();}
 });
 
 $("stopBtn").addEventListener("click",()=>{
