@@ -17,13 +17,13 @@
     C91 109 79 120 64 120"/>
 </defs>
 <!-- Dark separation edge -->
-<g fill="none" stroke="#06172B" stroke-width="9" stroke-linecap="butt" stroke-linejoin="round">
+<g fill="none" stroke="#06172B" stroke-width="6.5" stroke-linecap="butt" stroke-linejoin="round">
   <use href="#strand"/><use href="#strand" transform="rotate(60 64 64)"/>
   <use href="#strand" transform="rotate(120 64 64)"/><use href="#strand" transform="rotate(180 64 64)"/>
   <use href="#strand" transform="rotate(240 64 64)"/><use href="#strand" transform="rotate(300 64 64)"/>
 </g>
 <!-- Six broad blue ribbons -->
-<g fill="none" stroke="url(#bloom)" stroke-width="6.2" stroke-linecap="butt" stroke-linejoin="round" filter="url(#glow)">
+<g fill="none" stroke="url(#bloom)" stroke-width="4.5" stroke-linecap="butt" stroke-linejoin="round" filter="url(#glow)">
   <use href="#strand"/><use href="#strand" transform="rotate(60 64 64)"/>
   <use href="#strand" transform="rotate(120 64 64)"/><use href="#strand" transform="rotate(180 64 64)"/>
   <use href="#strand" transform="rotate(240 64 64)"/><use href="#strand" transform="rotate(300 64 64)"/>
