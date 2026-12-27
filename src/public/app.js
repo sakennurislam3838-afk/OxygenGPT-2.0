@@ -133,7 +133,7 @@ function appendInlineMarkdown(parent, text){
   if(cursor<text.length)parent.append(document.createTextNode(text.slice(cursor)));
 }
 function appendRichInline(parent,text){
-  const mathPattern=/(\\\\\\([\\s\\S]+?\\\\\\)|\\\\\\[[\\s\\S]+?\\\\\\]|\\$\\$[\\s\\S]+?\\$\\$|\\$[^$\\n]+\\$)/g;
+  const mathPattern=/(\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|\$\$[\s\S]+?\$\$|\$[^$\n]+\$)/g;
   let cursor=0,match;
   while((match=mathPattern.exec(text))){
     if(match.index>cursor)appendInlineMarkdown(parent,text.slice(cursor,match.index));
@@ -143,7 +143,8 @@ function appendRichInline(parent,text){
   if(cursor<text.length)appendInlineMarkdown(parent,text.slice(cursor));
 }
 function renderMessage(el, raw){
-  const source=String(raw??"").replace(/(^|\\n)([ \\t]*)(\\\\(?:frac|sqrt|sum|cdot|times|div|left|right|begin|alpha|beta|pi|geq|leq)[^\\n]*)(?=$|\\n)/g,(all,start,indent,formula)=>start+indent+"\\\\("+formula+"\\\\)");
+  let source=String(raw??"");
+  source=source.replace(/(^|\\n)([ \t]*)(\\(?:frac|sqrt|sum|cdot|times|div|left|right|begin|alpha|beta|pi|geq|leq)[^\n]*)(?=$|\\n)/g,(all,start,indent,formula)=>start+indent+"\\"+"("+formula+"\\"+")");
   el.replaceChildren();el.dataset.rawContent=String(raw??"");
   const lines=source.replace(/\r\n?/g,"\n").split("\n");
   let list=null,listType="";
