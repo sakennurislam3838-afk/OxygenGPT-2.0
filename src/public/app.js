@@ -214,10 +214,12 @@ const UNI_CONFIG={
   M:{name:"Morpheus",color:"#55d9c8",terms:/(космет|уход|кож|макияж|ингредиент|состав крем|уходов)/iu}
 };
 function chooseUNI(text){
-  if(manualUNI&&manualUNI!=="J"&&UNI_CONFIG[manualUNI])return {id:manualUNI,...UNI_CONFIG[manualUNI]};
-  // Route by the action requested, not by speaking style or a subject label alone.
+  if(manualUNI&&manualUNI!=="J"&&manualUNI!=="K"&&UNI_CONFIG[manualUNI])return {id:manualUNI,...UNI_CONFIG[manualUNI]};
+  // Detect a math task from both its wording and the actual expression.
   const value=String(text||"");
-  const ordered=["Y","C","V","M","L","S"];
+  const mathTask=/(?:реши(?:ть)?|вычисли(?:ть)?|найди|найти|упрости(?:ть)?|рассчитай|рассчитать).{0,55}(?:[0-9xуy()+\-*/=^√]|уравнен|дроб|процент|корен|угол|площад|периметр)|(?:\d\s*[xуy]\s*[+\-*/=]|\d\s*[+\-*/]\s*\d|[xуy]\s*[=<>])/iu.test(value);
+  if(mathTask||UNI_CONFIG.Y.terms.test(value))return {id:"Y",...UNI_CONFIG.Y};
+  const ordered=["C","V","M","L","S"];
   for(const id of ordered){const unit=UNI_CONFIG[id];if(unit.terms.test(value))return {id,...unit};}
   return {id:"K",name:"Karim",color:"#f5b82e"};
 }
@@ -228,7 +230,7 @@ function setActiveUNI(unit){
 $("uniSelectorBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("uniSelectorMenu");menu.hidden=!menu.hidden;$("uniSelectorBtn").setAttribute("aria-expanded",String(!menu.hidden));});
 $("uniSelectorMenu").addEventListener("click",e=>{
  const button=e.target.closest("button[data-uni]");if(!button)return;
- const id=button.dataset.uni;manualUNI=id==="AUTO"?"":id;
+ const id=button.dataset.uni;manualUNI=(id==="AUTO"||id==="K")?"":id;
  const unit=id==="AUTO"?{id:"K",name:"Karim",color:"#55c8ff"}:id==="K"?{id:"K",name:"Karim",color:"#55c8ff"}:{id,...UNI_CONFIG[id]};
  setActiveUNI(unit);$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
 });
@@ -391,7 +393,7 @@ $("chatForm").addEventListener("submit",async e=>{
   if(/(помнишь|вспомни|вспоминаешь|мы обсуждали|я говорил|я рассказывал|что я просил|что ты помнишь)/i.test(content)){
     animateMemorySearch();const found=findMemory(content);setTimeout(()=>{finishMemorySearch();if(found)addMessage("assistant","Ооо, вспомнил! 🤔\n"+found.text);else addMessage("assistant","Блин, такого не нашёл 🤔\nНапомни мне, и если хочешь — попроси сохранить это в память.");},850);return;
   }
-  const unit=chooseUNI(content);setActiveUNI(unit);
+  const unit=chooseUNI(content);manualUNI="";setActiveUNI(unit);
   const bubble=addMessage("assistant",""); 
   const thinkingIndicator=createUNIThinking(unit);setGenerating(true);stopRequested=false;
   let answer="";
