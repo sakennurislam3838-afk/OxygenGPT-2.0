@@ -493,3 +493,27 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 @keyframes memoryBookRight{from{transform:rotateY(0)}to{transform:rotateY(48deg)}}
 @keyframes memoryRecallIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.memory-recall-book:before,.memory-recall-book:after{animation:none!important}}
+
+/* OpenAI flower mark replaces the old atom visuals. */
+.mini-orb,.composer-atom-launcher .atom-core,.uni-thinking-mark{position:relative;display:grid;place-items:center;overflow:visible}
+.mini-orb:before,.mini-orb:after,.composer-atom-launcher .atom-core:before,.composer-atom-launcher .atom-core:after,.uni-thinking-mark:before,.uni-thinking-mark:after{display:none!important;content:none!important}
+.mini-orb i,.composer-atom-launcher .atom-core>span:not(.openai-flower){display:none!important}
+.openai-flower{display:block;width:24px;height:24px;color:#f4f8ff;position:relative;z-index:2;filter:drop-shadow(0 0 5px var(--uni-color,#8bdcff));animation:openaiFlowerPulse 1.9s ease-in-out infinite}
+.mini-orb .openai-flower{width:27px;height:27px}
+.composer-atom-launcher .atom-core .openai-flower{width:21px;height:21px}
+.uni-thinking-mark .openai-flower{width:23px;height:23px}
+.logo-electron{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#fff;box-shadow:0 0 6px var(--uni-color,#8bdcff),0 0 10px var(--uni-color,#8bdcff);z-index:3;pointer-events:none}
+.logo-electron-a{animation:openaiElectronA 1.25s linear infinite}
+.logo-electron-b{width:3.5px;height:3.5px;animation:openaiElectronB 1.65s linear infinite}
+.logo-electron-c{width:3.5px;height:3.5px;animation:openaiElectronC 2.05s linear infinite}
+.uni-thinking-mark{width:29px;height:29px;flex:0 0 29px}
+.uni-thinking-mark .logo-electron{width:3.5px;height:3.5px}
+.mini-orb .logo-electron{width:3.5px;height:3.5px}
+.composer-atom-launcher .atom-core .logo-electron{width:3px;height:3px}
+@keyframes openaiFlowerPulse{0%,100%{transform:scale(.94);opacity:.84}50%{transform:scale(1.08);opacity:1}}
+@keyframes openaiElectronA{from{transform:rotate(0deg) translateX(17px)}to{transform:rotate(360deg) translateX(17px)}}
+@keyframes openaiElectronB{from{transform:rotate(120deg) translateX(15px)}to{transform:rotate(480deg) translateX(15px)}}
+@keyframes openaiElectronC{from{transform:rotate(240deg) translateX(19px)}to{transform:rotate(600deg) translateX(19px)}}
+.chat.thinking .mini-orb .openai-flower{filter:drop-shadow(0 0 9px var(--uni-color)) drop-shadow(0 0 15px var(--uni-color))}
+.uni-thinking-atom{display:none!important}
+@media(prefers-reduced-motion:reduce){.openai-flower,.logo-electron{animation:none!important}}
