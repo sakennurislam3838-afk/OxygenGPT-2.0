@@ -183,11 +183,10 @@ restoreConversation();
 try{$("prompt").value=localStorage.getItem(DRAFT_STORAGE_KEY)||"";}catch{}
 function createUNIThinking(unit){
   const row=document.createElement("div");row.className="uni-thinking";row.style.setProperty("--uni-color",unit.color);
-  const atom=document.createElement("span");atom.className="uni-thinking-atom rainbow";atom.style.setProperty("--uni-color",unit.color);
-  const core=document.createElement("i");const electronA=document.createElement("b");electronA.className="uni-electron uni-electron-a";const electronB=document.createElement("b");electronB.className="uni-electron uni-electron-b";const electronC=document.createElement("b");electronC.className="uni-electron uni-electron-c";atom.append(core,electronA,electronB,electronC);
+  const mark=document.createElement("span");mark.className="uni-thinking-mark";mark.style.setProperty("--uni-color",unit.color);
+  mark.innerHTML="<svg class=\"openai-flower\" viewBox=\"0 0 32 32\" aria-hidden=\"true\"><g fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 16 C8.5 16 7 9.5 11.5 6.5 C15.5 4 20 8.5 16 16\"/><path d=\"M16 16 C8.5 16 7 9.5 11.5 6.5 C15.5 4 20 8.5 16 16\" transform=\"rotate(60 16 16)\"/><path d=\"M16 16 C8.5 16 7 9.5 11.5 6.5 C15.5 4 20 8.5 16 16\" transform=\"rotate(120 16 16)\"/><path d=\"M16 16 C8.5 16 7 9.5 11.5 6.5 C15.5 4 20 8.5 16 16\" transform=\"rotate(180 16 16)\"/><path d=\"M16 16 C8.5 16 7 9.5 11.5 6.5 C15.5 4 20 8.5 16 16\" transform=\"rotate(240 16 16)\"/><path d=\"M16 16 C8.5 16 7 9.5 11.5 6.5 C15.5 4 20 8.5 16 16\" transform=\"rotate(300 16 16)\"/></g></svg><b class=\"logo-electron logo-electron-a\"></b><b class=\"logo-electron logo-electron-b\"></b><b class=\"logo-electron logo-electron-c\"></b>";
   const label=document.createElement("span");label.className="uni-thinking-text";label.textContent="UNI "+unit.id+" думает…";
-  row.append(atom,label);const anchor=$("messages").querySelector(".message.assistant:last-of-type");if(anchor&&anchor.nextSibling)anchor.parentNode.insertBefore(row,anchor.nextSibling);else $("messages").append(row);$("messages").scrollTop=$("messages").scrollHeight;
-  window.setTimeout(()=>{atom.classList.remove("rainbow");atom.classList.add("selected");},650);
+  row.append(mark,label);const anchor=$("messages").querySelector(".message.assistant:last-of-type");if(anchor&&anchor.nextSibling)anchor.parentNode.insertBefore(row,anchor.nextSibling);else $("messages").append(row);$("messages").scrollTop=$("messages").scrollHeight;
   return row;
 }
 function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=false;$("chat").classList.toggle("thinking",value);if(!$("micBtn").classList.contains("active"))setOrbMode("");}
