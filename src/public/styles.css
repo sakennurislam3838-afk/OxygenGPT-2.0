@@ -468,16 +468,17 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 
 /* Keep every message atom in motion for the full response, with visible orbiting electrons. */
 .uni-thinking-atom.selected{animation:uniThinkingSpin 2.1s linear infinite!important}
-.uni-thinking-atom.selected:before{animation:uniRingSpin 2.8s linear infinite!important}
-.uni-thinking-atom.selected:after{animation:uniRingSpin 1.9s linear infinite reverse!important}
+.uni-thinking-atom.selected:before,.uni-thinking-atom.selected:after{animation:none!important}
 .uni-thinking-atom:before,.uni-thinking-atom:after{transform-origin:50% 50%}
 .uni-electron{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#fff;box-shadow:0 0 7px var(--uni-color),0 0 11px var(--uni-color);pointer-events:none}
 .uni-electron-a{animation:uniElectronOrbitA 1.35s linear infinite}
 .uni-electron-b{width:4px;height:4px;animation:uniElectronOrbitB 1.8s linear infinite}
+.uni-electron-c{width:4px;height:4px;animation:uniElectronOrbitC 2.25s linear infinite}
 .uni-thinking-atom.selected .uni-electron{background:#fff;box-shadow:0 0 7px var(--uni-color),0 0 12px var(--uni-color)}
 @keyframes uniRingSpin{to{transform:rotate(360deg)}}
 @keyframes uniElectronOrbitA{from{transform:rotate(0deg) translateX(13px) rotate(0deg)}to{transform:rotate(360deg) translateX(13px) rotate(-360deg)}}
 @keyframes uniElectronOrbitB{from{transform:rotate(180deg) translateX(11px) rotate(-180deg)}to{transform:rotate(540deg) translateX(11px) rotate(-540deg)}}
+@keyframes uniElectronOrbitC{from{transform:rotate(90deg) translateX(15px) rotate(-90deg)}to{transform:rotate(450deg) translateX(15px) rotate(-450deg)}}
 @media(prefers-reduced-motion:reduce){.uni-thinking-atom.selected,.uni-thinking-atom.selected:before,.uni-thinking-atom.selected:after,.uni-electron{animation:none!important}}
 
 
