@@ -166,7 +166,7 @@ function createUNIThinking(unit){
   window.setTimeout(()=>{atom.classList.remove("rainbow");atom.classList.add("selected");},650);
   return row;
 }
-function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=false;$("chat").classList.toggle("thinking",value);const label=$("thinkingLabel");if(label){label.textContent="UNI "+activeUNI.id+" думает…";label.classList.toggle("visible",value);}if(value)setOrbMode("thinking");else if(!$("micBtn").classList.contains("active"))setOrbMode("");}
+function setGenerating(value){generating=value;$("sendBtn").disabled=value;$("stopBtn").hidden=!value;$("prompt").disabled=false;$("chat").classList.toggle("thinking",value);if(!$("micBtn").classList.contains("active"))setOrbMode("");}
 function setOrbMode(mode){$("miniOrb").classList.remove("listening","thinking");if(mode)$("miniOrb").classList.add(mode);}
 function setupRecognition(){
   const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
