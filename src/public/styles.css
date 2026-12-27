@@ -441,16 +441,16 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 
 
 /* Force each UNI indicator to use its own assigned color after the rainbow intro. */
-.mini-orb[data-uni="M"]{--uni-color:#55d9c8!important}
+.mini-orb[data-uni="M"]{--uni-color:#F08AB8!important}
 .mini-orb[data-uni="C"]{--uni-color:#55d68b!important}
-.mini-orb[data-uni="S"]{--uni-color:#8aa9ff!important}
-.mini-orb[data-uni="L"]{--uni-color:#d58bff!important}
+.mini-orb[data-uni="S"]{--uni-color:#4F8CFF!important}
+.mini-orb[data-uni="L"]{--uni-color:#B56CFF!important}
 .mini-orb[data-uni="Y"]{--uni-color:#ff525f!important}
-.mini-orb[data-uni="V"]{--uni-color:#55a8ff!important}
-.mini-orb[data-uni="K"]{--uni-color:#55c8ff!important}
+.mini-orb[data-uni="V"]{--uni-color:#36C5C8!important}
+.mini-orb[data-uni="K"]{--uni-color:#FF8A35!important}
 .uni-thinking-atom.selected:before,.uni-thinking-atom.selected:after{border-top-color:var(--uni-color)!important;border-right-color:var(--uni-color)!important;border-bottom-color:var(--uni-color)!important;border-left-color:var(--uni-color)!important;filter:drop-shadow(0 0 5px var(--uni-color))!important}
 .uni-thinking-atom.selected i{background:var(--uni-color)!important;box-shadow:0 0 10px var(--uni-color)!important}
-.mini-orb[data-uni="M"] i,.mini-orb[data-uni="C"] i,.mini-orb[data-uni="S"] i,.mini-orb[data-uni="L"] i,.mini-orb[data-uni="Y"] i,.mini-orb[data-uni="V"] i,.mini-orb[data-uni="K"] i{background:radial-gradient(circle at 35% 25%,#fff,var(--uni-color) 48%,#142b43 82%)!important;box-shadow:0 0 12px var(--uni-color)!important}
+.mini-orb[data-uni="M"] i,.mini-orb[data-uni="C"] i,.mini-orb[data-uni="S"] i,.mini-orb[data-uni="L"] i,.mini-orb[data-uni="Y"] i,.mini-orb[data-uni="V"] i,.mini-orb[data-uni="K"] i,.mini-orb[data-uni="J"] i{background:radial-gradient(circle at 35% 25%,#fff,var(--uni-color) 48%,#142b43 82%)!important;box-shadow:0 0 12px var(--uni-color)!important}
 
 /* UNI directory: explicit role descriptions and individual color markers. */
 .uni-selector-menu{min-width:min(290px,88vw);max-height:min(70vh,520px);overflow-y:auto}
@@ -460,3 +460,7 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 .uni-selector-menu button small{font-size:9px;line-height:1.35;color:#91a9bb;white-space:normal}
 .uni-selector-menu .uni-dot{display:block;width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:var(--dot);box-shadow:0 0 10px color-mix(in srgb,var(--dot),transparent 25%)}
 .uni-selector-menu button:hover{background:#172b3e}
+
+/* Complete distinct UNI palette, including JARVIS. */
+.mini-orb[data-uni="J"]{--uni-color:#FFD34D!important}
+.uni-thinking-atom.selected:before,.uni-thinking-atom.selected:after{border-color:var(--uni-color)!important;filter:drop-shadow(0 0 5px var(--uni-color))!important}
