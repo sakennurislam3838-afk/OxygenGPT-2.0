@@ -513,6 +513,15 @@ function beginVoiceListening(){
   $("voiceScreenStatus").textContent="UNI J слушает…";
   try{recognition.start();}catch(err){$("voiceScreenStatus").textContent="Микрофон уже активен или занят.";}
 }
+// Голос UNI J в духе JARVIS: спокойный низкий мужской голос из установленных на устройстве.
+function pickJarvisVoice(lang){
+  const base=String(lang).slice(0,2).toLowerCase();
+  const voices=window.speechSynthesis.getVoices().filter(v=>String(v.lang).toLowerCase().startsWith(base));
+  const male=/(?<![a-z])male(?![a-z])|yuri|юрий|pavel|павел|dmitr|дмитр|maxim|максим|artem|daniel|george|ryan|arthur|x-rud|x-ruf|x-gbb|x-gbd|x-rjs/i;
+  const british=v=>/en[-_]gb/i.test(v.lang);
+  return voices.find(v=>male.test(v.name)&&british(v))||voices.find(v=>male.test(v.name))||null;
+}
+if("speechSynthesis"in window)window.speechSynthesis.getVoices();
 function speakVoiceReply(text){
   if(!voiceAssistantOpen||!("speechSynthesis"in window)||!("SpeechSynthesisUtterance"in window)){
     if(voiceAssistantOpen)$("voiceScreenStatus").textContent="Ответ готов. Можешь говорить снова.";
@@ -521,7 +530,8 @@ function speakVoiceReply(text){
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(String(text).slice(0,7000));
   utterance.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;
-  utterance.rate=1;utterance.pitch=1;voiceSpeaking=true;
+  const jarvisVoice=pickJarvisVoice(utterance.lang);if(jarvisVoice)utterance.voice=jarvisVoice;
+  utterance.rate=0.96;utterance.pitch=0.75;voiceSpeaking=true;
   $("voiceScreenStatus").textContent="UNI J отвечает голосом…";
   utterance.onend=()=>{voiceSpeaking=false;if(voiceAssistantOpen){$("voiceScreenStatus").textContent="UNI J готов слушать…";setTimeout(beginVoiceListening,350);}};
   utterance.onerror=()=>{voiceSpeaking=false;if(voiceAssistantOpen)$("voiceScreenStatus").textContent="Ответ готов. Нажми сферу, чтобы говорить снова.";};
