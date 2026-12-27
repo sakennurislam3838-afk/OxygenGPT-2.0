@@ -398,3 +398,21 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 @keyframes voicePulse{0%,100%{transform:scale(1);box-shadow:0 0 28px #55c8ff33,inset 0 0 22px #000}50%{transform:scale(1.045);box-shadow:0 0 52px #55c8ff88,inset 0 0 22px #000}}
 @media(max-width:600px){.message{font-size:14px;max-width:96%}.voice-assistant-btn{width:42px;height:42px;flex-basis:42px}}
 @media(prefers-reduced-motion:reduce){.mini-orb:before,.mini-orb:after,.voice-assistant-core i,.voice-black-orb span:before,.voice-black-orb span:after{animation:none!important}}
+
+
+/* Per-message UNI thinking indicator: rainbow orbit settles into the selected unit color. */
+.uni-thinking{display:flex;align-items:center;gap:10px;align-self:flex-start;margin:4px 0 2px 8px;min-height:30px;color:#b9c8d8;font-size:12px;letter-spacing:.015em;animation:uniThinkingIn .38s ease both}
+.uni-thinking-atom{position:relative;width:27px;height:27px;flex:0 0 27px;border-radius:50%;display:grid;place-items:center;animation:uniThinkingSpin 2.1s linear infinite}
+.uni-thinking-atom:before,.uni-thinking-atom:after{content:"";position:absolute;inset:4px -1px;border:2px solid transparent;border-radius:50%;transform:rotate(48deg)}
+.uni-thinking-atom:before{border-top-color:#ff658c;border-right-color:#ffc45c;border-bottom-color:#64e3b2;border-left-color:#66adff;filter:drop-shadow(0 0 4px #8acbff)}
+.uni-thinking-atom:after{inset:1px 2px;border-top-color:#a27cff;border-right-color:#55d8ef;border-bottom-color:#f17ac9;border-left-color:#80df9d;transform:rotate(-48deg)}
+.uni-thinking-atom i{width:6px;height:6px;border-radius:50%;background:#f2faff;box-shadow:0 0 9px #bdeaff}
+.uni-thinking-atom.selected{animation:uniThinkingSettle .55s ease forwards}
+.uni-thinking-atom.selected:before,.uni-thinking-atom.selected:after{border-color:var(--uni-color);filter:drop-shadow(0 0 5px var(--uni-color))}
+.uni-thinking-atom.selected i{background:var(--uni-color);box-shadow:0 0 10px var(--uni-color)}
+.uni-thinking-text{animation:uniThinkingPulse 1.5s ease-in-out infinite}
+@keyframes uniThinkingSpin{to{transform:rotate(360deg)}}
+@keyframes uniThinkingSettle{to{transform:rotate(0) scale(1.04)}}
+@keyframes uniThinkingIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes uniThinkingPulse{0%,100%{opacity:.62}50%{opacity:1;color:#f0f7ff}}
+@media(prefers-reduced-motion:reduce){.uni-thinking-atom,.uni-thinking-text{animation:none!important}}
