@@ -240,9 +240,12 @@ function setActiveUNI(unit){
 $("uniSelectorBtn").addEventListener("click",e=>{e.stopPropagation();const menu=$("uniSelectorMenu");menu.hidden=!menu.hidden;$("uniSelectorBtn").setAttribute("aria-expanded",String(!menu.hidden));});
 $("uniSelectorMenu").addEventListener("click",e=>{
  const button=e.target.closest("button[data-uni]");if(!button)return;
- const id=button.dataset.uni;manualUNI=(id==="AUTO"||id==="K")?"":id;
+ const id=button.dataset.uni;
+ $("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
+ if(id==="J"){manualUNI="";$("voiceAssistantBtn").click();return;}
+ manualUNI=(id==="AUTO"||id==="K")?"":id;
  const unit=id==="AUTO"?{id:"K",name:"Karim",color:"#55c8ff"}:id==="K"?{id:"K",name:"Karim",color:"#55c8ff"}:{id,...UNI_CONFIG[id]};
- setActiveUNI(unit);$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");
+ setActiveUNI(unit);
 });
 document.addEventListener("click",e=>{if(!$("uniSelectorMenu").contains(e.target)&&!$("uniSelectorBtn").contains(e.target)){$("uniSelectorMenu").hidden=true;$("uniSelectorBtn").setAttribute("aria-expanded","false");}});
 function updateConnectionState(){
