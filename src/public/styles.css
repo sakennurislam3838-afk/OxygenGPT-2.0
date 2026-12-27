@@ -533,3 +533,7 @@ body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;le
 
 /* Interwoven six-strand Oxygen emblem, mirrored weave direction. */
 .openai-flower{animation:none!important;filter:none!important;}
+
+
+/* No orbiting electrons: keep only the pulsing six-strand mark. */
+.logo-electron,.uni-electron{display:none!important;animation:none!important;}
