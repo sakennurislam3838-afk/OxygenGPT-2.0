@@ -19,7 +19,10 @@ app.get("/health", (_req, res) => {
 });
 
 // Gemini is called only from this server. Never expose GEMINI_API_KEY to browser code.
-const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || "").trim();
+const GEMINI_API_KEY = String(
+  process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY_1 || process.env.GEMINI_API_KEY_2 ||
+  process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_4 || ""
+).trim();
 const GEMINI_MODELS = Object.freeze([
   "gemini-helium",
   "gemini-3.8-flash",

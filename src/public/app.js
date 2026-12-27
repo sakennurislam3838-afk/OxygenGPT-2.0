@@ -219,14 +219,6 @@ async function searchSearxng(query){
     return [];
   }
 }
-async function searchWikipedia(query){
- if(!navigator.onLine||query.trim().length<3)return [];
- const url="https://ru.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(query.slice(0,180))+"&format=json&origin=*&srlimit=4";
- const response=await fetch(url,{signal:AbortSignal.timeout(8000)});
- if(!response.ok)throw new Error("Wikipedia: HTTP "+response.status);
- const data=await response.json();
- return (data?.query?.search||[]).slice(0,4).map(item=>({source:"Wikipedia",title:String(item.title||"").slice(0,140),snippet:String(item.snippet||"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").slice(0,650),url:"https://ru.wikipedia.org/?curid="+encodeURIComponent(item.pageid)}));
-}
 async function gatherWebSources(query){
  if(!navigator.onLine)return [];
  const results=await Promise.allSettled([searchSearxng(query),searchWikipedia(query)]);
@@ -253,8 +245,8 @@ async function openSelectedWebSearch(){
  renderWebResults(results);
  searchStatus(results.length?"Найдено источников: "+results.length+".":"Поиск не вернул результатов. Проверь подключение SearXNG.");
 }
-$("webSearchBtn").addEventListener("click",openSelectedWebSearch);
-$("webQuery").addEventListener("keydown",e=>{if(e.key==="Enter")openSelectedWebSearch();});
+$("webSearchBtn")?.addEventListener("click",openSelectedWebSearch);
+$("webQuery")?.addEventListener("keydown",e=>{if(e.key==="Enter")openSelectedWebSearch();});
 async function searchWikipedia(query){
   if(!navigator.onLine||query.trim().length<4)return [];
   try{
