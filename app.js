@@ -139,13 +139,13 @@ if (geminiModelSelect) {
     if (!GEMINI_MODEL_OPTIONS.some(item => item.id === nextModel)) return;
     selectedGeminiModel = nextModel;
     try { localStorage.setItem(GEMINI_MODEL_STORAGE_KEY, selectedGeminiModel); } catch {}
-    if (engine?.gemini) $("chatModel").textContent = "Gemini · " + (GEMINI_MODEL_OPTIONS.find(item => item.id === selectedGeminiModel)?.label || selectedGeminiModel);
+    if (engine?.gemini) $("chatModel").textContent = "BLOOM · готов к работе";
   });
 }
 
 const BLOOM_PROFILE={id:"B",name:"BLOOM",color:"#35c978"};
 function chooseUNI(){return BLOOM_PROFILE;}
-function setActiveUNI(){const orb=$("miniOrb");if(orb){orb.style.setProperty("--uni-color",BLOOM_PROFILE.color);orb.title="BLOOM";}const label=$("chatModel");if(label)label.textContent="BLOOM · Gemini";}
+function setActiveUNI(){const orb=$("miniOrb");if(orb){orb.style.setProperty("--uni-color",BLOOM_PROFILE.color);orb.title="BLOOM";}const label=$("chatModel");if(label)label.textContent="BLOOM";}
 $("uniSelectorBtn").addEventListener("click",e=>e.preventDefault());
 $("uniSelectorMenu").hidden=true;
 function updateConnectionState(){
@@ -257,36 +257,36 @@ async function searchWikipedia(query){
 $("voiceLanguage").addEventListener("change",e=>{preferredVoiceLanguage=e.target.value;if(recognition)recognition.lang=preferredVoiceLanguage==="auto"?"ru-RU":preferredVoiceLanguage;$("voiceStatus").textContent=preferredVoiceLanguage==="auto"?"Авто: язык ответа определяется по тексту":"Язык речи: "+e.target.options[e.target.selectedIndex].text;});
 
 async function checkDevice(){
-  $("capability").textContent="BLOOM использует Gemini API через защищённый сервер. Интернет необходим для ответов.";
+  $("capability").textContent="BLOOM использует защищённое подключение. Интернет необходим для ответов.";
   $("loadBtn").hidden=true;
   $("modelRetryBtn").disabled=false;
-  $("chatModel").textContent="Gemini API · проверка подключения";
-  $("loadStatus").textContent="Проверяю подключение к серверу Gemini…";
+  $("chatModel").textContent="Проверка подключения…";
+  $("loadStatus").textContent="Проверяю подключение…";
 }
 async function startBloom(){
   if(engine?.gemini||enginePromise)return enginePromise;
-  setState("Проверка Gemini…");
-  $("loadStatus").textContent="Проверяю подключение Gemini на сервере…";
+  setState("Подключение BLOOM…");
+  $("loadStatus").textContent="Подключаю BLOOM…";
   enginePromise=(async()=>{
     try{
       const base=location.origin;
       const response=await fetch(new URL("/api/gemini/status",base),{headers:{Accept:"application/json"},cache:"no-store"});
       const status=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(status.error||"Сервер Gemini недоступен");
-      if(!status.configured)throw new Error("Gemini API не настроен на сервере. Проверьте GEMINI_API_KEY в переменных окружения.");
+      if(!response.ok)throw new Error(status.error||"Сервис временно недоступен");
+      if(!status.configured)throw new Error("Сервис пока не настроен. Попробуйте позже.");
       engine={gemini:true,base};
-      setState("Gemini подключён",true);
-      $("chatModel").textContent="Gemini · "+(GEMINI_MODEL_OPTIONS.find(item=>item.id===selectedGeminiModel)?.label||selectedGeminiModel);
-      $("loadStatus").textContent="Gemini подключён. BLOOM готов отвечать через Gemini.";
+      setState("BLOOM подключён",true);
+      $("chatModel").textContent="BLOOM · готов к работе";
+      $("loadStatus").textContent="BLOOM готов к работе.";
       $("modelRetryBtn").hidden=true;
       $("welcome").hidden=true;$("chat").hidden=false;
     }catch(error){
       enginePromise=null;
-      setState("Gemini недоступен");
-      $("chatModel").textContent="Gemini API · нет соединения";
-      $("loadStatus").textContent="Не удалось подключить Gemini: "+(error?.message||"ошибка соединения");
+      setState("Нет подключения");
+      $("chatModel").textContent="Нет соединения";
+      $("loadStatus").textContent="Не удалось подключить BLOOM. Проверь интернет и попробуй ещё раз.";
       $("modelRetryBtn").hidden=false;
-      $("modelRetryBtn").textContent="Повторить подключение Gemini";
+      $("modelRetryBtn").textContent="Повторить подключение";
     }
   })();
   return enginePromise;
@@ -299,7 +299,7 @@ $("chatForm").addEventListener("submit",async e=>{
   e.preventDefault();const input=$("prompt");const content=input.value.trim();if(!content||generating)return;
   // Persist the user bubble before clearing the composer, even when Gemini is not ready.
   history.push({role:"user",content});addMessage("user",content);input.value="";input.style.height="auto";try{localStorage.removeItem(DRAFT_STORAGE_KEY);}catch{}
-  if(!engine?.gemini){addMessage("assistant","Сообщение сохранено в чате, но Gemini пока не подключён. Нажми «Повторить подключение Gemini» — текст не потеряется.");return;}
+  if(!engine?.gemini){addMessage("assistant","Сообщение сохранено в чате, но Gemini пока не подключён. Нажми «Повторить подключение» — текст не потеряется.");return;}
   const rememberMatch=content.match(/^(?:bloom[, ]*)?(?:запомни|сохрани в память|добавь в память)[: ,—-]*(.+)$/i);
   if(rememberMatch){const saved=rememberMatch[1].trim();if(saved){memories.push({text:saved,createdAt:Date.now()});saveMemories();addMessage("assistant","Ооо, запомнил! Сохранил это в своей памяти. ⚛️");}else addMessage("assistant","Что именно сохранить в память?");return;}
   if(/^(?:bloom[, ]*)?(?:забудь всё|очисти память)$/i.test(content.trim())){memories=[];saveMemories();addMessage("assistant","Готово, сохранённые воспоминания очищены.");return;}
@@ -326,13 +326,13 @@ $("chatForm").addEventListener("submit",async e=>{
         signal:geminiAbortController.signal
       });
       const result=await response.json().catch(()=>({}));
-      if(!response.ok)throw new Error(result.error||"Gemini вернул ошибку HTTP "+response.status);
+      if(!response.ok)throw new Error(result.error||"Сервис вернул ошибку HTTP "+response.status);
       if(result.model && GEMINI_MODEL_OPTIONS.some(item=>item.id===result.model)){
         selectedGeminiModel=result.model;
         if(geminiModelSelect)geminiModelSelect.value=result.model;
         try{localStorage.setItem(GEMINI_MODEL_STORAGE_KEY,result.model);}catch{}
         const usedLabel=GEMINI_MODEL_OPTIONS.find(item=>item.id===result.model)?.label||result.model;
-        $("chatModel").textContent="Gemini · "+usedLabel;
+        $("chatModel").textContent="BLOOM · готов к работе";
       }
       answer=String(result.text||"");
       if(result.fallbackFrom){
@@ -341,14 +341,14 @@ $("chatForm").addEventListener("submit",async e=>{
         answer="⚡ У "+fromLabel+" закончилась квота. Автоматически переключился на "+toLabel+".\n\n"+answer;
       }
     }else{
-      throw new Error("Нет подключения к Gemini API. Проверьте адрес сервера и подключение.");
+      throw new Error("Нет подключения. Проверь интернет и попробуй ещё раз.");
     }
     if(answer){bubble.textContent=answer; $("messages").scrollTop=$("messages").scrollHeight;saveConversation();}
     if(answer){if(sources.length){answer+="\n\nИнтернет-источники:\n"+sources.map((s,i)=>"["+String(i+1)+"] ["+s.source+"] "+s.title+" — "+s.url).join("\n");bubble.textContent=answer;}history.push({role:"assistant",content:answer});}
     else bubble.textContent=stopRequested?"Генерация остановлена.":"Модель не вернула ответ.";
     saveConversation();
   }catch(err){
-    bubble.textContent=answer?answer+"\n\n[Генерация остановлена]":(engine?.gemini?"Ошибка Gemini: ":"Ошибка генерации: ")+(err?.message||"неизвестная ошибка");
+    bubble.textContent=answer?answer+"\n\n[Генерация остановлена]":"Ошибка генерации: "+(err?.message||"неизвестная ошибка");
     if(!answer){input.value=content;try{localStorage.setItem(DRAFT_STORAGE_KEY,content);}catch{}}
   }finally{geminiAbortController=null;saveConversation();setGenerating(false);$("prompt").disabled=false;$("prompt").focus();}
 });
