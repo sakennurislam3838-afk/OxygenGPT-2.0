@@ -23,7 +23,11 @@ app.post("/api/chat",async(req,res)=>{
  try{
   const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.7,maxOutputTokens:1600}}),signal:AbortSignal.timeout(30000)});
   const data=await upstream.json().catch(()=>({}));
-  if(!upstream.ok){console.error("Model upstream status",upstream.status);return res.status(upstream.status===429?429:502).json({error:"Модель временно не ответила. Попробуйте повторить позже."});}
+  if(!upstream.ok){
+   const apiMessage=String(data?.error?.message||"").replace(/[\\r\\n]+/g," ").slice(0,260);
+   console.error("Model upstream status",upstream.status,apiMessage);
+   return res.status(upstream.status===429?429:502).json({error:apiMessage||("Ошибка модели: HTTP "+upstream.status)});
+  }
   const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
   if(!answer)return res.status(502).json({error:"Модель вернула пустой ответ."});
   res.set("Cache-Control","no-store");res.json({answer,model});
