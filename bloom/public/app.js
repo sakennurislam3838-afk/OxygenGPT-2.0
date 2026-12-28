@@ -114,7 +114,7 @@ async function typeAnswer(node,text){
  node.classList.add("typing");
  const cloud=$("voiceCloud"),animateCloud=voiceMode&&cloud;
  if(animateCloud)cloud.classList.add("voice-typing");
- const speed=12;let i=0;
+ const speed=9;let i=0;
  await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.72?1:2;i=Math.min(text.length,i+step);playTypingKey();node.textContent=text.slice(0,i);messages.scrollTop=messages.scrollHeight;if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
  node.classList.remove("typing");
  if(animateCloud)cloud.classList.remove("voice-typing");
