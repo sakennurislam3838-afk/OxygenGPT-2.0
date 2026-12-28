@@ -1,0 +1,8 @@
+{
+  "name": "Bloom Q1",
+  "short_name": "Bloom",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#07110e",
+  "theme_color": "#07110e"
+}
