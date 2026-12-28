@@ -1,8 +1,9 @@
 {
-  "name": "Bloom Q1",
-  "short_name": "Bloom",
+  "name": "Чат",
+  "short_name": "Чат",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#07110e",
-  "theme_color": "#07110e"
+  "theme_color": "#07110e",
+  "description": "Пространство для идей."
 }
