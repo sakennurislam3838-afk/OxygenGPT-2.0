@@ -38,3 +38,18 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @keyframes awakeFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-7px) scale(1.035)}}
 @keyframes eyesAlert{0%,100%{transform:translate(-50%,-50%) scaleY(1)}8%,12%{transform:translate(-50%,-50%) scaleY(.12)}16%,62%{transform:translate(-50%,-50%) scaleY(1)}68%,72%{transform:translate(-50%,-50%) scaleY(.12)}76%{transform:translate(-50%,-50%) scaleY(1)}}
 @keyframes awakeMorph{0%{transform:rotate(-8deg) scale(.98)}50%{transform:rotate(12deg) scale(1.09)}100%{transform:rotate(28deg) scale(1.02)}}
+
+/* Mouth movement while the selected Gemini voice is speaking */
+.voice-cloud:after{
+ display:block;left:50%;top:58%;width:0;height:0;
+ transform:translateX(-50%);border-radius:50%;
+ background:#eaffef;opacity:0;
+ box-shadow:0 0 8px #d9ffe4;
+}
+.voice-cloud.voice-speaking:after{
+ width:17px;height:5px;opacity:.95;
+ animation:mouthTalk .22s ease-in-out infinite alternate;
+}
+@keyframes mouthTalk{from{height:3px;width:11px;border-radius:50%}to{height:12px;width:15px;border-radius:45% 45% 55% 55%}}
+.voice-cloud[data-voice="Puck"],.voice-cloud[data-voice="Charon"],.voice-cloud[data-voice="Fenrir"],.voice-cloud[data-voice="Achird"],.voice-cloud[data-voice="Orus"]{filter:hue-rotate(18deg) saturate(1.08)}
+.voice-cloud[data-voice="Kore"],.voice-cloud[data-voice="Zephyr"],.voice-cloud[data-voice="Aoede"],.voice-cloud[data-voice="Sulafat"],.voice-cloud[data-voice="Leda"]{filter:hue-rotate(-18deg) saturate(1.12)}
