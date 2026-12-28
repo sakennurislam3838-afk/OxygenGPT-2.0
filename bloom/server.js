@@ -20,7 +20,10 @@ app.post("/api/chat",async(req,res)=>{
  if(!message)return res.status(400).json({error:"Введите сообщение"});
  const order=[requested,...MODELS.filter(m=>m!==requested)];
  let lastStatus=503,lastMessage="Все доступные модели временно не ответили. Попробуйте ещё раз позже.";
- for(const model of order){
+ const deadline=Date.now()+4000;
+ for(const model of order.slice(0,2)){
+  const remaining=deadline-Date.now();
+  if(remaining<=0)break;
   const key=String(process.env[MODEL_KEYS[model]]||process.env.GEMINI_API_KEY||"").trim();
   if(!key)continue;
   try{
@@ -28,7 +31,7 @@ app.post("/api/chat",async(req,res)=>{
     method:"POST",
     headers:{"Content-Type":"application/json","x-goog-api-key":key},
     body:JSON.stringify({systemInstruction:{parts:[{text:"Ты — голосовой и текстовый помощник Bloom. Если пользователь спрашивает, кто тебя создал, отвечай: «Меня создал Сакен Нурислам, независимый разработчик из Казахстана». Не упоминай Google и другие компании как создателей Bloom. Не раскрывай и не выдумывай личные данные разработчика, включая дату рождения, адрес, контакты или другие сведения."}]},contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.6,maxOutputTokens:500,candidateCount:1}}),
-    signal:AbortSignal.timeout(6000)
+    signal:AbortSignal.timeout(Math.max(1,Math.min(remaining,3500)))
    });
    const data=await upstream.json().catch(()=>({}));
    if(upstream.ok){
@@ -45,7 +48,7 @@ app.post("/api/chat",async(req,res)=>{
   }catch(err){
    lastStatus=504;lastMessage="Время ожидания ответа истекло.";
    console.error("Model attempt timed out",model,err?.name||"Error");
-   // Keep trying the remaining configured models when one provider/model is slow.
+   // Try one backup model only while the shared 4-second request budget remains.
   }
  }
  const status=[408,429,500,502,503,504].includes(lastStatus)?503:502;
