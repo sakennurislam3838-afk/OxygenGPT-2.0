@@ -68,9 +68,9 @@ $("micBtn").onclick=()=>{
  recognition.onend=()=>{recognition=null;if(voiceMode&&voiceTranscript.trim()){$("voiceCaption").textContent="Обрабатываю";$("form").requestSubmit()}};
  try{recognition.start()}catch{$("voiceCaption").textContent="Не удалось включить микрофон";recognition=null}
 };
-function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if(activeAudio){activeAudio.pause();URL.revokeObjectURL(activeAudio.src);activeAudio=null}$("voiceScreen").hidden=true}
+function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if(activeAudio){activeAudio.pause();URL.revokeObjectURL(activeAudio.src);activeAudio=null}$("voiceCloud").classList.remove("voice-speaking")$("voiceScreen").hidden=true}
 $("voiceSelect").value=selectedVoice;
-$("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage.setItem("bloom-voice",selectedVoice)};
+$("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage.setItem("bloom-voice",selectedVoice);$("voiceCloud").dataset.voice=selectedVoice;previewVoice()};
 $("voicePreview").onclick=previewVoice;
 $("voiceEnd").onclick=closeVoice;$("voiceClose").onclick=closeVoice;
 async function typeAnswer(node,text){
