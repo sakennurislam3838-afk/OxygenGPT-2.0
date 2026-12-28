@@ -89,9 +89,30 @@ $("voiceSelect").value=selectedVoice;$("voiceCloud").dataset.voice=selectedVoice
 $("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage.setItem("bloom-voice",selectedVoice);$("voiceCloud").dataset.voice=selectedVoice;previewVoice()};
 $("voicePreview").onclick=previewVoice;
 $("voiceEnd").onclick=closeVoice;$("voiceClose").onclick=closeVoice;
+
+let typingAudioContext=null,lastKeySound=0;
+function playTypingKey(){
+ try{
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
+  if(!typingAudioContext)typingAudioContext=new AudioCtx();
+  if(typingAudioContext.state==="suspended")typingAudioContext.resume();
+  const now=typingAudioContext.currentTime;
+  if(now-lastKeySound<0.045)return;lastKeySound=now;
+  const osc=typingAudioContext.createOscillator(),gain=typingAudioContext.createGain();
+  const filter=typingAudioContext.createBiquadFilter();
+  osc.type="triangle";osc.frequency.setValueAtTime(1050+Math.random()*500,now);
+  osc.frequency.exponentialRampToValueAtTime(360,now+0.018);
+  filter.type="highpass";filter.frequency.value=650;
+  gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.035,now+0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.024);
+  osc.connect(filter);filter.connect(gain);gain.connect(typingAudioContext.destination);
+  osc.start(now);osc.stop(now+0.026);
+ }catch{}
+}
+
 async function typeAnswer(node,text){
  node.classList.add("typing");
- const speed=12;let i=0;
- await new Promise(resolve=>{const tick=()=>{i=Math.min(text.length,i+Math.max(1,Math.floor(Math.random()*4)+1));node.textContent=text.slice(0,i);messages.scrollTop=messages.scrollHeight;if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
+ const speed=18;let i=0;
+ await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.72?1:2;i=Math.min(text.length,i+step);playTypingKey();node.textContent=text.slice(0,i);messages.scrollTop=messages.scrollHeight;if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
  node.classList.remove("typing");
 }
