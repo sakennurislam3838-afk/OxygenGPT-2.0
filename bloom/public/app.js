@@ -84,7 +84,7 @@ $("micBtn").onclick=()=>{
  recognition.onend=()=>{recognition=null;if(voiceMode&&voiceTranscript.trim()){$("voiceCaption").textContent="Обрабатываю";$("form").requestSubmit()}};
  try{recognition.start()}catch{$("voiceCaption").textContent="Не удалось включить микрофон";recognition=null}
 };
-function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if(activeAudio){activeAudio.pause();URL.revokeObjectURL(activeAudio.src);activeAudio=null}$("voiceCloud").classList.remove("voice-speaking");$("voiceScreen").hidden=true}
+function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if(activeAudio){activeAudio.pause();URL.revokeObjectURL(activeAudio.src);activeAudio=null}$("voiceCloud").classList.remove("voice-speaking","voice-typing");$("voiceScreen").hidden=true}
 $("voiceSelect").value=selectedVoice;$("voiceCloud").dataset.voice=selectedVoice;
 $("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage.setItem("bloom-voice",selectedVoice);$("voiceCloud").dataset.voice=selectedVoice;previewVoice()};
 $("voicePreview").onclick=previewVoice;
@@ -112,7 +112,10 @@ function playTypingKey(){
 
 async function typeAnswer(node,text){
  node.classList.add("typing");
+ const cloud=$("voiceCloud"),animateCloud=voiceMode&&cloud;
+ if(animateCloud)cloud.classList.add("voice-typing");
  const speed=18;let i=0;
  await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.72?1:2;i=Math.min(text.length,i+step);playTypingKey();node.textContent=text.slice(0,i);messages.scrollTop=messages.scrollHeight;if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
  node.classList.remove("typing");
+ if(animateCloud)cloud.classList.remove("voice-typing");
 }
