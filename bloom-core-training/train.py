@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Train Bloom Core 10M from random initialization using the shared character vocabulary."""
+"""Train Bloom Core 50M from random initialization using the shared character vocabulary."""
 import argparse, json, random
 from pathlib import Path
 import torch
@@ -41,8 +41,8 @@ class Layer(nn.Module):
     def forward(self,x):
         x=x+self.attn(self.ln1(x)); return x+self.ff(self.ln2(x))
 
-class BloomCore10M(nn.Module):
-    def __init__(self,vocab_size,block=256,d_model=320,layers=8,heads=5,d_ff=1280):
+class BloomCore50M(nn.Module):
+    def __init__(self,vocab_size,block=256,d_model=512,layers=16,heads=8,d_ff=2048):
         super().__init__(); self.block=block
         self.token=nn.Embedding(vocab_size,d_model); self.position=nn.Embedding(block,d_model)
         self.layers=nn.ModuleList([Layer(d_model,heads,d_ff,block) for _ in range(layers)])
@@ -70,7 +70,7 @@ def main():
     ds=Corpus(files,stoi,a.block_size)
     if len(ds)<a.batch_size: raise SystemExit("Corpus too small; add more text or reduce block/batch size.")
     device="cuda" if torch.cuda.is_available() else "cpu"
-    model=BloomCore10M(meta["vocab_size"],block=a.block_size).to(device)
+    model=BloomCore50M(meta["vocab_size"],block=a.block_size).to(device)
     params=sum(p.numel() for p in model.parameters())
     print(f"parameters={params:,} vocab={meta['vocab_size']} device={device}",flush=True)
     opt=torch.optim.AdamW(model.parameters(),lr=a.lr)
@@ -90,8 +90,8 @@ def main():
         if step%250==0 or step==a.steps:
             path=out/f"bloom-core-step-{step}.pt"
             torch.save({"step":step,"model":model.state_dict(),"optimizer":opt.state_dict(),
-                "config":{"vocab_size":meta["vocab_size"],"block":a.block_size,"d_model":320,
-                          "layers":8,"heads":5,"d_ff":1280,"parameters":params},
+                "config":{"vocab_size":meta["vocab_size"],"block":a.block_size,"d_model":512,
+                          "layers":16,"heads":8,"d_ff":2048,"parameters":params},
                 "tokenizer_version":meta["version"]},path)
             print(f"checkpoint={path}",flush=True)
     print("Run finished. Evaluate on held-out data before deploying weights.",flush=True)
