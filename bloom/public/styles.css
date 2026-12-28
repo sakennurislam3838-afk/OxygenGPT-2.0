@@ -55,3 +55,28 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @keyframes mouthTalk{from{height:3px;width:11px;border-radius:50%}to{height:12px;width:15px;border-radius:45% 45% 55% 55%}}
 .voice-cloud[data-voice="Puck"],.voice-cloud[data-voice="Charon"],.voice-cloud[data-voice="Fenrir"],.voice-cloud[data-voice="Achird"],.voice-cloud[data-voice="Orus"]{filter:hue-rotate(18deg) saturate(1.08)}
 .voice-cloud[data-voice="Kore"],.voice-cloud[data-voice="Zephyr"],.voice-cloud[data-voice="Aoede"],.voice-cloud[data-voice="Sulafat"],.voice-cloud[data-voice="Leda"]{filter:hue-rotate(-18deg) saturate(1.12)}
+
+/* Cloud reacts to each answer while voice mode is active */
+.voice-cloud.voice-typing{
+ animation:typingFloat .34s ease-in-out infinite alternate;
+}
+.voice-cloud.voice-typing i{
+ animation:typingMist .52s ease-in-out infinite alternate;
+}
+.voice-cloud.voice-typing i:nth-child(2){animation-delay:-.13s}
+.voice-cloud.voice-typing i:nth-child(3){animation-delay:-.26s}
+.voice-cloud.voice-typing:before{
+ animation:eyesAlert 1.9s ease-in-out infinite;
+}
+.voice-cloud.voice-typing:after{
+ width:14px;height:7px;opacity:.95;
+ animation:mouthTalk .18s ease-in-out infinite alternate;
+}
+@keyframes typingFloat{
+ from{transform:translateY(2px) scale(.99)}
+ to{transform:translateY(-8px) scale(1.055)}
+}
+@keyframes typingMist{
+ from{transform:scale(.94) rotate(-8deg)}
+ to{transform:scale(1.12) rotate(13deg)}
+}
