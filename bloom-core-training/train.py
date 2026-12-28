@@ -42,7 +42,7 @@ class Layer(nn.Module):
         x=x+self.attn(self.ln1(x)); return x+self.ff(self.ln2(x))
 
 class BloomCore10M(nn.Module):
-    def __init__(self,vocab_size,block=256,d_model=320,layers=6,heads=5,d_ff=1280):
+    def __init__(self,vocab_size,block=256,d_model=320,layers=8,heads=5,d_ff=1280):
         super().__init__(); self.block=block
         self.token=nn.Embedding(vocab_size,d_model); self.position=nn.Embedding(block,d_model)
         self.layers=nn.ModuleList([Layer(d_model,heads,d_ff,block) for _ in range(layers)])
@@ -91,7 +91,7 @@ def main():
             path=out/f"bloom-core-step-{step}.pt"
             torch.save({"step":step,"model":model.state_dict(),"optimizer":opt.state_dict(),
                 "config":{"vocab_size":meta["vocab_size"],"block":a.block_size,"d_model":320,
-                          "layers":6,"heads":5,"d_ff":1280,"parameters":params},
+                          "layers":8,"heads":5,"d_ff":1280,"parameters":params},
                 "tokenizer_version":meta["version"]},path)
             print(f"checkpoint={path}",flush=True)
     print("Run finished. Evaluate on held-out data before deploying weights.",flush=True)
