@@ -8,7 +8,8 @@ function animateQuote(){
  let n=0;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,++n);if(n>=value.length){clearInterval(quoteTimer);setTimeout(()=>{let k=value.length;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,--k);if(k<=0){clearInterval(quoteTimer);setTimeout(animateQuote,450)}},26)},2300)}},45);
 }
 animateQuote();
-function add(role,text){const node=document.createElement("article");node.className="message "+role;node.textContent=text;messages.append(node);messages.scrollTop=messages.scrollHeight;return node}
+function syncWelcome(){document.body.classList.toggle("has-started",messages.querySelector(".message.user")!==null)}
+function add(role,text){const node=document.createElement("article");node.className="message "+role;node.textContent=text;messages.append(node);messages.scrollTop=messages.scrollHeight;syncWelcome();return node}
 function readStore(){try{const data=JSON.parse(localStorage.getItem("bloom-chats-v2")||"[]");sessions=Array.isArray(data)?data:[]}catch{sessions=[]}}
 function save(){try{const items=[...messages.children].map(n=>({role:n.classList.contains("user")?"user":"assistant",text:n.textContent}));if(!items.length)return;if(!activeId)activeId=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);let s=sessions.find(x=>x.id===activeId);if(!s){s={id:activeId,title:"Новый чат",items:[]};sessions.unshift(s)}s.items=items;s.title=items.find(x=>x.role==="user")?.text.slice(0,55)||"Новый чат";sessions=sessions.filter(x=>x.id!==activeId).slice(0,29);sessions.unshift(s);localStorage.setItem("bloom-chats-v2",JSON.stringify(sessions));renderHistory()}catch(err){console.warn("Не удалось сохранить историю",err)}}
 function renderHistory(){const box=$("historyItems");box.replaceChildren();if(!sessions.length){box.textContent="Здесь появятся недавние чаты.";return}sessions.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="history-item";b.textContent=s.title;b.onclick=()=>{activeId=s.id;messages.replaceChildren();(s.items||[]).forEach(m=>add(m.role,m.text));closeHistory()};box.append(b)})}
@@ -17,7 +18,7 @@ if(sessions.length){activeId=sessions[0].id;(sessions[0].items||[]).forEach(m=>a
 $("historyToggle").onclick=()=>{$("historyPanel").classList.add("open");$("scrim").hidden=false};
 $("closeHistory").onclick=closeHistory;$("scrim").onclick=closeHistory;
 function closeHistory(){$("historyPanel").classList.remove("open");$("scrim").hidden=true}
-$("newChat").onclick=()=>{save();activeId=null;messages.replaceChildren();closeHistory();$("prompt").focus()};
+$("newChat").onclick=()=>{save();activeId=null;messages.replaceChildren();syncWelcome();closeHistory();$("prompt").focus()};
 $("plusBtn").onclick=()=>{$("attachMenu").hidden=!$("attachMenu").hidden};
 document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{$("attachMenu").hidden=true;const map={camera:"cameraInput",gallery:"galleryInput",files:"filesInput"};$(map[b.dataset.file]).click()});
 ["cameraInput","galleryInput","filesInput"].forEach(id=>$(id).onchange=()=>{const f=$(id).files[0];if(f){add("user","Выбран файл: "+f.name+" (передача файла модели пока не подключена).");save()}});
