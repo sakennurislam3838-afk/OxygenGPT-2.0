@@ -2,6 +2,7 @@
 
 const express = require("express");
 const crypto = require("crypto");
+const tokenizer = require("./tokenizer");
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -41,9 +42,21 @@ function requireApiKey(req, res, next) {
   next();
 }
 
+function invalidRequest(res, code, message) {
+  return res.status(400).json({
+    error: { type: "invalid_request_error", code, message }
+  });
+}
+
 app.get("/health", (_req, res) => {
   res.set("Cache-Control", "no-store");
-  res.json({ status: "ok", service: "bloom-core-api", model_ready: false });
+  res.json({
+    status: "ok",
+    service: "bloom-core-api",
+    model_ready: false,
+    tokenizer_ready: true,
+    tokenizer_version: tokenizer.version
+  });
 });
 
 app.get("/v1/models", requireApiKey, (_req, res) => {
@@ -54,8 +67,48 @@ app.get("/v1/models", requireApiKey, (_req, res) => {
       object: "model",
       owned_by: "bloom",
       status: "training_not_started",
-      ready: false
+      ready: false,
+      tokenizer: tokenizer.version,
+      vocab_size: tokenizer.vocabSize
     }]
+  });
+});
+
+app.get("/v1/tokenizer", requireApiKey, (_req, res) => {
+  res.json({
+    object: "tokenizer",
+    version: tokenizer.version,
+    vocab_size: tokenizer.vocabSize,
+    special_tokens: tokenizer.specialTokens,
+    vocab: tokenizer.vocab
+  });
+});
+
+app.post("/v1/tokenize", requireApiKey, (req, res) => {
+  if (typeof req.body?.text !== "string") {
+    return invalidRequest(res, "invalid_text", "text must be a string.");
+  }
+  if (req.body.text.length > 20000) {
+    return res.status(413).json({
+      error: { type: "invalid_request_error", code: "text_too_large", message: "text exceeds 20000 characters." }
+    });
+  }
+  const tokenIds = tokenizer.encode(req.body.text);
+  return res.json({
+    tokenizer: tokenizer.version,
+    token_count: tokenIds.length,
+    token_ids: tokenIds
+  });
+});
+
+app.post("/v1/detokenize", requireApiKey, (req, res) => {
+  if (!Array.isArray(req.body?.token_ids) ||
+      !req.body.token_ids.every(id => Number.isInteger(id))) {
+    return invalidRequest(res, "invalid_token_ids", "token_ids must be an array of integers.");
+  }
+  return res.json({
+    tokenizer: tokenizer.version,
+    text: tokenizer.decode(req.body.token_ids)
   });
 });
 
@@ -69,13 +122,9 @@ app.post("/v1/chat/completions", requireApiKey, (req, res) => {
   }
   if (!Array.isArray(messages) || messages.length === 0 ||
       !messages.every(m => m && typeof m.role === "string" && typeof m.content === "string")) {
-    return res.status(400).json({
-      error: { type: "invalid_request_error", code: "invalid_messages", message: "messages must be a non-empty array of { role, content } objects." }
-    });
+    return invalidRequest(res, "invalid_messages", "messages must be a non-empty array of { role, content } objects.");
   }
 
-  // Deliberately do not fabricate model output. This endpoint becomes active
-  // only after the Bloom Core 10M weights and inference runtime are ready.
   return res.status(503).json({
     error: {
       type: "model_unavailable_error",
