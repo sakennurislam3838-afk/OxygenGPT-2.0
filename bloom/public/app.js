@@ -14,7 +14,9 @@ function readStore(){try{const data=JSON.parse(localStorage.getItem("bloom-chats
 function save(){try{const items=[...messages.children].map(n=>({role:n.classList.contains("user")?"user":"assistant",text:n.textContent}));if(!items.length)return;if(!activeId)activeId=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);let s=sessions.find(x=>x.id===activeId);if(!s){s={id:activeId,title:"Новый чат",items:[]};sessions.unshift(s)}s.items=items;s.title=items.find(x=>x.role==="user")?.text.slice(0,55)||"Новый чат";sessions=sessions.filter(x=>x.id!==activeId).slice(0,29);sessions.unshift(s);localStorage.setItem("bloom-chats-v2",JSON.stringify(sessions));renderHistory()}catch(err){console.warn("Не удалось сохранить историю",err)}}
 function renderHistory(){const box=$("historyItems");box.replaceChildren();if(!sessions.length){box.textContent="Здесь появятся недавние чаты.";return}sessions.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="history-item";b.textContent=s.title;b.onclick=()=>{activeId=s.id;messages.replaceChildren();(s.items||[]).forEach(m=>add(m.role,m.text));closeHistory()};box.append(b)})}
 readStore();renderHistory();
-if(sessions.length){activeId=sessions[0].id;(sessions[0].items||[]).forEach(m=>add(m.role,m.text))}
+activeId=null;
+messages.replaceChildren();
+syncWelcome();
 $("historyToggle").onclick=()=>{$("historyPanel").classList.add("open");$("scrim").hidden=false};
 $("closeHistory").onclick=closeHistory;$("scrim").onclick=closeHistory;
 function closeHistory(){$("historyPanel").classList.remove("open");$("scrim").hidden=true}
