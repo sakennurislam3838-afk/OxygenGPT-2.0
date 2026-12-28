@@ -1,4 +1,4 @@
-# Bloom Core 10M — training starter
+# Bloom Core 50M — training starter
 
 This is executable training code for a decoder-only Transformer initialized with random weights. It does not use Gemini, OpenAI, Claude, third-party model weights, or remote inference APIs.
 
@@ -27,7 +27,7 @@ python train.py --data data --steps 1000 --batch-size 8 --block-size 256
 
 The script selects CUDA if available, otherwise CPU. It prints parameter count and loss, saves checkpoints every 250 steps, and supports resume with `--resume checkpoints/bloom-core-step-250.pt`.
 
-Architecture: 8 causal Transformer layers, width 320, 5 attention heads, FFN width 1280, learned position embeddings, tied token/output embeddings. With the current 205-token vocabulary and 256-position block, the architecture is approximately 10,001,600 parameters; the script prints the exact count at startup.
+Architecture: 16 causal Transformer layers, width 512, 8 attention heads, FFN width 2048, learned position embeddings, tied token/output embeddings. With the current 205-token vocabulary and 256-position block, this configuration is approximately 50.64 million parameters; the script prints the exact count at startup. The model is five times larger than the earlier 10M configuration and requires substantially more memory and compute.
 
 ## Important limitations
 
