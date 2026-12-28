@@ -19,36 +19,31 @@ app.post("/api/chat",async(req,res)=>{
  if(!MODELS.includes(requested))return res.status(400).json({error:"Unsupported model"});
  if(!message)return res.status(400).json({error:"Введите сообщение"});
  const order=[requested,...MODELS.filter(m=>m!==requested)];
- let lastStatus=503,lastMessage="Все доступные модели временно не ответили. Попробуйте ещё раз позже.";
- const deadline=Date.now()+4000;
- for(const model of order.slice(0,2)){
-  const remaining=deadline-Date.now();
-  if(remaining<=0)break;
-  const key=String(process.env[MODEL_KEYS[model]]||process.env.GEMINI_API_KEY||"").trim();
+ let lastStatus=503,lastMessage="Все четыре API-ключа временно недоступны. Попробуйте позже.";
+ for(const model of order){
+  const key=String(process.env[MODEL_KEYS[model]]||"").trim();
   if(!key)continue;
   try{
    const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
     method:"POST",
     headers:{"Content-Type":"application/json","x-goog-api-key":key},
     body:JSON.stringify({systemInstruction:{parts:[{text:"Ты — голосовой и текстовый помощник Bloom. Если пользователь спрашивает, кто тебя создал, отвечай: «Меня создал Сакен Нурислам, независимый разработчик из Казахстана». Не упоминай Google и другие компании как создателей Bloom. Не раскрывай и не выдумывай личные данные разработчика, включая дату рождения, адрес, контакты или другие сведения."}]},contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.6,maxOutputTokens:500,candidateCount:1}}),
-    signal:AbortSignal.timeout(Math.max(1,Math.min(remaining,3500)))
+    signal:AbortSignal.timeout(3500)
    });
    const data=await upstream.json().catch(()=>({}));
    if(upstream.ok){
     const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
-    if(answer){res.set("Cache-Control","no-store");return res.json({answer});}
+    if(answer){res.set("Cache-Control","no-store");return res.json({answer,model});}
     lastStatus=502;lastMessage="Модель вернула пустой ответ.";
+    console.error("Model attempt failed",model,lastStatus,lastMessage);
     continue;
    }
    lastStatus=upstream.status;
    lastMessage=String(data?.error?.message||("Ошибка модели: HTTP "+upstream.status)).replace(/[\\r\\n]+/g," ").slice(0,260);
    console.error("Model attempt failed",model,upstream.status,lastMessage);
-   // Retry another configured model for temporary capacity/rate-limit/server errors.
-   if(![408,429,500,502,503,504].includes(upstream.status))break;
   }catch(err){
    lastStatus=504;lastMessage="Время ожидания ответа истекло.";
    console.error("Model attempt timed out",model,err?.name||"Error");
-   // Try one backup model only while the shared 4-second request budget remains.
   }
  }
  const status=[408,429,500,502,503,504].includes(lastStatus)?503:502;
