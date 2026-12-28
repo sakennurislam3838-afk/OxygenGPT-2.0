@@ -14,24 +14,41 @@ const MODELS = Object.keys(MODEL_KEYS);
 app.get("/health",(_req,res)=>res.json({status:"ok",app:"Bloom Q1"}));
 app.get("/api/status",(_req,res)=>res.json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)}))}));
 app.post("/api/chat",async(req,res)=>{
- const model=String(req.body?.model||MODELS[0]);
+ const requested=String(req.body?.model||MODELS[0]);
  const message=String(req.body?.message||"").trim().slice(0,12000);
- if(!MODELS.includes(model))return res.status(400).json({error:"Unsupported model"});
+ if(!MODELS.includes(requested))return res.status(400).json({error:"Unsupported model"});
  if(!message)return res.status(400).json({error:"Введите сообщение"});
- const key=String(process.env[MODEL_KEYS[model]]||process.env.GEMINI_API_KEY||"").trim();
- if(!key)return res.status(503).json({error:"Для выбранной модели ещё не добавлен API-ключ в настройках сервиса Bloom Q1."});
- try{
-  const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.7,maxOutputTokens:1600}}),signal:AbortSignal.timeout(30000)});
-  const data=await upstream.json().catch(()=>({}));
-  if(!upstream.ok){
-   const apiMessage=String(data?.error?.message||"").replace(/[\\r\\n]+/g," ").slice(0,260);
-   console.error("Model upstream status",upstream.status,apiMessage);
-   return res.status(upstream.status===429?429:502).json({error:apiMessage||("Ошибка модели: HTTP "+upstream.status)});
+ const order=[requested,...MODELS.filter(m=>m!==requested)];
+ let lastStatus=503,lastMessage="Все доступные модели временно не ответили. Попробуйте ещё раз позже.";
+ for(const model of order){
+  const key=String(process.env[MODEL_KEYS[model]]||process.env.GEMINI_API_KEY||"").trim();
+  if(!key)continue;
+  try{
+   const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify({contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.7,maxOutputTokens:1600}}),
+    signal:AbortSignal.timeout(18000)
+   });
+   const data=await upstream.json().catch(()=>({}));
+   if(upstream.ok){
+    const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
+    if(answer){res.set("Cache-Control","no-store");return res.json({answer});}
+    lastStatus=502;lastMessage="Модель вернула пустой ответ.";
+    continue;
+   }
+   lastStatus=upstream.status;
+   lastMessage=String(data?.error?.message||("Ошибка модели: HTTP "+upstream.status)).replace(/[\\r\\n]+/g," ").slice(0,260);
+   console.error("Model attempt failed",model,upstream.status,lastMessage);
+   // Retry another configured model for temporary capacity/rate-limit/server errors.
+   if(![408,429,500,502,503,504].includes(upstream.status))break;
+  }catch(err){
+   lastStatus=504;lastMessage="Время ожидания ответа истекло.";
+   console.error("Model attempt timed out",model,err?.name||"Error");
   }
-  const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
-  if(!answer)return res.status(502).json({error:"Модель вернула пустой ответ."});
-  res.set("Cache-Control","no-store");res.json({answer,model});
- }catch(err){console.error("Bloom model request failed",err?.name||"Error");res.status(504).json({error:"Истекло время ожидания ответа. Попробуйте ещё раз."});}
+ }
+ const status=[408,429,500,502,503,504].includes(lastStatus)?503:502;
+ return res.status(status).json({error:lastMessage});
 });
 app.use(express.static(path.join(__dirname,"public")));
 app.get("*",(_req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
