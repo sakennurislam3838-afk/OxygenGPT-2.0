@@ -1,0 +1,27 @@
+{
+  "model_name": "Bloom Q1 MoE",
+  "architecture": "decoder_only_transformer_moe",
+  "vocab_size": 65536,
+  "max_seq_len": 4096,
+  "d_model": 1024,
+  "n_layers": 16,
+  "n_heads": 16,
+  "n_kv_heads": 16,
+  "n_experts": 8,
+  "experts_per_token": 2,
+  "expert_hidden_size": 2200,
+  "router_aux_loss_coef": 0.01,
+  "tie_embeddings": true,
+  "rope_theta": 10000.0,
+  "rms_norm_eps": 1e-6,
+  "initializer_range": 0.02,
+  "target_total_parameters_approx": 1000000000,
+  "languages": [
+    "Russian", "Kazakh", "English", "Ukrainian", "Uzbek",
+    "Turkish", "Arabic", "Persian", "Hindi", "Bengali",
+    "Urdu", "Chinese", "Japanese", "Korean", "German",
+    "French", "Spanish", "Portuguese", "Indonesian", "Swahili"
+  ],
+  "language_sampling": "balanced",
+  "language_share_target": 0.05
+}
