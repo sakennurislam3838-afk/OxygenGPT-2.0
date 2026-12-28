@@ -4,7 +4,7 @@ let busy=false,recognition=null,sessions=[],activeId=null;
 const quotes=["«Большие идеи начинаются с одного вопроса.»","«Любопытство открывает новые возможности.»","«Каждый путь начинается с первого шага.»"];
 let quoteIndex=0,quoteTimer=null;
 function animateQuote(){
- const el=$("quote"),author=$("quoteAuthor"),value=quotes[quoteIndex%quotes.length];quoteIndex++;author.textContent="";el.textContent="";
+ const el=$("quote"),author=$("quoteAuthor"),isFirst=quoteIndex===0,value=quotes[quoteIndex%quotes.length];quoteIndex++;el.classList.toggle("ios-style",isFirst);el.classList.toggle("windows-style",!isFirst);author.textContent="";el.textContent="";
  let n=0;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,++n);if(n>=value.length){clearInterval(quoteTimer);setTimeout(()=>{let k=value.length;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,--k);if(k<=0){clearInterval(quoteTimer);setTimeout(animateQuote,450)}},26)},2300)}},45);
 }
 animateQuote();
