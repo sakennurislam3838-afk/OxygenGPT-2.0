@@ -45,7 +45,7 @@ app.post("/api/chat",async(req,res)=>{
   }catch(err){
    lastStatus=504;lastMessage="Время ожидания ответа истекло.";
    console.error("Model attempt timed out",model,err?.name||"Error");
-   if(err?.name==="TimeoutError")break;
+   // Keep trying the remaining configured models when one provider/model is slow.
   }
  }
  const status=[408,429,500,502,503,504].includes(lastStatus)?503:502;
