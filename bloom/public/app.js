@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const messages=$("messages");
 let busy=false,recognition=null,sessions=[],activeId=null,voiceMode=false,voiceTranscript="";
 const quotes=["«Большие идеи начинаются с одного вопроса.»","«Любопытство открывает новые возможности.»","«Каждый путь начинается с первого шага.»"];
-let quoteIndex=0,quoteTimer=null;
+let quoteIndex=0,quoteTimer=null;\nlet selectedVoice=localStorage.getItem("bloom-voice")||"Kore";
 function animateQuote(){
  const el=$("quote"),author=$("quoteAuthor"),isFirst=quoteIndex===0,value=quotes[quoteIndex%quotes.length];quoteIndex++;el.classList.toggle("ios-style",isFirst);el.classList.toggle("windows-style",!isFirst);author.textContent="";el.textContent="";
  let n=0;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,++n);if(n>=value.length){clearInterval(quoteTimer);setTimeout(()=>{let k=value.length;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,--k);if(k<=0){clearInterval(quoteTimer);setTimeout(animateQuote,450)}},26)},2300)}},45);
@@ -42,14 +42,14 @@ $("form").addEventListener("submit",async e=>{
  const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  prompt.value="";add("user",message);save();busy=true;
  const send=$("sendBtn");send.disabled=true;send.textContent="…";
- const waiting=add("assistant","Отправляю сообщение…");save();
+ const waiting=add("assistant","Bloom думает…");waiting.classList.add("thinking");save();
  try{
   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
-  waiting.textContent=d.answer||"Сервер получил запрос, но ответ пустой.";if(d.answer)speakReply(d.answer);
+  waiting.classList.remove("thinking");waiting.textContent="";if(d.answer){await typeAnswer(waiting,d.answer);if(voiceMode)speakReply(d.answer)}else waiting.textContent="Сервер получил запрос, но ответ пустой.";
  }catch(err){
-  waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
+  waiting.classList.remove("thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
  }finally{
   busy=false;send.disabled=false;send.textContent="↑";save();prompt.focus();
  }
@@ -67,5 +67,14 @@ $("micBtn").onclick=()=>{
  recognition.onend=()=>{recognition=null;if(voiceMode&&voiceTranscript.trim()){$("voiceCaption").textContent="Обрабатываю";$("form").requestSubmit()}};
  try{recognition.start()}catch{$("voiceCaption").textContent="Не удалось включить микрофон";recognition=null}
 };
-function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if("speechSynthesis" in window)window.speechSynthesis.cancel();$("voiceScreen").hidden=true}
+function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if(activeAudio){activeAudio.pause();URL.revokeObjectURL(activeAudio.src);activeAudio=null}$("voiceScreen").hidden=true}
+$("voiceSelect").value=selectedVoice;
+$("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage.setItem("bloom-voice",selectedVoice)};
+$("voicePreview").onclick=previewVoice;
 $("voiceEnd").onclick=closeVoice;$("voiceClose").onclick=closeVoice;
+async function typeAnswer(node,text){
+ node.classList.add("typing");
+ const speed=12;let i=0;
+ await new Promise(resolve=>{const tick=()=>{i=Math.min(text.length,i+Math.max(1,Math.floor(Math.random()*4)+1));node.textContent=text.slice(0,i);messages.scrollTop=messages.scrollHeight;if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
+ node.classList.remove("typing");
+}
