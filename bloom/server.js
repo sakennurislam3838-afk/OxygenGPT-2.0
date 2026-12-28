@@ -50,6 +50,29 @@ app.post("/api/chat",async(req,res)=>{
  const status=[408,429,500,502,503,504].includes(lastStatus)?503:502;
  return res.status(status).json({error:lastMessage});
 });
+
+app.post("/api/tts",async(req,res)=>{
+ const text=String(req.body?.text||"").trim().slice(0,4000);
+ const voice=String(req.body?.voice||"Kore");
+ const allowed=["Zephyr","Puck","Charon","Kore","Fenrir","Leda","Orus","Aoede","Callirrhoe","Autonoe","Enceladus","Iapetus","Umbriel","Algieba","Despina","Erinome","Algenib","Rasalgethi","Laomedeia","Achernar","Alnilam","Schedar","Gacrux","Pulcherrima","Achird","Zubenelgenubi","Vindemiatrix","Sadachbia","Sadaltager","Sulafat"];
+ if(!text)return res.status(400).json({error:"Нет текста для озвучивания"});
+ if(!allowed.includes(voice))return res.status(400).json({error:"Неизвестный голос"});
+ const key=String(process.env.GEMINI_API_KEY_1||process.env.GEMINI_API_KEY||"").trim();
+ if(!key)return res.status(503).json({error:"Не настроен ключ для озвучивания"});
+ try{
+  const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent",{
+   method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+   body:JSON.stringify({contents:[{parts:[{text}]}],generationConfig:{responseModalities:["AUDIO"],speechConfig:{voiceConfig:{prebuiltVoiceConfig:{voiceName:voice}}}}}),
+   signal:AbortSignal.timeout(30000)
+  });
+  const data=await upstream.json().catch(()=>({}));
+  if(!upstream.ok){const msg=String(data?.error?.message||("TTS HTTP "+upstream.status)).replace(/[\r\n]+/g," ").slice(0,220);return res.status(upstream.status).json({error:msg});}
+  const part=(data.candidates?.[0]?.content?.parts||[]).find(p=>p.inlineData?.data);
+  if(!part)return res.status(502).json({error:"Сервис озвучивания не вернул аудио"});
+  res.set("Cache-Control","no-store");return res.json({audio:part.inlineData.data,mimeType:part.inlineData.mimeType||"audio/L16;rate=24000"});
+ }catch(err){return res.status(504).json({error:"Не удалось получить аудио: "+(err?.name||"ошибка")});}
+});
+
 app.use(express.static(path.join(__dirname,"public")));
 app.get("*",(_req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
 app.listen(PORT,"0.0.0.0",()=>console.log("Bloom Q1 listening on",PORT));
