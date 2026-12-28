@@ -27,7 +27,7 @@ python train.py --data data --steps 1000 --batch-size 8 --block-size 256
 
 The script selects CUDA if available, otherwise CPU. It prints parameter count and loss, saves checkpoints every 250 steps, and supports resume with `--resume checkpoints/bloom-core-step-250.pt`.
 
-Architecture: 6 causal Transformer layers, width 320, 5 attention heads, FFN width 1280, learned position embeddings, tied token/output embeddings. The exact parameter count is printed at startup; the name “10M” is a target scale, not a guarantee of exactly 10,000,000 parameters.
+Architecture: 8 causal Transformer layers, width 320, 5 attention heads, FFN width 1280, learned position embeddings, tied token/output embeddings. With the current 205-token vocabulary and 256-position block, the architecture is approximately 10,001,600 parameters; the script prints the exact count at startup.
 
 ## Important limitations
 
