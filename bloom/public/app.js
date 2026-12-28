@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id);
 const messages=$("messages");
+const conversation=$("conversation");
+function scrollChatToBottom(){conversation.scrollTop=conversation.scrollHeight;}
 let busy=false,recognition=null,sessions=[],activeId=null,voiceMode=false,voiceTranscript="";
 const quotes=["«Большие идеи начинаются с одного вопроса.»","«Любопытство открывает новые возможности.»","«Каждый путь начинается с первого шага.»"];
 let quoteIndex=0,quoteTimer=null;
@@ -10,7 +12,7 @@ function animateQuote(){
 }
 animateQuote();
 function syncWelcome(){document.body.classList.toggle("has-started",messages.querySelector(".message.user")!==null)}
-function add(role,text){const node=document.createElement("article");node.className="message "+role;node.textContent=text;messages.append(node);messages.scrollTop=messages.scrollHeight;syncWelcome();if(role==="user"){$("greeting").hidden=true;$("quote").hidden=true;$("quoteAuthor").hidden=true}return node}
+function add(role,text){const node=document.createElement("article");node.className="message "+role;node.textContent=text;messages.append(node);scrollChatToBottom();syncWelcome();if(role==="user"){$("greeting").hidden=true;$("quote").hidden=true;$("quoteAuthor").hidden=true}return node}
 let activeAudio=null;
 function pcmToWav(base64){
  const raw=atob(base64),pcm=new Uint8Array(raw.length);
@@ -50,7 +52,7 @@ syncWelcome();
 $("historyToggle").onclick=()=>{$("historyPanel").classList.add("open");$("scrim").hidden=false};
 $("closeHistory").onclick=closeHistory;$("scrim").onclick=closeHistory;
 function closeHistory(){$("historyPanel").classList.remove("open");$("scrim").hidden=true}
-$("newChat").onclick=()=>{save();activeId=null;messages.replaceChildren();syncWelcome();$("greeting").hidden=false;$("quote").hidden=false;$("quoteAuthor").hidden=false;closeHistory();$("prompt").focus()};
+$("newChat").onclick=()=>{save();activeId=null;messages.replaceChildren();scrollChatToBottom();syncWelcome();$("greeting").hidden=false;$("quote").hidden=false;$("quoteAuthor").hidden=false;closeHistory();$("prompt").focus()};
 $("plusBtn").onclick=()=>{$("attachMenu").hidden=!$("attachMenu").hidden};
 document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{$("attachMenu").hidden=true;const map={camera:"cameraInput",gallery:"galleryInput",files:"filesInput"};$(map[b.dataset.file]).click()});
 ["cameraInput","galleryInput","filesInput"].forEach(id=>$(id).onchange=()=>{const f=$(id).files[0];if(f){add("user","Выбран файл: "+f.name+" (передача файла модели пока не подключена).");save()}});
@@ -115,7 +117,7 @@ async function typeAnswer(node,text){
  const cloud=$("voiceCloud"),animateCloud=voiceMode&&cloud;
  if(animateCloud)cloud.classList.add("voice-typing");
  const speed=9;let i=0;
- await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.72?1:2;i=Math.min(text.length,i+step);playTypingKey();node.textContent=text.slice(0,i);messages.scrollTop=messages.scrollHeight;if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
+ await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.72?1:2;i=Math.min(text.length,i+step);playTypingKey();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
  node.classList.remove("typing");
  if(animateCloud)cloud.classList.remove("voice-typing");
 }
