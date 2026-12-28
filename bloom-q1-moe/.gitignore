@@ -1,0 +1,10 @@
+data/raw/
+data/processed/*.bin
+data/processed/corpus.txt
+artifacts/*.model
+artifacts/*.vocab
+checkpoints/
+__pycache__/
+*.pyc
+.venv/
+venv/
