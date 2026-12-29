@@ -469,3 +469,43 @@ body{background:#080d0a}
 @media(prefers-reduced-motion:reduce){
  .quote-card.quote-animation p:after{animation:none}
 }
+
+
+/* Bloom Google sign-in gate */
+.auth-gate{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:24px;overflow:hidden;background:radial-gradient(ellipse at 50% 18%,#172333 0%,#090b11 50%,#050609 100%);opacity:1;transition:opacity .55s ease,visibility .55s ease}
+.auth-gate.auth-leaving{opacity:0;visibility:hidden;pointer-events:none}
+.auth-card{position:relative;z-index:2;width:min(100%,420px);padding:38px 34px 30px;border:1px solid #ffffff18;border-radius:28px;background:linear-gradient(155deg,#171c27ee,#0b0e15f5);box-shadow:0 28px 90px #0009,0 0 60px #87a8ff0b;backdrop-filter:blur(22px);animation:authRise .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes authRise{from{opacity:0;transform:translateY(24px) scale(.975);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+.auth-symbol{height:62px;width:62px;margin:0 auto 22px;position:relative;border:1px solid #a9b9d955;border-radius:50%;box-shadow:0 0 32px #8ba9e51e,inset 0 0 18px #8ba9e514;animation:authFloat 4s ease-in-out infinite}
+.auth-symbol:before,.auth-symbol:after{content:"";position:absolute;inset:15px -7px;border:1px solid #9bb5dfaa;border-radius:50%;transform:rotate(55deg)}
+.auth-symbol:after{transform:rotate(-55deg);border-color:#d7e2f577}
+.auth-symbol i{position:absolute;inset:23px;border-radius:50%;background:#c9dcff;box-shadow:0 0 18px #9dbfff}
+.auth-symbol b{position:absolute;inset:-7px;border-radius:50%;background:#9abaff16;filter:blur(13px)}
+@keyframes authFloat{50%{transform:translateY(-5px) rotate(5deg)}}
+.auth-eyebrow{text-align:center;color:#a8bde0;font-size:9px;letter-spacing:.3em;font-weight:800;margin:0 0 13px}
+.auth-title{text-align:center;font-size:clamp(30px,7vw,39px);line-height:1.12;letter-spacing:-.055em;margin:0;font-weight:750}
+.auth-title span{color:#9caac0}
+.auth-subtitle{text-align:center;color:#a2aabb;font-size:13px;line-height:1.65;margin:14px 0 27px}
+.auth-consent{display:flex;align-items:flex-start;gap:12px;color:#aeb6c6;font-size:11px;line-height:1.65;cursor:pointer;margin:0 0 20px}
+.auth-consent input{position:absolute;opacity:0;width:1px;height:1px}
+.auth-checkmark{width:19px;height:19px;flex:0 0 19px;margin-top:1px;border:1px solid #59677e;border-radius:6px;background:#0b0f17;transition:all .22s cubic-bezier(.2,.8,.2,1);position:relative}
+.auth-consent input:checked+.auth-checkmark{background:#dce8fa;border-color:#dce8fa;transform:scale(1.06);box-shadow:0 0 16px #a8c5ff55}
+.auth-consent input:checked+.auth-checkmark:after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;border:solid #101722;border-width:0 2px 2px 0;transform:rotate(45deg);animation:checkDraw .2s ease both}
+@keyframes checkDraw{from{opacity:0;transform:rotate(45deg) scale(.3)}to{opacity:1;transform:rotate(45deg) scale(1)}}
+.auth-consent a{color:#d7e4fa;text-decoration:underline;text-underline-offset:3px}
+.google-signin{width:100%;height:51px;border:1px solid #e5e9f044;border-radius:14px;background:#f4f6fa;color:#171a20;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:650;font-size:13px;box-shadow:0 5px 18px #0002;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease,opacity .2s ease}
+.google-signin:not(:disabled):hover{transform:translateY(-2px) scale(1.012);box-shadow:0 12px 28px #0005;filter:brightness(1.03)}
+.google-signin:not(:disabled):active{transform:translateY(1px) scale(.985)}
+.google-signin:disabled{opacity:.42;cursor:not-allowed;filter:saturate(.5)}
+.google-g{font-family:Arial,sans-serif;font-size:21px;font-weight:800;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 50%,#fbbc05 50% 75%,#ea4335 75%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.google-arrow{margin-left:auto;color:#4e5868;font-size:18px;padding-right:4px}
+.auth-status{min-height:18px;text-align:center;color:#a6b3c9;font-size:10px;line-height:1.5;margin:14px 0 8px}
+.auth-status.error{color:#ff9d9d}.auth-status.success{color:#a6e7bf}
+.auth-legal{text-align:center;color:#697386;font-size:9px;line-height:1.6;margin:0}
+.auth-cloud{position:absolute;right:max(4vw,16px);top:12%;width:95px;height:55px;opacity:.28;filter:drop-shadow(0 0 18px #a9c7ff);animation:cloudPeek 7s ease-in-out infinite}
+.auth-cloud:before,.auth-cloud:after,.auth-cloud span{content:"";position:absolute;bottom:0;border:1px solid #a9c7ff66;background:linear-gradient(145deg,#c5d9ff22,#8da9dc08);border-radius:50px 50px 16px 16px}
+.auth-cloud:before{left:8px;width:75px;height:28px}.auth-cloud:after{left:27px;bottom:12px;width:37px;height:38px}.auth-cloud span:nth-child(1){left:13px;bottom:15px;width:25px;height:25px}.auth-cloud span:nth-child(2){right:13px;bottom:12px;width:28px;height:28px}.auth-cloud span:nth-child(3){left:39px;bottom:6px;width:5px;height:5px;background:#dce9ff;border:0;box-shadow:12px 0 #dce9ff}
+@keyframes cloudPeek{0%,100%{transform:translate(18px,-8px);opacity:.12}45%,60%{transform:translate(0,0);opacity:.42}}
+body:not(.bloom-authenticated) .topbar,body:not(.bloom-authenticated) .chat,body:not(.bloom-authenticated) footer{visibility:hidden}
+@media(max-width:480px){.auth-card{padding:32px 23px 25px;border-radius:24px}.auth-cloud{top:7%;right:5%}}
+@media(prefers-reduced-motion:reduce){.auth-card,.auth-symbol,.auth-cloud{animation:none}.auth-gate,.google-signin,.auth-checkmark{transition:none}}
