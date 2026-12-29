@@ -12,6 +12,38 @@ const MODEL_KEYS = {
 };
 const MODELS = Object.keys(MODEL_KEYS);
 app.get("/health",(_req,res)=>res.json({status:"ok",app:"Bloom Q1"}));
+
+const SEARCH_INSTANCES = [
+ "https://search.sapti.me",
+ "https://searx.tiekoetter.com",
+ "https://searx.be",
+ "https://search.inetol.net"
+];
+app.post("/api/search",async(req,res)=>{
+ const query=String(req.body?.query||"").trim().slice(0,400);
+ if(!query)return res.status(400).json({error:"Введите поисковый запрос"});
+ const attempts=SEARCH_INSTANCES.map(async(base)=>{
+  const url=base+"/search?q="+encodeURIComponent(query)+"&format=json&language=all&safesearch=1";
+  const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0 (web search)"},signal:AbortSignal.timeout(6500)});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const data=await response.json();
+  if(!Array.isArray(data.results))throw new Error("Invalid search response");
+  return {instance:base,results:data.results.slice(0,8).map(item=>({
+   title:String(item.title||"Результат без названия").slice(0,220),
+   url:String(item.url||""),
+   content:String(item.content||"").slice(0,650),
+   image:String(item.img_src||"")
+  })).filter(item=>/^https?:\\/\\//i.test(item.url))};
+ });
+ try{
+  const found=await Promise.any(attempts);
+  if(!found.results.length)return res.status(404).json({error:"Поиск завершился, но результатов нет."});
+  res.set("Cache-Control","no-store");
+  return res.json({query,instance:found.instance,results:found.results});
+ }catch(err){
+  return res.status(503).json({error:"Публичные поисковые серверы сейчас недоступны. Попробуйте ещё раз."});
+ }
+});
 app.get("/api/status",(_req,res)=>res.json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)}))}));
 app.post("/api/chat",async(req,res)=>{
  const requested=String(req.body?.model||MODELS[0]);
@@ -27,7 +59,7 @@ app.post("/api/chat",async(req,res)=>{
    const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
     method:"POST",
     headers:{"Content-Type":"application/json","x-goog-api-key":key},
-    body:JSON.stringify({systemInstruction:{parts:[{text:"Ты — голосовой и текстовый помощник Bloom. Если пользователь спрашивает, кто тебя создал, отвечай: «Меня создал Сакен Нурислам, независимый разработчик из Казахстана». Не упоминай Google и другие компании как создателей Bloom. Не раскрывай и не выдумывай личные данные разработчика, включая дату рождения, адрес, контакты или другие сведения."}]},contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.6,maxOutputTokens:500,candidateCount:1}}),
+    body:JSON.stringify({systemInstruction:{parts:[{text:"Ты — голосовой и текстовый помощник Bloom. Давай содержательные, развёрнутые ответы: объясняй ход решения понятными шагами, показывай необходимые промежуточные вычисления, факты и проверку результата. Не растягивай простые ответы без необходимости. Используй обычный текст без Markdown-символов звёздочек и без парных **. Если передан контекст веб-поиска, опирайся на него, отделяй подтверждённые факты от предположений и не выдумывай источники. Если пользователь спрашивает, кто тебя создал, отвечай: «Меня создал Сакен Нурислам, независимый разработчик из Казахстана». Не упоминай Google и другие компании как создателей Bloom. Не раскрывай и не выдумывай личные данные разработчика, включая дату рождения, адрес, контакты или другие сведения."}]},contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.6,maxOutputTokens:1400,candidateCount:1}}),
     signal:AbortSignal.timeout(3500)
    });
    const data=await upstream.json().catch(()=>({}));
