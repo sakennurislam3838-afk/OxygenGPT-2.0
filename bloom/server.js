@@ -33,7 +33,7 @@ app.post("/api/search",async(req,res)=>{
    url:String(item.url||""),
    content:String(item.content||"").slice(0,650),
    image:String(item.img_src||"")
-  })).filter(item=>/^https?:\\/\\//i.test(item.url))};
+  })).filter(item=>/^https?:\/\//i.test(item.url))};
  });
  try{
   const found=await Promise.any(attempts);
