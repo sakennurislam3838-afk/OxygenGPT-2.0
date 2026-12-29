@@ -482,3 +482,62 @@ function addSelectedFiles(files){for(const file of Array.from(files||[])){if(sel
 $("cameraInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("photoInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
 $("fileInput").addEventListener("change",e=>{addSelectedFiles(e.target.files);e.target.value="";});
+
+
+/* Bloom Google authentication gate */
+(async function initBloomGoogleAuth(){
+  const gate=$("authGate"), consent=$("termsAccept"), button=$("googleSignIn"), status=$("authStatus");
+  if(!gate||!consent||!button||!status)return;
+  const setStatus=(message,type="")=>{status.textContent=message;status.className="auth-status"+(type?" "+type:"");};
+  const revealApp=()=>{document.body.classList.add("bloom-authenticated");gate.classList.add("auth-leaving");setTimeout(()=>gate.remove(),600);};
+  try{
+    const existing=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"});
+    if(existing.ok){revealApp();return;}
+  }catch{}
+  let clientId="";
+  try{
+    const config=await fetch("/api/auth/config",{cache:"no-store"}).then(r=>r.json());
+    clientId=String(config.clientId||"");
+  }catch{}
+  consent.addEventListener("change",()=>{
+    button.disabled=!consent.checked||!clientId;
+    if(!consent.checked)setStatus("Сначала подтверди согласие с условиями.");
+    else if(!clientId)setStatus("Вход пока не настроен: на сервере нужен Google OAuth Client ID.","error");
+    else setStatus("Согласие принято. Можно продолжить через Google.");
+  });
+  if(!clientId){setStatus("Google OAuth ещё не настроен на сервере. Добавь GOOGLE_CLIENT_ID в настройки сервера.","error");}
+  else setStatus("Поставь галочку согласия, чтобы продолжить.");
+  button.addEventListener("click",()=>{
+    if(!consent.checked||!clientId||!window.google?.accounts?.id)return;
+    button.disabled=true;setStatus("Открываем защищённый вход Google…");
+    try{
+      window.google.accounts.id.initialize({
+        client_id:clientId,
+        callback:async response=>{
+          try{
+            setStatus("Проверяем аккаунт…");
+            const result=await fetch("/api/auth/google",{
+              method:"POST",credentials:"same-origin",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({credential:response.credential,termsAccepted:true})
+            });
+            const data=await result.json().catch(()=>({}));
+            if(!result.ok)throw new Error(data.error||"Не удалось подтвердить вход.");
+            setStatus("Вход выполнен. Добро пожаловать!","success");
+            revealApp();
+          }catch(error){setStatus(error.message||"Ошибка входа. Попробуй ещё раз.","error");button.disabled=false;}
+        },
+        auto_select:false,
+        cancel_on_tap_outside:true
+      });
+      window.google.accounts.id.prompt(notification=>{
+        if(notification.isNotDisplayed()||notification.isSkippedMoment()){
+          setStatus("Google не открыл окно входа. Попробуй ещё раз или проверь настройки OAuth.","error");
+          button.disabled=!consent.checked;
+        }
+      });
+    }catch(error){setStatus("Не удалось запустить Google Sign-In.","error");button.disabled=false;}
+  });
+  const script=document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+  if(script)script.addEventListener("load",()=>{if(consent.checked)button.disabled=!clientId;});
+})();
