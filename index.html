@@ -11,7 +11,27 @@
   <title>Независимый ИИ-проект</title>
 </head>
 <body>
-  <main class="app">
+  <main class="app">\n
+    <section id="authGate" class="auth-gate" aria-label="Вход в Bloom">
+      <div class="auth-cloud" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="auth-card">
+        <div class="auth-symbol" aria-hidden="true"><i></i><b></b></div>
+        <p class="auth-eyebrow">BLOOM ACCOUNT</p>
+        <h1 class="auth-title">Добро пожаловать<br><span>в Bloom</span></h1>
+        <p class="auth-subtitle">Войдите через Google, чтобы продолжить.</p>
+        <label class="auth-consent">
+          <input id="termsAccept" type="checkbox">
+          <span class="auth-checkmark" aria-hidden="true"></span>
+          <span>Я принимаю <a href="/terms" target="_blank" rel="noopener">Условия использования</a> и <a href="/privacy" target="_blank" rel="noopener">Политику конфиденциальности</a>.</span>
+        </label>
+        <button id="googleSignIn" class="google-signin" type="button" disabled>
+          <span class="google-g" aria-hidden="true">G</span><span>Продолжить с Google</span><span class="google-arrow">→</span>
+        </button>
+        <p id="authStatus" class="auth-status" role="status" aria-live="polite">Сначала подтверди согласие с условиями.</p>
+        <p class="auth-legal">Вход защищён Google. Bloom не получает твой пароль.</p>
+      </div>
+    </section>
+
     <div id="historyScrim" class="history-scrim" onclick="document.getElementById('historySidebar').classList.remove('visible');document.getElementById('historyScrim').hidden=true;document.getElementById('historySidebar').setAttribute('aria-hidden','true');" hidden></div>
     <aside id="historySidebar" class="history-sidebar" aria-label="История чатов" aria-hidden="true">
       <div class="history-sidebar-head"><strong>История</strong><button id="historyClose" type="button" aria-label="Закрыть историю" onclick="document.getElementById('historySidebar').classList.remove('visible');document.getElementById('historyScrim').hidden=true;document.getElementById('historySidebar').setAttribute('aria-hidden','true');">×</button></div>
@@ -75,6 +95,6 @@
     </section>
     <footer>Проект создан 14-летним разработчиком Сакеном Нурисламом, известным под псевдонимом Blen.</footer>
   </main>
-  <script type="module" src="./app.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>\n  <script type="module" src="./app.js"></script>
 </body>
 </html>
