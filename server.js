@@ -131,6 +131,70 @@ app.post("/api/gemini", async (req, res) => {
   return res.status(429).json({ error: "У всех четырёх настроенных моделей Gemini сейчас исчерпана квота. Попробуйте позже.", quotaLimitedModels: quotaFailures });
 });
 
+
+// Bloom Google authentication. Configure GOOGLE_CLIENT_ID and BLOOM_SESSION_SECRET.
+const { OAuth2Client } = require("google-auth-library");
+const jwt = require("jsonwebtoken");
+const googleOAuthClient = new OAuth2Client();
+const GOOGLE_CLIENT_ID = String(process.env.GOOGLE_CLIENT_ID || "").trim();
+const BLOOM_SESSION_SECRET = String(process.env.BLOOM_SESSION_SECRET || "").trim();
+function readCookie(req,name){
+  const raw=String(req.headers.cookie||"");
+  for(const part of raw.split(";")){
+    const index=part.indexOf("=");
+    if(index<0)continue;
+    if(part.slice(0,index).trim()===name)return decodeURIComponent(part.slice(index+1).trim());
+  }
+  return "";
+}
+function setBloomSession(res,token){
+  const secure=process.env.NODE_ENV==="production"?"; Secure":"";
+  res.setHeader("Set-Cookie","bloom_session="+encodeURIComponent(token)+"; HttpOnly; SameSite=Lax; Path=/; Max-Age=604800"+secure);
+}
+function clearBloomSession(res){
+  const secure=process.env.NODE_ENV==="production"?"; Secure":"";
+  res.setHeader("Set-Cookie","bloom_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0"+secure);
+}
+function getBloomUser(req){
+  if(!BLOOM_SESSION_SECRET)return null;
+  try{return jwt.verify(readCookie(req,"bloom_session"),BLOOM_SESSION_SECRET,{algorithms:["HS256"]});}
+  catch{return null;}
+}
+app.get("/api/auth/config",(_req,res)=>{
+  res.set("Cache-Control","no-store");
+  res.json({clientId:GOOGLE_CLIENT_ID});
+});
+app.get("/api/auth/me",(req,res)=>{
+  res.set("Cache-Control","no-store");
+  const user=getBloomUser(req);
+  if(!user)return res.status(401).json({authenticated:false});
+  res.json({authenticated:true,user:{sub:user.sub,name:user.name,email:user.email,picture:user.picture}});
+});
+app.post("/api/auth/google",async(req,res)=>{
+  res.set("Cache-Control","no-store");
+  if(!GOOGLE_CLIENT_ID||!BLOOM_SESSION_SECRET)return res.status(503).json({error:"Google OAuth не настроен на сервере."});
+  if(req.body?.termsAccepted!==true)return res.status(400).json({error:"Сначала прими условия использования и политику конфиденциальности."});
+  const credential=String(req.body?.credential||"");
+  if(!credential)return res.status(400).json({error:"Google не передал токен входа."});
+  try{
+    const ticket=await googleOAuthClient.verifyIdToken({idToken:credential,audience:GOOGLE_CLIENT_ID});
+    const payload=ticket.getPayload();
+    if(!payload?.sub||!payload.email||payload.email_verified!==true)throw new Error("Google account is not verified.");
+    const session=jwt.sign({
+      sub:payload.sub,
+      email:payload.email,
+      name:String(payload.name||"Bloom user").slice(0,120),
+      picture:String(payload.picture||"").slice(0,1000)
+    },BLOOM_SESSION_SECRET,{algorithm:"HS256",expiresIn:"7d",issuer:"bloom-core",audience:"bloom-app"});
+    setBloomSession(res,session);
+    return res.json({authenticated:true,user:{name:payload.name||"",email:payload.email,picture:payload.picture||""}});
+  }catch(error){
+    console.error("Google sign-in verification failed:",error?.message||error);
+    return res.status(401).json({error:"Google не подтвердил вход. Проверь OAuth Client ID и попробуй снова."});
+  }
+});
+app.post("/api/auth/logout",(req,res)=>{clearBloomSession(res);res.json({ok:true});});
+
 // Search through SearXNG. No API key is used.
 app.get("/api/search", async (req, res) => {
   const query = String(req.query.q || "").trim().slice(0, 300);
