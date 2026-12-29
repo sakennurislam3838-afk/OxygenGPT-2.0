@@ -42,6 +42,35 @@ async function playGeminiVoice(text){
 function speakReply(text){if(voiceMode)playGeminiVoice(text)}
 async function previewVoice(){const wasMode=voiceMode;voiceMode=true;await playGeminiVoice("Привет! Это пример выбранного голоса.");voiceMode=wasMode}
 
+function shouldSearch(text){
+ return /\\b(найди|поищи|поиск|найти|что сейчас|сегодня|последние новости|актуальн|в интернете|источники|ссылки|проверь в сети|узнай в сети)\\b/i.test(text);
+}
+function addSearchActivity(){
+ const node=document.createElement("div");node.className="search-activity";
+ node.innerHTML='<span class="search-globes" aria-hidden="true">🌐</span><span class="search-label">Поиск в интернете…</span><span class="search-count">1 глобус</span>';
+ messages.append(node);scrollChatToBottom();
+ let count=1;const label=node.querySelector(".search-count");
+ const timer=setInterval(()=>{count++;node.querySelector(".search-globes").textContent=count%3===0?"🌐 🌐 🌐":count%3===1?"🌐":"🌐 🌐";label.textContent=count+" "+(count===1?"глобус":count<5?"глобуса":"глобусов");scrollChatToBottom()},380);
+ return {
+  finish(){clearInterval(timer);node.classList.add("search-done");node.querySelector(".search-label").textContent="Поиск завершён";},
+  fail(message){clearInterval(timer);node.classList.add("search-failed");node.querySelector(".search-label").textContent="Поиск не выполнен: "+message.slice(0,110);}
+ };
+}
+function renderSearchResults(data){
+ const wrap=document.createElement("section");wrap.className="search-results";
+ const heading=document.createElement("div");heading.className="search-results-title";heading.textContent="Найдено в интернете";wrap.append(heading);
+ const source=document.createElement("div");source.className="search-provider";source.textContent="Поиск через "+new URL(data.instance).hostname;wrap.append(source);
+ data.results.forEach(item=>{
+  const card=document.createElement("a");card.className="search-result";card.href=item.url;card.target="_blank";card.rel="noopener noreferrer";
+  if(item.image){const img=document.createElement("img");img.src=item.image;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";card.append(img)}
+  const body=document.createElement("span");body.className="search-result-body";
+  const title=document.createElement("strong");title.textContent=item.title;body.append(title);
+  const snippet=document.createElement("span");snippet.textContent=item.content;body.append(snippet);
+  const domain=document.createElement("small");try{domain.textContent=new URL(item.url).hostname}catch{domain.textContent=item.url}body.append(domain);
+  card.append(body);wrap.append(card);
+ });
+ messages.append(wrap);scrollChatToBottom();
+}
 function readStore(){try{const data=JSON.parse(localStorage.getItem("bloom-chats-v2")||"[]");sessions=Array.isArray(data)?data:[]}catch{sessions=[]}}
 function save(){try{const items=[...messages.children].map(n=>({role:n.classList.contains("user")?"user":"assistant",text:n.textContent}));if(!items.length)return;if(!activeId)activeId=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);let s=sessions.find(x=>x.id===activeId);if(!s){s={id:activeId,title:"Новый чат",items:[]};sessions.unshift(s)}s.items=items;s.title=items.find(x=>x.role==="user")?.text.slice(0,55)||"Новый чат";sessions=sessions.filter(x=>x.id!==activeId).slice(0,29);sessions.unshift(s);localStorage.setItem("bloom-chats-v2",JSON.stringify(sessions));renderHistory()}catch(err){console.warn("Не удалось сохранить историю",err)}}
 function renderHistory(){const box=$("historyItems");box.replaceChildren();if(!sessions.length){box.textContent="Здесь появятся недавние чаты.";return}sessions.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="history-item";b.textContent=s.title;b.onclick=()=>{activeId=s.id;messages.replaceChildren();(s.items||[]).forEach(m=>add(m.role,m.text));closeHistory()};box.append(b)})}
@@ -63,7 +92,21 @@ $("form").addEventListener("submit",async e=>{
  const send=$("sendBtn");send.disabled=true;send.textContent="…";
  const waiting=add("assistant","Bloom думает…");waiting.classList.add("thinking");save();
  try{
-  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message}),cache:"no-store"});
+  let searchContext="";
+  if(shouldSearch(message)){
+   const panel=addSearchActivity();
+   try{
+    const sr=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:message}),cache:"no-store"});
+    const sd=await sr.json().catch(()=>({}));
+    panel.finish();
+    if(!sr.ok)throw new Error(sd.error||"Поиск временно недоступен");
+    renderSearchResults(sd);
+    searchContext="\\n\\nКонтекст реального веб-поиска (используй только эти сведения, не выдумывай):\\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\\n"+x.content+"\\nИсточник: "+x.url).join("\\n\\n");
+   }catch(searchError){
+    panel.fail(searchError.message||"Поиск недоступен");
+   }
+  }
+  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\\n\\n"+searchContext:"")}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   waiting.classList.remove("thinking");waiting.textContent="";if(d.answer){await typeAnswer(waiting,d.answer);if(voiceMode)speakReply(d.answer)}else waiting.textContent="Сервер получил запрос, но ответ пустой.";
@@ -102,13 +145,13 @@ function playTypingKey(){
   if(now-lastKeySound<0.045)return;lastKeySound=now;
   const osc=typingAudioContext.createOscillator(),gain=typingAudioContext.createGain();
   const filter=typingAudioContext.createBiquadFilter();
-  osc.type="triangle";osc.frequency.setValueAtTime(1050+Math.random()*500,now);
-  osc.frequency.exponentialRampToValueAtTime(360,now+0.018);
-  filter.type="highpass";filter.frequency.value=650;
-  gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.035,now+0.002);
-  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.024);
+  osc.type="sawtooth";osc.frequency.setValueAtTime(260+Math.random()*90,now);
+  osc.frequency.exponentialRampToValueAtTime(90,now+0.055);
+  filter.type="bandpass";filter.frequency.value=420;filter.Q.value=0.7;
+  gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.018,now+0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.075);
   osc.connect(filter);filter.connect(gain);gain.connect(typingAudioContext.destination);
-  osc.start(now);osc.stop(now+0.026);
+  osc.start(now);osc.stop(now+0.08);
  }catch{}
 }
 
