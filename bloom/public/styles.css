@@ -312,3 +312,18 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .search-activity .source-globe-art{position:relative;inset:auto;display:block;flex:0 0 28px;width:28px;height:28px;border-radius:50%;overflow:hidden;animation:realGlobeSpin 1.5s linear infinite}
 .search-activity .search-label{font-size:13px;color:#cfe8d4;white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.search-activity .source-globe-art{animation:none}}
+
+/* Bloom: линия бесконечности рисует саму эмблему, затем она встаёт как кристалл */
+.message.assistant.thinking{display:flex;align-items:center;gap:12px}
+.message.assistant.bloom-thinking::before{content:none}
+.bloom-mark{display:block;width:72px;flex:none;perspective:220px}
+.bloom-mark svg{display:block;width:72px;height:50px;overflow:visible;transform-origin:50% 100%;animation:crystalRise 3.2s ease-in-out infinite}
+.bloom-mark path{stroke-dasharray:100 200;stroke-dashoffset:101;animation-duration:3.2s;animation-iteration-count:infinite;animation-timing-function:linear}
+.bloom-mark .s1{animation-name:draw1}.bloom-mark .s2{animation-name:draw2}.bloom-mark .s3{animation-name:draw3}
+.bloom-mark .all{animation:drawAll 3.2s infinite}
+@keyframes draw1{0%{stroke-dashoffset:101}14%,100%{stroke-dashoffset:0}}
+@keyframes draw2{0%,12%{stroke-dashoffset:101}24%,100%{stroke-dashoffset:0}}
+@keyframes draw3{0%,22%{stroke-dashoffset:101}55%,100%{stroke-dashoffset:0}}
+@keyframes drawAll{0%,52%{opacity:0}60%,100%{opacity:1}}
+@keyframes crystalRise{0%{opacity:1;transform:rotateX(55deg)}55%{transform:rotateX(30deg)}70%{transform:translateY(-4px) scale(1.12);filter:drop-shadow(0 0 7px #8fffb4)}88%{opacity:1;transform:none;filter:drop-shadow(0 0 3px #8fffb4)}100%{opacity:0;transform:none}}
+@media(prefers-reduced-motion:reduce){.bloom-mark svg{animation:none}.bloom-mark path{animation:none;stroke-dashoffset:0}.bloom-mark .all{animation:none}}

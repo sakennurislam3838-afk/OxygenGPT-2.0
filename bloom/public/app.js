@@ -45,6 +45,7 @@ async function previewVoice(){const wasMode=voiceMode;voiceMode=true;await playG
 function shouldSearch(text){
  return /(^|[^\p{L}\p{N}_])(найди|поищи|поиск|найти|что сейчас|сегодня|последние новости|актуальн\p{L}*|в интернете|источники|ссылки|проверь в сети|узнай в сети)(?=$|[^\p{L}\p{N}_])/iu.test(text);
 }
+const thinkingArt=label=>'<span class="bloom-mark" aria-hidden="true"><svg viewBox="0 0 325 225"><mask id="bloomDraw" maskUnits="userSpaceOnUse" x="0" y="0" width="325" height="225"><g transform="translate(-205 -165)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"><path class="s1" pathLength="100" d="M314 226C270 203 226 209 220 238C214 270 240 302 266 320"/><path class="s2" pathLength="100" d="M214 358L300 309C330 292 362 274 380 262L426 247"/><path class="s3" pathLength="100" d="M272 320C300 345 335 378 375 377C412 374 418 345 405 318C390 290 385 275 375 262C362 240 342 205 362 188C390 165 455 195 495 235C530 275 525 320 490 320C475 320 458 315 446 308"/></g><rect class="all" width="325" height="225" fill="#fff"/></mask><image href="/emblem.png" width="325" height="225" mask="url(#bloomDraw)"/></svg></span><span>'+label+'</span>';
 function addSearchActivity(){
  const node=document.createElement("div");node.className="search-activity";
  const globe=document.createElement("span");globe.className="source-globe-art";globe.setAttribute("aria-hidden","true");
@@ -111,7 +112,7 @@ $("form").addEventListener("submit",async e=>{
  const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  prompt.value="";add("user",message);save();busy=true;
  const send=$("sendBtn");send.disabled=true;send.textContent="…";
- const searchRequested=shouldSearch(message);const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested)waiting.classList.add("bloom-thinking");let thinkingNode=null;save();
+ const searchRequested=shouldSearch(message);const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}let thinkingNode=null;save();
  try{
   let searchContext="",searchData={sources:[],results:[],images:[]},panel=null;
   if(searchRequested){
@@ -129,7 +130,7 @@ $("form").addEventListener("submit",async e=>{
     }else{panel.fail(sd.error||("HTTP "+sr.status))}
    }catch(searchError){panel.fail(searchError.message||"Сервис поиска недоступен")}
   }
-  if(searchRequested){waiting.remove();thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML='<svg class="thinking-ornament" viewBox="0 0 96 48" aria-hidden="true"><path d="M48 24 C39 24 37 13 27 13 C16 13 14 25 22 31 C29 36 38 31 36 24 C35 19 29 18 26 22 C24 25 27 28 30 27 M48 24 C57 24 59 13 69 13 C80 13 82 25 74 31 C67 36 58 31 60 24 C61 19 67 18 70 22 C72 25 69 28 66 27 M48 24 C42 30 42 37 48 42 C54 37 54 30 48 24 M48 4 C43 8 43 13 48 16 C53 13 53 8 48 4 M48 42 L48 46 M39 24 C34 20 32 15 34 10 M57 24 C62 20 64 15 62 10"/></svg><span>Обдумывание…</span>';}const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\n\n"+searchContext:""),history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:false}),cache:"no-store"});
+  if(searchRequested){waiting.remove();thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML=thinkingArt("Обдумывание…");}const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\n\n"+searchContext:""),history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:false}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   if(panel){
