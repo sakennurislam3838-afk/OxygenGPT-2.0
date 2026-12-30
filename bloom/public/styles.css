@@ -365,7 +365,7 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 :root[data-theme="light"] .onboarding .onboarding-top *{color:#1f2a22!important;-webkit-text-fill-color:#1f2a22}
 :root[data-theme="light"] .onboarding .top-caption{color:#59635b!important;-webkit-text-fill-color:#59635b}
 .queue{display:grid;gap:6px;justify-items:end;margin-bottom:8px}.queue:empty{display:none}.queue-item{max-width:85%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:8px 12px;border-radius:14px;border:1px dashed var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px}
-.search-activity{grid-template-columns:28px 1fr;align-items:center}
+.search-activity{display:grid!important;grid-template-columns:28px 1fr;align-items:center}
 .site-list{grid-column:1/-1;display:grid;gap:8px}
 .site-row{display:flex;align-items:center;gap:10px;font-size:13px;animation:searchAppear .4s ease-out both}
 .search-activity .site-row .source-globe-art{flex:0 0 20px;width:20px;height:20px;animation:realGlobeSpin 1.5s linear 2}
