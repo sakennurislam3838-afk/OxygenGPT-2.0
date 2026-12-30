@@ -78,6 +78,11 @@ function addSearchActivity(){
   fail(message){node.classList.add("search-failed");node.querySelector(".search-label").textContent="Поиск не выполнен: "+String(message||"ошибка").slice(0,100);for(const state of states.values())state.status="failed";render()}
  };
 }
+function renderSearchImages(images){
+ if(!Array.isArray(images)||!images.length)return;
+ const wrap=document.createElement("section");wrap.className="search-images";const heading=document.createElement("div");heading.className="search-results-title";heading.textContent="Найденные изображения";wrap.append(heading);const grid=document.createElement("div");grid.className="search-image-grid";
+ for(const item of images.slice(0,12)){if(!item.image)continue;const link=document.createElement("a");link.className="search-image-card";link.href=item.url||item.image;link.target="_blank";link.rel="noopener noreferrer";const img=document.createElement("img");img.src=item.image;img.alt=item.title||"Найденное изображение";img.loading="lazy";img.referrerPolicy="no-referrer";img.onerror=()=>link.remove();link.append(img);const label=document.createElement("span");label.textContent=item.title||"Открыть изображение";link.append(label);grid.append(link)}if(!grid.children.length)return;wrap.append(grid);messages.append(wrap);scrollChatToBottom();
+}
 function renderSearchResults(data){
  const wrap=document.createElement("section");wrap.className="search-results";
  const heading=document.createElement("div");heading.className="search-results-title";heading.textContent="Найдено в интернете";wrap.append(heading);
@@ -112,12 +117,12 @@ $("form").addEventListener("submit",async e=>{
  const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  prompt.value="";add("user",message);save();busy=true;
  const send=$("sendBtn");send.disabled=true;send.textContent="…";
- const waiting=add("assistant","Bloom думает…");waiting.classList.add("thinking");save();
+ const waiting=add("assistant","Обдумывание…");waiting.classList.add("thinking");save();
  try{
-  let searchContext="",searchData={sources:[],results:[]},panel=null;
+  let searchContext="",searchData={sources:[],results:[],images:[]},panel=null;
   const searchRequested=shouldSearch(message);
   if(searchRequested){
-   panel=addSearchActivity();
+   panel=addSearchActivity();panel.start([{id:"SearXNG",label:"SearXNG.com"},{id:"Wikipedia",label:"Wikipedia.com"}]);
    try{
     const sr=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:message}),cache:"no-store"});
     const sd=await sr.json().catch(()=>({}));
@@ -125,12 +130,13 @@ $("form").addEventListener("submit",async e=>{
      searchData=sd;panel.start([...(sd.sources||[]),{id:"Google",label:"Google.com"}]);
      if(sd.results?.length){
       renderSearchResults(sd);
-      searchContext="\\n\\nКонтекст веб-поиска (используй только эти сведения, не выдумывай):\\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\\n"+x.content+"\\nИсточник: "+x.url).join("\\n\\n");
+      searchContext="\n\nКонтекст веб-поиска (используй только эти сведения, не выдумывай):\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\n"+x.content+"\nИсточник: "+x.url).join("\n\n");
      }
-    }else{panel.start([])}
-   }catch(searchError){panel.start([])}
+     if(sd.images?.length)renderSearchImages(sd.images);
+    }else{panel.fail(sd.error||("HTTP "+sr.status))}
+   }catch(searchError){panel.fail(searchError.message||"Сервис поиска недоступен")}
   }
-  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\\n\\n"+searchContext:""),useSearch:searchRequested}),cache:"no-store"});
+  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\n\n"+searchContext:""),useSearch:searchRequested}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   if(panel){
@@ -140,7 +146,7 @@ $("form").addEventListener("submit",async e=>{
    const googleResults=(d.sources||[]).flatMap(src=>(src.results||[]).map(x=>({title:x.title,url:x.url,content:"",image:""})));
    if(googleResults.length)renderSearchResults({sources:d.sources,results:googleResults});
   }
-  waiting.classList.remove("thinking");waiting.textContent="";if(d.answer){await typeAnswer(waiting,d.answer);if(voiceMode)speakReply(d.answer)}else waiting.textContent="Сервер получил запрос, но ответ пустой.";
+  waiting.classList.remove("thinking");waiting.remove();const stage=$("thinkingStage");if(stage){stage.hidden=false;stage.classList.remove("ornament-active");void stage.offsetWidth;stage.classList.add("ornament-active")}const thinking=add("assistant","Обдумывание…");thinking.classList.add("thinking");await new Promise(resolve=>setTimeout(resolve,1100));if(stage)stage.hidden=true;thinking.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){
   if(panel)panel.fail(err.message||"поиск или ответ не завершён");
   waiting.classList.remove("thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
@@ -167,23 +173,15 @@ $("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage
 $("voicePreview").onclick=previewVoice;
 $("voiceEnd").onclick=closeVoice;$("voiceClose").onclick=closeVoice;
 
-let typingAudioContext=null,lastKeySound=0;
-function playTypingKey(){
+let typingAudioContext=null,lastPencilSound=0,pencilNoiseBuffer=null;
+function playPencilScratch(){
  try{
   const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-  if(!typingAudioContext)typingAudioContext=new AudioCtx();
-  if(typingAudioContext.state==="suspended")typingAudioContext.resume();
-  const now=typingAudioContext.currentTime;
-  if(now-lastKeySound<0.045)return;lastKeySound=now;
-  const osc=typingAudioContext.createOscillator(),gain=typingAudioContext.createGain();
-  const filter=typingAudioContext.createBiquadFilter();
-  osc.type="sawtooth";osc.frequency.setValueAtTime(260+Math.random()*90,now);
-  osc.frequency.exponentialRampToValueAtTime(90,now+0.055);
-  filter.type="bandpass";filter.frequency.value=420;filter.Q.value=0.7;
-  gain.gain.setValueAtTime(0.0001,now);gain.gain.exponentialRampToValueAtTime(0.018,now+0.008);
-  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.075);
-  osc.connect(filter);filter.connect(gain);gain.connect(typingAudioContext.destination);
-  osc.start(now);osc.stop(now+0.08);
+  if(!typingAudioContext)typingAudioContext=new AudioCtx();const ctx=typingAudioContext;if(ctx.state==="suspended")ctx.resume();
+  const now=ctx.currentTime;if(now-lastPencilSound<.075)return;lastPencilSound=now;
+  if(!pencilNoiseBuffer){const length=Math.floor(ctx.sampleRate*.16),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);let last=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;last=last*.72+white*.28;data[i]=last*(.7+Math.random()*.3)}pencilNoiseBuffer=buffer}
+  const source=ctx.createBufferSource();source.buffer=pencilNoiseBuffer;const band=ctx.createBiquadFilter();band.type="bandpass";band.frequency.value=1900+Math.random()*1100;band.Q.value=1.15;const high=ctx.createBiquadFilter();high.type="highpass";high.frequency.value=650;const gain=ctx.createGain();const duration=.055+Math.random()*.045;
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035+Math.random()*.018,now+.009);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);source.connect(band);band.connect(high);high.connect(gain);gain.connect(ctx.destination);source.start(now);source.stop(now+duration+.01);
  }catch{}
 }
 
@@ -191,8 +189,8 @@ async function typeAnswer(node,text){
  node.classList.add("typing");
  const cloud=$("voiceCloud"),animateCloud=voiceMode&&cloud;
  if(animateCloud)cloud.classList.add("voice-typing");
- const speed=9;let i=0;
- await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.72?1:2;i=Math.min(text.length,i+step);playTypingKey();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,speed);else resolve()};tick()});
+ const speed=22;let i=0;
+ await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.76?1:2;i=Math.min(text.length,i+step);if(i>0&&!/[\s.,!?;:—]$/.test(text.slice(0,i)))playPencilScratch();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,/[.!?;:]$/.test(text.slice(0,i))?260:/[,—]$/.test(text.slice(0,i))?130:speed);else resolve()};tick()});
  node.classList.remove("typing");
  if(animateCloud)cloud.classList.remove("voice-typing");
 }
