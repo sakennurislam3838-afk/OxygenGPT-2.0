@@ -126,8 +126,8 @@ document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{$("attachMenu
 async function readBloomEventStream(response,onEvent){
  if(!response.ok)throw new Error("Ошибка сервера ("+response.status+").");if(!response.body)throw new Error("Потоковая передача не поддерживается браузером.");
  const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",finalEvent=null;
- const consume=block=>{for(const line of block.split(/\\r?\\n/)){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw)continue;let event;try{event=JSON.parse(raw)}catch{continue}onEvent(event);if(event.type==="done")finalEvent=event;if(event.type==="error")throw new Error(event.error||"Ошибка потока")}};
- while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const blocks=buffer.split(/\\r?\\n\\r?\\n/);buffer=blocks.pop()||"";for(const block of blocks)consume(block)}
+ const consume=block=>{for(const line of block.split(/\r?\n/)){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw)continue;let event;try{event=JSON.parse(raw)}catch{continue}onEvent(event);if(event.type==="done")finalEvent=event;if(event.type==="error")throw new Error(event.error||"Ошибка потока")}};
+ while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||"";for(const block of blocks)consume(block)}
  buffer+=decoder.decode();if(buffer.trim())consume(buffer);if(!finalEvent)throw new Error("Поток завершился без готового ответа.");return finalEvent;
 }
 $("form").addEventListener("submit",async e=>{
