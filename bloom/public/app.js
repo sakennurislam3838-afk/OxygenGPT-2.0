@@ -129,6 +129,13 @@ $("form").addEventListener("submit",async e=>{
   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\\n\\n"+searchContext:""),useSearch:searchRequested}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
+  if(panel){
+   const combined=[...(searchData.sources||[]),...(d.sources||[])];
+   const unique=[...new Map(combined.map(x=>[x.id,x])).values()];
+   panel.complete(unique);
+   const googleResults=(d.sources||[]).flatMap(src=>(src.results||[]).map(x=>({title:x.title,url:x.url,content:"",image:""})));
+   if(googleResults.length)renderSearchResults({sources:d.sources,results:googleResults});
+  }
   waiting.classList.remove("thinking");waiting.textContent="";if(d.answer){await typeAnswer(waiting,d.answer);if(voiceMode)speakReply(d.answer)}else waiting.textContent="Сервер получил запрос, но ответ пустой.";
  }catch(err){
   waiting.classList.remove("thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
