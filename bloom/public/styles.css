@@ -265,3 +265,6 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .auth-fields{width:100%;display:grid;gap:10px;text-align:center}
 .google-signin{cursor:pointer}
 .google-signin:active{transform:scale(.985)}
+
+.google-signin-host{width:100%;min-height:44px;display:flex;justify-content:center;align-items:center}
+.google-signin-host iframe{max-width:100%}
