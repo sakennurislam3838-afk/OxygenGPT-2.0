@@ -126,31 +126,29 @@ $("form").addEventListener("submit",async e=>{
  const send=$("sendBtn");
  const searchRequested=shouldSearch(message);const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}let thinkingNode=null;save();
  try{
-  let searchContext="",searchData={sources:[],results:[],images:[]},panel=null;
+  let panel=null;
   if(searchRequested){
    panel=addSearchActivity();
-   try{
-    const sr=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:message}),cache:"no-store"});
-    const sd=await sr.json().catch(()=>({}));
-    if(sr.ok){
-     searchData=sd;panel.start(sd.results);
-     if(sd.results?.length){
-      renderSearchResults(sd);
-      searchContext="\n\nКонтекст веб-поиска (используй только эти сведения, не выдумывай):\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\n"+x.content+"\nИсточник: "+x.url).join("\n\n");
-     }
-     if(sd.images?.length)renderSearchImages(sd.images);
-    }else{panel.fail(sd.error||("HTTP "+sr.status))}
-   }catch(searchError){panel.fail(searchError.message||"Сервис поиска недоступен")}
+   waiting.remove();
+   thinkingNode=add("assistant","");
+   thinkingNode.classList.add("thinking");
+   thinkingNode.innerHTML=thinkingArt("Обдумывание…");
   }
-  if(searchRequested){waiting.remove();thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML=thinkingArt("Обдумывание…");}const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\n\n"+searchContext:""),history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:false}),cache:"no-store"});
+  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   if(panel){
-   const combined=[...(searchData.sources||[]),...(d.sources||[])];
-   const unique=[...new Map(combined.map(x=>[x.id,x])).values()];
-   panel.complete(unique,searchData.siteCount||0);
    const googleResults=(d.sources||[]).flatMap(src=>(src.results||[]).map(x=>({title:x.title,url:x.url,content:"",image:""})));
-   if(googleResults.length)renderSearchResults({sources:d.sources,results:googleResults});
+   panel.start(googleResults);
+   panel.complete();
+   if(googleResults.length)renderSearchResults({sources:d.sources||[],results:googleResults});
+   const suggestion=d.grounding?.searchEntryPoint?.renderedContent;
+   if(typeof suggestion==="string"&&suggestion.trim()){
+    const suggestionNode=document.createElement("div");
+    suggestionNode.className="google-search-suggestions";
+    suggestionNode.innerHTML=suggestion;
+    messages.append(suggestionNode);
+   }
   }
   if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){
