@@ -167,3 +167,11 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .message.assistant.thinking{display:flex;align-items:center;gap:10px;min-height:42px;padding:7px 0;margin:0;background:none;border:0;border-radius:0;color:#a8d8b1;-webkit-text-fill-color:currentColor;animation:none;font-size:14px;letter-spacing:.02em}
 .message.assistant.thinking:before{content:"";display:inline-block;width:19px;height:19px;flex:0 0 19px;border:2px solid rgba(168,216,177,.22);border-top-color:#a8d8b1;border-right-color:#a8d8b1;border-radius:50%;animation:inlineThinkSpin .85s linear infinite;filter:drop-shadow(0 0 5px rgba(116,220,145,.35))}
 @keyframes inlineThinkSpin{to{transform:rotate(360deg)}}
+
+/* Refined, symmetrical Qoshqar Muyiz ornament for the inline thinking state */
+.message.assistant.thinking{gap:11px}
+.message.assistant.thinking:before{display:none}
+.thinking-ornament{width:42px;height:25px;flex:0 0 42px;overflow:visible}
+.thinking-ornament path{fill:none;stroke:#a8e8b5;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 3px rgba(116,230,145,.55));stroke-dasharray:220;stroke-dashoffset:220;animation:ornamentTrace 1.2s cubic-bezier(.4,0,.2,1) forwards,ornamentBreath 1.8s ease-in-out 1.2s infinite alternate}
+@keyframes ornamentTrace{to{stroke-dashoffset:0}}
+@keyframes ornamentBreath{from{filter:drop-shadow(0 0 2px rgba(116,230,145,.3));opacity:.8}to{filter:drop-shadow(0 0 8px rgba(116,230,145,.85));opacity:1}}
