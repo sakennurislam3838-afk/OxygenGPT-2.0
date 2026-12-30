@@ -108,10 +108,10 @@ $("plusBtn").onclick=()=>{$("attachMenu").hidden=!$("attachMenu").hidden};
 document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{$("attachMenu").hidden=true;const map={camera:"cameraInput",gallery:"galleryInput",files:"filesInput"};$(map[b.dataset.file]).click()});
 ["cameraInput","galleryInput","filesInput"].forEach(id=>$(id).onchange=()=>{const f=$(id).files[0];if(f){add("user","Выбран файл: "+f.name+" (передача файла модели пока не подключена).");save()}});
 $("form").addEventListener("submit",async e=>{
- e.preventDefault();if(busy)return;
+ e.preventDefault();if(busy){queueDraft();return}
  const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  prompt.value="";add("user",message);save();busy=true;
- const send=$("sendBtn");send.disabled=true;send.textContent="…";
+ const send=$("sendBtn");
  const searchRequested=shouldSearch(message);const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}let thinkingNode=null;save();
  try{
   let searchContext="",searchData={sources:[],results:[],images:[]},panel=null;
@@ -145,7 +145,7 @@ $("form").addEventListener("submit",async e=>{
   if(panel)panel.fail(err.message||"поиск или ответ не завершён");
   if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
  }finally{
-  busy=false;send.disabled=false;send.textContent="↑";save();prompt.focus();
+  busy=false;save();prompt.focus();sendQueued();
  }
 });
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("form").requestSubmit()}});
@@ -285,3 +285,13 @@ async function typeAnswer(node,text){
  $("privacyLink").addEventListener("click",e=>{e.preventDefault();legal("Политика конфиденциальности","Перед запуском регистрации необходимо опубликовать точную политику: какие данные собираются, для чего используются, где хранятся и как пользователь может запросить их удаление. Не вводи пароль Google на этой странице.")});
  $("legalClose").addEventListener("click",()=>{$("legalSheet").hidden=true});
 })();
+
+// Очередь: пока Bloom отвечает, можно писать дальше — сообщения уйдут по порядку
+const queued=[];
+const queueBox=document.createElement("div");queueBox.className="queue";$("form").before(queueBox);
+function renderQueue(){queueBox.replaceChildren(...queued.map((text,i)=>{const b=document.createElement("button");b.type="button";b.className="queue-item";b.textContent="⏳ "+text+"  ×";b.setAttribute("aria-label","Убрать из очереди: "+text);b.onclick=()=>{queued.splice(i,1);renderQueue()};return b}))}
+function queueDraft(){const text=$("prompt").value.trim();if(!text)return;queued.push(text);$("prompt").value="";renderQueue()}
+function sendQueued(){if(!queued.length||busy)return;const draft=$("prompt").value;$("prompt").value=queued.shift();renderQueue();$("form").requestSubmit();$("prompt").value=draft}
+function clearQueue(){queued.length=0;renderQueue()}
+$("newChat").addEventListener("click",clearQueue);
+$("historyItems").addEventListener("click",clearQueue);
