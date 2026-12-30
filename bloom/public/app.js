@@ -10,7 +10,7 @@ function animateQuote(){
  const el=$("quote"),author=$("quoteAuthor"),isFirst=quoteIndex===0,value=quotes[quoteIndex%quotes.length];quoteIndex++;el.classList.toggle("ios-style",isFirst);el.classList.toggle("windows-style",!isFirst);author.textContent="";el.textContent="";
  let n=0;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,++n);if(n>=value.length){clearInterval(quoteTimer);setTimeout(()=>{let k=value.length;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,--k);if(k<=0){clearInterval(quoteTimer);setTimeout(animateQuote,450)}},26)},2300)}},45);
 }
-animateQuote();
+
 function syncWelcome(){document.body.classList.toggle("has-started",messages.querySelector(".message.user")!==null)}
 function add(role,text){const node=document.createElement("article");node.className="message "+role;node.textContent=text;messages.append(node);scrollChatToBottom();syncWelcome();if(role==="user"){$("greeting").hidden=true;$("quote").hidden=true;$("quoteAuthor").hidden=true}return node}
 let activeAudio=null;
@@ -307,3 +307,22 @@ function sendQueued(){if(!queued.length||busy)return;const draft=$("prompt").val
 function clearQueue(){queued.length=0;renderQueue()}
 $("newChat").addEventListener("click",clearQueue);
 $("historyItems").addEventListener("click",clearQueue);
+
+// Приветствие печатается, стирается и сменяется новым
+(()=>{
+ const el=$("greeting");let name="",i=0,n=0,erasing=false;
+ const phrases=()=>{const who=name?", "+name:"";return ["Чем займёмся?","О чём думаем"+who+"?",name?"Рад видеть, "+name+"!":"Рад вас видеть!","Что создадим сегодня?"]};
+ const loadName=()=>fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(d=>{name=String(d.account?.display_name||"").trim().split(/\s+/)[0].slice(0,24)}).catch(()=>{});
+ loadName();
+ // после входа через Google имя появляется сразу
+ new MutationObserver(()=>{if(!document.body.classList.contains("onboarding-active"))loadName()}).observe(document.body,{attributes:true,attributeFilter:["class"]});
+ el.textContent="";
+ (function tick(){
+  const value=phrases()[i%4];
+  n+=erasing?-1:1;n=Math.max(0,Math.min(n,value.length));el.textContent=value.slice(0,n);
+  let wait=erasing?30:65;
+  if(!erasing&&n===value.length){erasing=true;wait=2200}
+  else if(erasing&&n===0){erasing=false;i++;wait=400}
+  setTimeout(tick,wait);
+ })();
+})();
