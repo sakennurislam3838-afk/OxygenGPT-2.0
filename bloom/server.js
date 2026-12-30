@@ -77,50 +77,9 @@ const MODEL_KEYS = {
 const MODELS = Object.keys(MODEL_KEYS);
 app.get("/health",(_req,res)=>res.json({status:"ok",app:"Bloom Q1"}));
 
-const SEARCH_INSTANCES = [
- "https://search.sapti.me",
- "https://searx.tiekoetter.com",
- "https://searx.be",
- "https://search.inetol.net"
-];
 app.post("/api/search",async(req,res)=>{
  const query=String(req.body?.query||"").trim().slice(0,400);
  if(!query)return res.status(400).json({error:"Введите поисковый запрос"});
- const tasks=SEARCH_INSTANCES.map(async(base)=>{
-  const pages=await Promise.allSettled([1,2,3].map(async pageno=>{
-   const url=base+"/search?q="+encodeURIComponent(query)+"&pageno="+pageno+"&format=json&language=all&safesearch=1";
-   const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0"},signal:AbortSignal.timeout(8000)});
-   if(!response.ok)throw new Error("HTTP "+response.status);
-   const data=await response.json();
-   if(!Array.isArray(data.results))throw new Error("Invalid response");
-   return data.results.slice(0,12).map(item=>({title:String(item.title||"Результат без названия").slice(0,220),url:String(item.url||""),content:String(item.content||"").slice(0,650),image:String(item.img_src||"")})).filter(x=>{try{return ["http:","https:"].includes(new URL(x.url).protocol)}catch{return false}});
-  }));
-  const results=pages.filter(x=>x.status==="fulfilled").flatMap(x=>x.value);
-  if(!results.length)throw new Error("Empty results");
-  return {source:"SearXNG",instance:base,results};
- });
- const wikiTask=(async()=>{
-  const url="https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(query)+"&format=json&utf8=1";
-  const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0 (educational search)"},signal:AbortSignal.timeout(6500)});
-  if(!response.ok)throw new Error("Wikipedia HTTP "+response.status);
-  const data=await response.json();
-  const results=(data.query?.search||[]).slice(0,5).map(x=>({title:x.title,url:"https://en.wikipedia.org/wiki/"+encodeURIComponent(x.title.replace(/ /g,"_")),content:String(x.snippet||"").replace(/<[^>]*>/g,"").slice(0,500),image:""}));
-  if(!results.length)throw new Error("No Wikipedia results");
-  return {source:"Wikipedia",results};
- })();
- const kaspiTask=(async()=>{
-  if(!/(kaspi|товар|цена|купить|магазин|смартфон|телефон|ноутбук|планшет|наушник|доставка)/i.test(query))throw new Error("Kaspi not relevant");
-  const q="site:kaspi.kz "+query;
-  const attempts=SEARCH_INSTANCES.slice(0,3).map(async base=>{
-   const response=await fetch(base+"/search?q="+encodeURIComponent(q)+"&format=json&language=all&safesearch=1",{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0"},signal:AbortSignal.timeout(6500)});
-   if(!response.ok)throw new Error("Kaspi search HTTP "+response.status);
-   const data=await response.json();
-   const results=(data.results||[]).filter(x=>{try{return new URL(x.url).hostname.endsWith("kaspi.kz")}catch{return false}}).slice(0,5).map(x=>({title:String(x.title||"Kaspi result").slice(0,180),url:String(x.url),content:String(x.content||"").slice(0,500),image:String(x.img_src||"")}));
-   if(!results.length)throw new Error("No Kaspi results");
-   return {source:"Kaspi",results};
-  });
-  return await Promise.any(attempts);
- })();
  const googleTask=(async()=>{
   const queryText=query;
   const modelOrder=[...MODELS];
@@ -160,21 +119,15 @@ app.post("/api/search",async(req,res)=>{
   }
   throw new Error(lastError);
  })();
- const imageTask=(async()=>{const attempts=SEARCH_INSTANCES.slice(0,3).map(async base=>{const url=base+"/search?q="+encodeURIComponent(query)+"&categories=images&format=json&language=all&safesearch=1";const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0"},signal:AbortSignal.timeout(7500)});if(!response.ok)throw new Error("Image search HTTP "+response.status);const data=await response.json();const images=(data.results||[]).slice(0,12).map(item=>({title:String(item.title||"Изображение").slice(0,180),url:String(item.url||""),image:String(item.img_src||item.thumbnail||item.image||"")})).filter(item=>{try{return ["http:","https:"].includes(new URL(item.image).protocol)}catch{return false}});if(!images.length)throw new Error("No image results");return images});return await Promise.any(attempts)})();
- const settled=await Promise.allSettled([...tasks,wikiTask,kaspiTask,imageTask,googleTask]);
- const results=[],sources=[];let images=[];
- for(let index=0;index<settled.length;index++){const item=settled[index];if(index===6){if(item.status==="fulfilled")images=item.value;continue}if(index===7){if(item.status==="fulfilled"){sources.push({id:"Google",label:"Google.com",queries:item.value.queries||[]});results.push(...item.value.results)}continue}if(item.status==="fulfilled"){
-  const id=item.value.source;
-  sources.push({id,label:id==="SearXNG"?"SearXNG.com":id==="Wikipedia"?"Wikipedia.com":id==="Google"?"Google.com":"Kaspi.kz"});
-  results.push(...item.value.results);
- }}
- const uniqueResults=[...new Map(results.map(item=>{try{const parsed=new URL(item.url);parsed.hash="";while(parsed.pathname.length>1&&parsed.pathname.endsWith("/"))parsed.pathname=parsed.pathname.slice(0,-1);return [parsed.href,item]}catch{return [item.url,item]}})).values()];
- const domains=[...new Set(uniqueResults.map(item=>{try{const host=new URL(item.url).hostname.toLowerCase();return host.startsWith("www.")?host.slice(4):host}catch{return ""}}).filter(Boolean))];
- const uniqueSources=[...new Map(sources.map(source=>[source.id,source])).values()];
- if(!uniqueResults.length&&!images.length)return res.status(503).json({error:"Поисковые источники временно не вернули результаты. Проверьте доступность SearXNG и Google Search.",sources:[]});
- res.set("Cache-Control","no-store");
- return res.json({query,sources:uniqueSources,results:uniqueResults.slice(0,100),siteCount:Math.min(domains.length,100),totalResults:uniqueResults.length,images:images.slice(0,12)});
+ try{
+  const found=await googleTask;
+  const results=found.results||[];
+  const domains=[...new Set(results.map(item=>{try{return new URL(item.url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}}).filter(Boolean))];
+  res.set("Cache-Control","no-store");
+  return res.json({query,sources:[{id:"Google",label:"Google.com"}],results,siteCount:domains.length,totalResults:results.length,images:[]});
+ }catch(error){return res.status(503).json({error:String(error?.message||"Google Search временно недоступен"),sources:[]});}
 });
+
 app.get("/api/status",(_req,res)=>res.json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)}))}));
 app.post("/api/chat",async(req,res)=>{
  const requested=String(req.body?.model||MODELS[0]);
