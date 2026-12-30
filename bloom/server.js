@@ -54,16 +54,17 @@ app.post("/api/search",async(req,res)=>{
   });
   return await Promise.any(attempts);
  })();
- const settled=await Promise.allSettled([...tasks,wikiTask,kaspiTask]);
- const results=[],sources=[];
- for(const item of settled)if(item.status==="fulfilled"){
+ const imageTask=(async()=>{const attempts=SEARCH_INSTANCES.slice(0,3).map(async base=>{const url=base+"/search?q="+encodeURIComponent(query)+"&categories=images&format=json&language=all&safesearch=1";const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0"},signal:AbortSignal.timeout(7500)});if(!response.ok)throw new Error("Image search HTTP "+response.status);const data=await response.json();const images=(data.results||[]).slice(0,12).map(item=>({title:String(item.title||"Изображение").slice(0,180),url:String(item.url||""),image:String(item.img_src||item.thumbnail||item.image||"")})).filter(item=>{try{return ["http:","https:"].includes(new URL(item.image).protocol)}catch{return false}});if(!images.length)throw new Error("No image results");return images});return await Promise.any(attempts)})();
+ const settled=await Promise.allSettled([...tasks,wikiTask,kaspiTask,imageTask]);
+ const results=[],sources=[];let images=[];
+ for(let index=0;index<settled.length;index++){const item=settled[index];if(index===settled.length-1){if(item.status==="fulfilled")images=item.value;continue}if(item.status==="fulfilled"){
   const id=item.value.source;
   sources.push({id,label:id==="SearXNG"?"SearXNG.com":id==="Wikipedia"?"Wikipedia.com":"Kaspi.kz"});
   results.push(...item.value.results);
- }
- if(!results.length)return res.status(503).json({error:"SearXNG и Wikipedia сейчас не вернули результаты.",sources:[]});
+ }}
+ if(!results.length&&!images.length)return res.status(503).json({error:"SearXNG и Wikipedia сейчас не вернули результаты.",sources:[]});
  res.set("Cache-Control","no-store");
- return res.json({query,sources,results:results.slice(0,14)});
+ return res.json({query,sources,results:results.slice(0,14),images:images.slice(0,12)});
 });
 app.get("/api/status",(_req,res)=>res.json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)}))}));
 app.post("/api/chat",async(req,res)=>{
