@@ -60,7 +60,8 @@ function addSearchActivity(){
    const status=document.createElement("span");status.className="source-state";status.textContent=state.status==="active"?"Ищем…":state.status==="found"?"Найдено":"Недоступен";
    item.append(globe,label,status);list.append(item);
   }
-  node.querySelector(".search-count").textContent=states.size?("Поиск в "+states.size+" "+(states.size===1?"источнике":states.size<5?"источниках":"источниках")):"Подключаем источники…";
+  const values=[...states.values()],count=values.some(x=>x.status==="active")?values.filter(x=>x.status!=="failed").length:values.filter(x=>x.status==="found").length;
+  node.querySelector(".search-count").textContent=count?("Поиск в "+count+" "+(count===1?"источнике":"источниках")):"Источники не ответили";
  }
  return {
   start(labels){for(const src of labels||[])states.set(src.id,{label:src.label,status:"active"});render()},
@@ -118,7 +119,7 @@ $("form").addEventListener("submit",async e=>{
     const sr=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:message}),cache:"no-store"});
     const sd=await sr.json().catch(()=>({}));
     if(sr.ok){
-     searchData=sd;panel.start(sd.sources||[]);
+     searchData=sd;panel.start([...(sd.sources||[]),{id:"Google",label:"Google.com"}]);
      if(sd.results?.length){
       renderSearchResults(sd);
       searchContext="\\n\\nКонтекст веб-поиска (используй только эти сведения, не выдумывай):\\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\\n"+x.content+"\\nИсточник: "+x.url).join("\\n\\n");
