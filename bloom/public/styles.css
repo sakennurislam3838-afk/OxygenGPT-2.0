@@ -306,3 +306,9 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
  .registration-panel h1 .headline-line{opacity:1;transform:none;filter:none;transition:none}
  .registration-copy:after{display:none}
 }
+
+/* Compact globe-only web search indicator */
+.search-activity{display:flex;align-items:center;gap:11px;width:auto;min-width:0;max-width:100%;padding:7px 0;margin:4px 0;background:transparent;border:0;box-shadow:none}
+.search-activity .source-globe-art{position:relative;inset:auto;display:block;flex:0 0 28px;width:28px;height:28px;border-radius:50%;overflow:hidden;animation:realGlobeSpin 1.5s linear infinite}
+.search-activity .search-label{font-size:13px;color:#cfe8d4;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.search-activity .source-globe-art{animation:none}}
