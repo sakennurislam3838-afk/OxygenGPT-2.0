@@ -47,19 +47,37 @@ function shouldSearch(text){
 }
 function addSearchActivity(){
  const node=document.createElement("div");node.className="search-activity";
- node.innerHTML='<span class="search-globes" aria-hidden="true">🌐</span><span class="search-label">Поиск в интернете…</span><span class="search-count">1 глобус</span>';
+ node.innerHTML='<div class="search-activity-head"><span class="search-label">Поиск в интернете…</span><span class="search-count">Поиск источников</span></div><div class="search-sources"></div>';
  messages.append(node);scrollChatToBottom();
- let count=1;const label=node.querySelector(".search-count");
- const timer=setInterval(()=>{count++;node.querySelector(".search-globes").textContent=count%3===0?"🌐 🌐 🌐":count%3===1?"🌐":"🌐 🌐";label.textContent=count+" "+(count===1?"глобус":count<5?"глобуса":"глобусов");scrollChatToBottom()},380);
+ const list=node.querySelector(".search-sources"),states=new Map();
+ const icons={Google:"G",SearXNG:"S",Wikipedia:"W",Kaspi:"K"};
+ function render(){
+  list.replaceChildren();
+  for(const [id,state] of states){
+   const item=document.createElement("div");item.className="search-source "+state.status;
+   const globe=document.createElement("span");globe.className="source-globe";globe.setAttribute("aria-hidden","true");globe.textContent=icons[id]||"◎";
+   const label=document.createElement("span");label.className="source-name";label.textContent=state.label;
+   const status=document.createElement("span");status.className="source-state";status.textContent=state.status==="active"?"Ищем…":state.status==="found"?"Найдено":"Недоступен";
+   item.append(globe,label,status);list.append(item);
+  }
+  node.querySelector(".search-count").textContent=states.size?("Поиск в "+states.size+" "+(states.size===1?"источнике":states.size<5?"источниках":"источниках")):"Подключаем источники…";
+ }
  return {
-  finish(){clearInterval(timer);node.classList.add("search-done");node.querySelector(".search-label").textContent="Поиск завершён";},
-  fail(message){clearInterval(timer);node.classList.add("search-failed");node.querySelector(".search-label").textContent="Поиск не выполнен: "+message.slice(0,110);}
+  start(labels){for(const src of labels||[])states.set(src.id,{label:src.label,status:"active"});render()},
+  complete(sources){
+   const actual=new Map((sources||[]).map(src=>[src.id,src]));
+   for(const [id,state] of states)state.status=actual.has(id)?"found":"failed";
+   for(const src of actual.values())if(!states.has(src.id))states.set(src.id,{label:src.label,status:"found"});
+   render();node.classList.add("search-done");
+   node.querySelector(".search-label").textContent="Поиск завершён";
+  },
+  fail(message){node.classList.add("search-failed");node.querySelector(".search-label").textContent="Поиск не выполнен: "+String(message||"ошибка").slice(0,100);for(const state of states.values())state.status="failed";render()}
  };
 }
 function renderSearchResults(data){
  const wrap=document.createElement("section");wrap.className="search-results";
  const heading=document.createElement("div");heading.className="search-results-title";heading.textContent="Найдено в интернете";wrap.append(heading);
- const source=document.createElement("div");source.className="search-provider";source.textContent="Поиск через "+new URL(data.instance).hostname;wrap.append(source);
+ const source=document.createElement("div");source.className="search-provider";source.textContent="Источники: "+(data.sources||[]).map(x=>x.label).join(" · ");wrap.append(source);
  data.results.forEach(item=>{
   const card=document.createElement("a");card.className="search-result";card.href=item.url;card.target="_blank";card.rel="noopener noreferrer";
   if(item.image){const img=document.createElement("img");img.src=item.image;img.alt="";img.loading="lazy";img.referrerPolicy="no-referrer";card.append(img)}
@@ -92,21 +110,23 @@ $("form").addEventListener("submit",async e=>{
  const send=$("sendBtn");send.disabled=true;send.textContent="…";
  const waiting=add("assistant","Bloom думает…");waiting.classList.add("thinking");save();
  try{
-  let searchContext="";
-  if(shouldSearch(message)){
-   const panel=addSearchActivity();
+  let searchContext="",searchData={sources:[],results:[]},panel=null;
+  const searchRequested=shouldSearch(message);
+  if(searchRequested){
+   panel=addSearchActivity();
    try{
     const sr=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:message}),cache:"no-store"});
     const sd=await sr.json().catch(()=>({}));
-    panel.finish();
-    if(!sr.ok)throw new Error(sd.error||"Поиск временно недоступен");
-    renderSearchResults(sd);
-    searchContext="\\n\\nКонтекст реального веб-поиска (используй только эти сведения, не выдумывай):\\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\\n"+x.content+"\\nИсточник: "+x.url).join("\\n\\n");
-   }catch(searchError){
-    panel.fail(searchError.message||"Поиск недоступен");
-   }
+    if(sr.ok){
+     searchData=sd;panel.start(sd.sources||[]);
+     if(sd.results?.length){
+      renderSearchResults(sd);
+      searchContext="\\n\\nКонтекст веб-поиска (используй только эти сведения, не выдумывай):\\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\\n"+x.content+"\\nИсточник: "+x.url).join("\\n\\n");
+     }
+    }else{panel.start([])}
+   }catch(searchError){panel.start([])}
   }
-  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\\n\\n"+searchContext:"")}),cache:"no-store"});
+  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\\n\\n"+searchContext:""),useSearch:searchRequested}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   waiting.classList.remove("thinking");waiting.textContent="";if(d.answer){await typeAnswer(waiting,d.answer);if(voiceMode)speakReply(d.answer)}else waiting.textContent="Сервер получил запрос, но ответ пустой.";
