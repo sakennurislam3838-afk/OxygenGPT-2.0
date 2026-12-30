@@ -6,67 +6,67 @@ app.disable("x-powered-by");
 app.use(express.json({limit:"12mb"}));
 app.use(require("cookie-parser")());
 
-// Bloom account registration: email OTP for users, verified email + password for developer.
+// Google Identity Services authentication. Google verifies the user's identity; Bloom does not ask for a second email code.
 const crypto=require("crypto");
-const bcrypt=require("bcryptjs");
-const nodemailer=require("nodemailer");
 const {Pool}=require("pg");
+const {OAuth2Client}=require("google-auth-library");
 const DEVELOPER_EMAIL="sakennurislam3838@gmail.com";
 const authPool=process.env.DATABASE_URL?new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==="false"?false:{rejectUnauthorized:false}}):null;
+const googleClient=()=>{if(!process.env.GOOGLE_CLIENT_ID)throw new Error("GOOGLE_CLIENT_ID is not configured");return new OAuth2Client(process.env.GOOGLE_CLIENT_ID)};
 let authReady=null;
 async function ensureAuth(){
  if(!authPool)throw new Error("DATABASE_URL is not configured");
  if(!authReady)authReady=authPool.query(`
  CREATE TABLE IF NOT EXISTS bloom_accounts(
-  id BIGSERIAL PRIMARY KEY,email TEXT UNIQUE NOT NULL,role TEXT NOT NULL DEFAULT 'user',
-  password_hash TEXT,verified_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  id BIGSERIAL PRIMARY KEY,email TEXT UNIQUE NOT NULL,google_sub TEXT UNIQUE,
+  display_name TEXT,avatar_url TEXT,role TEXT NOT NULL DEFAULT 'user',
+  verified_at TIMESTAMPTZ,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
  );
- CREATE TABLE IF NOT EXISTS bloom_email_codes(
-  email TEXT PRIMARY KEY,code_hash TEXT NOT NULL,expires_at TIMESTAMPTZ NOT NULL,
-  attempts INTEGER NOT NULL DEFAULT 0,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
- );
+ ALTER TABLE bloom_accounts ADD COLUMN IF NOT EXISTS google_sub TEXT;
+ ALTER TABLE bloom_accounts ADD COLUMN IF NOT EXISTS display_name TEXT;
+ ALTER TABLE bloom_accounts ADD COLUMN IF NOT EXISTS avatar_url TEXT;
+ ALTER TABLE bloom_accounts ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ NOT NULL DEFAULT NOW();
+ CREATE UNIQUE INDEX IF NOT EXISTS bloom_accounts_google_sub_unique ON bloom_accounts(google_sub) WHERE google_sub IS NOT NULL;
  CREATE TABLE IF NOT EXISTS bloom_sessions(
   token_hash TEXT PRIMARY KEY,account_id BIGINT NOT NULL REFERENCES bloom_accounts(id) ON DELETE CASCADE,
   expires_at TIMESTAMPTZ NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
  );`).catch(err=>{authReady=null;throw err});
  await authReady;
 }
-const mailer=()=>{if(!process.env.SMTP_HOST||!process.env.SMTP_USER||!process.env.SMTP_PASS)throw new Error("SMTP settings are not configured");return nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT)||587,secure:String(process.env.SMTP_SECURE)==="true",auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}})};
-const codeHash=(email,code)=>crypto.createHmac("sha256",String(process.env.AUTH_CODE_SECRET||"")).update(email+":"+code).digest("hex");
 const tokenHash=token=>crypto.createHash("sha256").update(token).digest("hex");
 const authLimiter=new Map();
-function rateLimitAuth(req,res,next){const key=(req.ip||"unknown")+":"+String(req.body?.email||"").toLowerCase();const now=Date.now(),entry=authLimiter.get(key)||{count:0,until:now+10*60*1000};if(now>entry.until){entry.count=0;entry.until=now+10*60*1000}entry.count++;authLimiter.set(key,entry);if(entry.count>8)return res.status(429).json({error:"Слишком много попыток. Попробуйте позже."});next()}
-function validEmail(email){return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)&&email.length<=254}
-async function createSession(account,res){const token=crypto.randomBytes(32).toString("base64url"),expires=new Date(Date.now()+30*86400000);await authPool.query("INSERT INTO bloom_sessions(token_hash,account_id,expires_at) VALUES($1,$2,$3)",[tokenHash(token),account.id,expires]);res.cookie("bloom_session",token,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:30*86400000});}
-app.post("/api/auth/request-code",rateLimitAuth,async(req,res)=>{
- try{await ensureAuth();if(!process.env.AUTH_CODE_SECRET||process.env.AUTH_CODE_SECRET.length<32)return res.status(503).json({error:"Регистрация не настроена: отсутствует секрет подтверждения."});const email=String(req.body?.email||"").trim().toLowerCase();if(!validEmail(email))return res.status(400).json({error:"Введите корректный email."});
-  const code=String(crypto.randomInt(0,1000000)).padStart(6,"0"),expires=new Date(Date.now()+10*60*1000);
-  await authPool.query("INSERT INTO bloom_email_codes(email,code_hash,expires_at,attempts) VALUES($1,$2,$3,0) ON CONFLICT(email) DO UPDATE SET code_hash=EXCLUDED.code_hash,expires_at=EXCLUDED.expires_at,attempts=0,created_at=NOW()",[email,codeHash(email,code),expires]);
-  await mailer().sendMail({from:process.env.SMTP_FROM||process.env.SMTP_USER,to:email,subject:"Код подтверждения Bloom",text:"Ваш одноразовый код Bloom: "+code+"\\nКод действует 10 минут. Никому его не сообщайте."});
-  return res.json({sent:true,developer:email===DEVELOPER_EMAIL,expiresIn:600});
- }catch(err){console.error("Auth request-code:",err.message);return res.status(503).json({error:"Не удалось отправить код. Сервис регистрации ещё не настроен."})}
+function rateLimitGoogle(req,res,next){const key=req.ip||"unknown",now=Date.now();let item=authLimiter.get(key)||{count:0,until:now+60000};if(now>item.until)item={count:0,until:now+60000};item.count++;authLimiter.set(key,item);if(item.count>30)return res.status(429).json({error:"Слишком много попыток входа. Попробуйте позже."});next()}
+async function createSession(account,res){
+ const token=crypto.randomBytes(32).toString("base64url"),expires=new Date(Date.now()+30*86400000);
+ await authPool.query("INSERT INTO bloom_sessions(token_hash,account_id,expires_at) VALUES($1,$2,$3)",[tokenHash(token),account.id,expires]);
+ res.cookie("bloom_session",token,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:30*86400000});
+}
+app.get("/api/auth/config",(_req,res)=>res.set("Cache-Control","no-store").json({googleClientId:process.env.GOOGLE_CLIENT_ID||""}));
+app.post("/api/auth/google",rateLimitGoogle,async(req,res)=>{
+ try{
+  await ensureAuth();
+  const credential=String(req.body?.credential||"");
+  if(!credential)return res.status(400).json({error:"Google не вернул учётные данные."});
+  const ticket=await googleClient().verifyIdToken({idToken:credential,audience:process.env.GOOGLE_CLIENT_ID});
+  const payload=ticket.getPayload();
+  if(!payload?.sub||!payload.email||payload.email_verified!==true)return res.status(401).json({error:"Google не подтвердил адрес электронной почты."});
+  const email=String(payload.email).trim().toLowerCase();
+  const role=email===DEVELOPER_EMAIL?"developer":"user";
+  const result=await authPool.query(
+   "INSERT INTO bloom_accounts(email,google_sub,display_name,avatar_url,role,verified_at,last_login_at) VALUES($1,$2,$3,$4,$5,NOW(),NOW()) ON CONFLICT(email) DO UPDATE SET google_sub=EXCLUDED.google_sub,display_name=EXCLUDED.display_name,avatar_url=EXCLUDED.avatar_url,role=EXCLUDED.role,verified_at=NOW(),last_login_at=NOW() RETURNING id,email,display_name,avatar_url,role",
+   [email,String(payload.sub),String(payload.name||"").slice(0,160),String(payload.picture||"").slice(0,1000),role]
+  );
+  await createSession(result.rows[0],res);
+  return res.set("Cache-Control","no-store").json({authenticated:true,account:{email:result.rows[0].email,name:result.rows[0].display_name,role:result.rows[0].role}});
+ }catch(err){console.error("Google sign-in:",err.message);return res.status(503).json({error:"Вход через Google пока не настроен. Попробуйте позже."})}
 });
-app.post("/api/auth/verify-code",rateLimitAuth,async(req,res)=>{
- try{await ensureAuth();const email=String(req.body?.email||"").trim().toLowerCase(),code=String(req.body?.code||"").trim();if(!validEmail(email)||!/^\\d{6}$/.test(code))return res.status(400).json({error:"Проверьте email и шестизначный код."});
-  const found=await authPool.query("SELECT * FROM bloom_email_codes WHERE email=$1",[email]);const row=found.rows[0];if(!row||new Date(row.expires_at)<new Date()||row.attempts>=5||row.code_hash!==codeHash(email,code)){if(row)await authPool.query("UPDATE bloom_email_codes SET attempts=attempts+1 WHERE email=$1",[email]);return res.status(400).json({error:"Код неверный или срок его действия истёк."})}
-  await authPool.query("DELETE FROM bloom_email_codes WHERE email=$1",[email]);
-  if(email===DEVELOPER_EMAIL){const dev=await authPool.query("SELECT password_hash FROM bloom_accounts WHERE email=$1",[DEVELOPER_EMAIL]);return res.json({verified:true,needsDeveloperPassword:!dev.rows[0]?.password_hash,needsDeveloperLogin:Boolean(dev.rows[0]?.password_hash)})}
-  const result=await authPool.query("INSERT INTO bloom_accounts(email,role,verified_at) VALUES($1,'user',NOW()) ON CONFLICT(email) DO UPDATE SET verified_at=COALESCE(bloom_accounts.verified_at,NOW()) RETURNING id,email,role",[email]);
-  await createSession(result.rows[0],res);return res.json({verified:true,account:{email,role:"user"}});
- }catch(err){console.error("Auth verify-code:",err.message);return res.status(503).json({error:"Проверка сейчас недоступна."})}
+app.get("/api/auth/me",async(req,res)=>{
+ try{await ensureAuth();const token=req.cookies?.bloom_session;if(!token)return res.json({authenticated:false});const q=await authPool.query("SELECT a.email,a.display_name,a.avatar_url,a.role FROM bloom_sessions s JOIN bloom_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(token)]);return res.set("Cache-Control","no-store").json(q.rows[0]?{authenticated:true,account:q.rows[0]}:{authenticated:false})}catch{return res.json({authenticated:false})}
 });
-app.post("/api/auth/set-developer-password",rateLimitAuth,async(req,res)=>{
- try{await ensureAuth();const email=String(req.body?.email||"").trim().toLowerCase(),password=String(req.body?.password||"");if(email!==DEVELOPER_EMAIL)return res.status(403).json({error:"Этот адрес не имеет права назначать статус разработчика."});if(password.length<12||password.length>128)return res.status(400).json({error:"Пароль должен содержать от 12 до 128 символов."});
-  const existing=await authPool.query("SELECT id,password_hash FROM bloom_accounts WHERE email=$1",[DEVELOPER_EMAIL]);if(existing.rows[0]?.password_hash)return res.status(409).json({error:"Пароль разработчика уже создан. Используйте вход и восстановление пароля."});
-  const hash=await bcrypt.hash(password,12);const saved=await authPool.query("INSERT INTO bloom_accounts(email,role,password_hash,verified_at) VALUES($1,'developer',$2,NOW()) ON CONFLICT(email) DO UPDATE SET role='developer',password_hash=EXCLUDED.password_hash,verified_at=NOW() RETURNING id,email,role",[DEVELOPER_EMAIL,hash]);
-  await createSession(saved.rows[0],res);return res.json({created:true,account:{email:DEVELOPER_EMAIL,role:"developer"}});
- }catch(err){console.error("Auth set developer password:",err.message);return res.status(503).json({error:"Не удалось создать аккаунт разработчика."})}
+app.post("/api/auth/logout",async(req,res)=>{
+ try{await ensureAuth();const token=req.cookies?.bloom_session;if(token)await authPool.query("DELETE FROM bloom_sessions WHERE token_hash=$1",[tokenHash(token)])}catch{}
+ res.clearCookie("bloom_session",{httpOnly:true,secure:true,sameSite:"lax",path:"/"});res.json({loggedOut:true});
 });
-app.post("/api/auth/developer-login",rateLimitAuth,async(req,res)=>{
- try{await ensureAuth();const email=String(req.body?.email||"").trim().toLowerCase(),password=String(req.body?.password||"");if(email!==DEVELOPER_EMAIL)return res.status(403).json({error:"Нет доступа."});const q=await authPool.query("SELECT id,email,role,password_hash FROM bloom_accounts WHERE email=$1",[DEVELOPER_EMAIL]);if(!q.rows[0]?.password_hash||!await bcrypt.compare(password,q.rows[0].password_hash))return res.status(401).json({error:"Неверный email или пароль."});await createSession(q.rows[0],res);return res.json({authenticated:true,account:{email,role:"developer"}})}catch(err){console.error("Auth developer-login:",err.message);return res.status(503).json({error:"Вход сейчас недоступен."})}
-});
-app.get("/api/auth/me",async(req,res)=>{try{await ensureAuth();const token=req.cookies?.bloom_session;if(!token)return res.json({authenticated:false});const q=await authPool.query("SELECT a.email,a.role FROM bloom_sessions s JOIN bloom_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(token)]);return res.json(q.rows[0]?{authenticated:true,account:q.rows[0]}:{authenticated:false})}catch{return res.json({authenticated:false})}});
-app.post("/api/auth/logout",async(req,res)=>{try{await ensureAuth();const token=req.cookies?.bloom_session;if(token)await authPool.query("DELETE FROM bloom_sessions WHERE token_hash=$1",[tokenHash(token)])}catch{}res.clearCookie("bloom_session",{httpOnly:true,secure:true,sameSite:"lax",path:"/"});res.json({loggedOut:true})});
 
 const MODEL_KEYS = {
  "gemini-helium":"GEMINI_API_KEY_1",
