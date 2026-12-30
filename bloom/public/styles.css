@@ -112,3 +112,22 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .search-result small{font-size:10px;color:#82a78d}
 @keyframes globePulse{from{transform:scale(.92) rotate(-8deg);filter:drop-shadow(0 0 1px #a8d8b1)}to{transform:scale(1.12) rotate(8deg);filter:drop-shadow(0 0 8px #80d99a)}}
 @keyframes searchAppear{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
+/* Live source list: only sources confirmed by the server are displayed */
+.search-activity{display:grid;gap:10px;min-width:min(100%,310px);max-width:100%;padding:13px 15px}
+.search-activity-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.search-label{font-size:13px;color:#dff1e3}
+.search-count{font-size:11px;color:#91b99b;white-space:nowrap}
+.search-sources{display:grid;gap:8px}
+.search-source{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;min-height:34px}
+.source-globe{width:27px;height:27px;border:1px solid rgba(150,220,169,.5);border-radius:50%;display:grid;place-items:center;color:#baf2c8;font-size:11px;font-weight:700;background:radial-gradient(circle at 35% 30%,rgba(182,255,198,.28),rgba(31,93,54,.24) 60%,rgba(5,20,11,.9));box-shadow:inset -5px -3px 8px rgba(0,0,0,.45),0 0 10px rgba(97,210,129,.12);position:relative;overflow:hidden}
+.source-globe:after{content:"";position:absolute;inset:4px;border:1px solid rgba(175,245,190,.35);border-radius:50%;border-left-color:transparent;border-right-color:transparent;transform:rotate(35deg)}
+.search-source.active .source-globe{animation:realGlobeSpin 1.15s linear infinite}
+.search-source.found .source-globe{border-color:#8fdaa2;box-shadow:0 0 12px rgba(108,224,140,.28)}
+.search-source.failed .source-globe{filter:grayscale(.8);opacity:.55;animation:none}
+.source-name{font-size:12px;color:#d5e8d9}
+.source-state{font-size:10px;color:#9ab5a0}
+.search-source.found .source-state{color:#9de3ad}
+.search-source.failed .source-state{color:#c49a8d}
+@keyframes realGlobeSpin{from{transform:rotateY(0deg)}to{transform:rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.search-source.active .source-globe{animation:none}}
