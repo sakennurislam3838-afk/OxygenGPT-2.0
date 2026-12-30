@@ -43,7 +43,17 @@ function speakReply(text){if(voiceMode)playGeminiVoice(text)}
 async function previewVoice(){const wasMode=voiceMode;voiceMode=true;await playGeminiVoice("Привет! Это пример выбранного голоса.");voiceMode=wasMode}
 
 function shouldSearch(text){
- return /(^|[^\p{L}\p{N}_])(найди|поищи|поиск|найти|что сейчас|сегодня|последние новости|актуальн\p{L}*|в интернете|источники|ссылки|проверь в сети|узнай в сети|покажи|фото|картинк\p{L}*|купить|цена|сколько стоит)(?=$|[^\p{L}\p{N}_])/iu.test(text);
+ const q=String(text||"").trim().toLowerCase();
+ if(!q)return false;
+ const explicit=/(^|[^\p{L}\p{N}_])(найди|поищи|найти|проверь в интернете|проверь в сети|узнай в сети|посмотри в интернете|источники|ссылки|официальный сайт|официальная документация|открой сайт)(?=$|[^\p{L}\p{N}_])/iu.test(q);
+ if(explicit)return true;
+ const current=/(сегодня|сейчас|на данный момент|последн\p{L}*|актуальн\p{L}*|свеж\p{L}*|в этом году|в 202[6-9]|202[6-9]|новост\p{L}*|курс валют|погода|расписани\p{L}*|результат\p{L}* матча|счёт матча|обновлени\p{L}*|релиз\p{L}*)/iu.test(q);
+ if(current)return true;
+ const shoppingOrChoice=/(цен\p{L}*|сколько стоит|стоимость|купить|где заказать|наличи\p{L}*|доставк\p{L}*|сравни|сравнение|лучши\p{L}*|топ\s*\d*|рейтинг|отзывы|обзор\p{L}*|рекоменд\p{L}*)/iu.test(q)
+  &&/(телефон|смартфон|планшет|ноутбук|компьютер|видеокарт\p{L}*|процессор|наушник\p{L}*|машин\p{L}*|автомобил\p{L}*|товар\p{L}*|магазин\p{L}*|сервис\p{L}*|приложени\p{L}*|модель\p{L}*|бренд\p{L}*|игр\p{L}*|телевизор\p{L}*|камера\p{L}*|косметик\p{L}*|средств\p{L}*|отел\p{L}*|ресторан\p{L}*|мест\p{L}*)/iu.test(q);
+ if(shoppingOrChoice)return true;
+ const task=/(рецепт\p{L}*|подбери|посоветуй|где находится|как добраться|адрес\p{L}*|контакт\p{L}*|телефон организации|событи\p{L}*|мероприят\p{L}*|афиша|билет\p{L}*|ваканси\p{L}*|закон\p{L}*|правил\p{L}*|тариф\p{L}*|документаци\p{L}*)/iu.test(q);
+ return task;
 }
 const thinkingArt=label=>'<span class="bloom-mark" aria-hidden="true"><svg viewBox="0 0 325 225"><mask id="bloomDraw" maskUnits="userSpaceOnUse" x="0" y="0" width="325" height="225"><g transform="translate(-205 -165)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"><path class="s1" pathLength="100" d="M314 226C270 203 226 209 220 238C214 270 240 302 266 320"/><path class="s2" pathLength="100" d="M214 358L300 309C330 292 362 274 380 262L426 247"/><path class="s3" pathLength="100" d="M272 320C300 345 335 378 375 377C412 374 418 345 405 318C390 290 385 275 375 262C362 240 342 205 362 188C390 165 455 195 495 235C530 275 525 320 490 320C475 320 458 315 446 308"/></g><rect class="all" width="325" height="225" fill="#fff"/></mask><image href="/emblem.png" width="325" height="225" mask="url(#bloomDraw)"/></svg></span><span>'+label+'</span>';
 function addSearchActivity(){
@@ -52,14 +62,16 @@ function addSearchActivity(){
  const label=document.createElement("span");label.className="search-label";label.textContent="Поиск в интернете…";
  node.append(globe,label);messages.append(node);scrollChatToBottom();
  // Показываем только те сайты, которые реально вернул поиск
- const site=item=>{const t=String(item.title||"").trim().toLowerCase();if(/^[\p{L}\d-]+(\.[\p{L}\d-]+)+$/u.test(t))return t.replace(/^www\./,"");try{return new URL(item.url).hostname.replace(/^www\./,"")}catch{return ""}};
+ const site=item=>{try{return new URL(item.url).hostname.toLowerCase().replace(/^www\./,"")}catch{return ""}};
  return {
   start(results){
-   const names=[...new Set((results||[]).map(site).filter(Boolean))];
-   if(!names.length){label.textContent="Сайты не найдены";node.classList.add("search-done");return}
+   const unique=new Map();
+   (results||[]).forEach(item=>{const domain=site(item);if(domain&&!unique.has(domain))unique.set(domain,item)});
+   const entries=[...unique.entries()];
+   if(!entries.length){label.textContent="Источники не получены";node.classList.add("search-done");return}
    const list=document.createElement("div");list.className="site-list";node.append(list);
-   names.forEach((name,i)=>{const row=document.createElement("div");row.className="site-row";row.style.animationDelay=i*.25+"s";const g=globe.cloneNode();g.style.animationDelay=i*.25+"s";const text=document.createElement("span");text.textContent=name;row.append(g,text);list.append(row)});
-   label.textContent="Найдено сайтов: "+names.length;node.classList.add("search-done");scrollChatToBottom();
+   entries.forEach(([domain,item],i)=>{const row=document.createElement("div");row.className="site-row";row.style.animationDelay=i*.12+"s";const icon=document.createElement("img");icon.className="site-favicon";icon.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(domain)+"&sz=64";icon.alt="";icon.width=20;icon.height=20;icon.loading="lazy";icon.referrerPolicy="no-referrer";icon.onerror=()=>{icon.remove();const fallback=globe.cloneNode();row.prepend(fallback)};const text=document.createElement("span");text.textContent=domain;row.append(icon,text);list.append(row)});
+   label.textContent="Найдено сайтов: "+entries.length;node.classList.add("search-done");scrollChatToBottom();
   },
   complete(){},
   fail(){label.textContent="Поиск не удался";node.classList.add("search-done")}
