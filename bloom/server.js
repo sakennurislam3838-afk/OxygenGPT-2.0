@@ -22,32 +22,36 @@ const SEARCH_INSTANCES = [
 app.post("/api/search",async(req,res)=>{
  const query=String(req.body?.query||"").trim().slice(0,400);
  if(!query)return res.status(400).json({error:"Введите поисковый запрос"});
- const attempts=SEARCH_INSTANCES.map(async(base)=>{
+ const tasks=SEARCH_INSTANCES.map(async(base)=>{
   const url=base+"/search?q="+encodeURIComponent(query)+"&format=json&language=all&safesearch=1";
-  const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0 (web search)"},signal:AbortSignal.timeout(6500)});
+  const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0"},signal:AbortSignal.timeout(7000)});
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
-  if(!Array.isArray(data.results))throw new Error("Invalid search response");
-  return {instance:base,results:data.results.slice(0,8).map(item=>({
-   title:String(item.title||"Результат без названия").slice(0,220),
-   url:String(item.url||""),
-   content:String(item.content||"").slice(0,650),
-   image:String(item.img_src||"")
-  })).filter(item=>/^https?:\/\//i.test(item.url))};
+  if(!Array.isArray(data.results))throw new Error("Invalid response");
+  const results=data.results.slice(0,8).map(item=>({title:String(item.title||"Результат без названия").slice(0,220),url:String(item.url||""),content:String(item.content||"").slice(0,650),image:String(item.img_src||"")})).filter(x=>/^https?:\\/\\//i.test(x.url));
+  if(!results.length)throw new Error("Empty results");
+  return {source:"SearXNG",instance:base,results};
  });
- try{
-  const found=await Promise.any(attempts);
-  if(!found.results.length)return res.status(404).json({error:"Поиск завершился, но результатов нет."});
-  res.set("Cache-Control","no-store");
-  return res.json({query,instance:found.instance,results:found.results});
- }catch(err){
-  return res.status(503).json({error:"Публичные поисковые серверы сейчас недоступны. Попробуйте ещё раз."});
- }
+ const wikiTask=(async()=>{
+  const url="https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch="+encodeURIComponent(query)+"&format=json&utf8=1";
+  const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0 (educational search)"},signal:AbortSignal.timeout(6500)});
+  if(!response.ok)throw new Error("Wikipedia HTTP "+response.status);
+  const data=await response.json();
+  const results=(data.query?.search||[]).slice(0,5).map(x=>({title:x.title,url:"https://en.wikipedia.org/wiki/"+encodeURIComponent(x.title.replace(/ /g,"_")),content:String(x.snippet||"").replace(/<[^>]*>/g,"").slice(0,500),image:""}));
+  if(!results.length)throw new Error("No Wikipedia results");
+  return {source:"Wikipedia",results};
+ })();
+ const settled=await Promise.allSettled([...tasks,wikiTask]);
+ const results=[],sources=[];
+ for(const item of settled)if(item.status==="fulfilled"){sources.push({id:item.value.source,label:item.value.source==="SearXNG"?"SearXNG.com":"Wikipedia.com"});results.push(...item.value.results)}
+ if(!results.length)return res.status(503).json({error:"SearXNG и Wikipedia сейчас не вернули результаты.",sources:[]});
+ res.set("Cache-Control","no-store");
+ return res.json({query,sources,results:results.slice(0,14)});
 });
 app.get("/api/status",(_req,res)=>res.json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)}))}));
 app.post("/api/chat",async(req,res)=>{
  const requested=String(req.body?.model||MODELS[0]);
- const message=String(req.body?.message||"").trim().slice(0,12000);
+ const message=String(req.body?.message||"").trim().slice(0,12000);\n const useSearch=req.body?.useSearch===true;
  if(!MODELS.includes(requested))return res.status(400).json({error:"Unsupported model"});
  if(!message)return res.status(400).json({error:"Введите сообщение"});
  const order=[requested,...MODELS.filter(m=>m!==requested)];
@@ -65,7 +69,7 @@ app.post("/api/chat",async(req,res)=>{
    const data=await upstream.json().catch(()=>({}));
    if(upstream.ok){
     const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
-    if(answer){res.set("Cache-Control","no-store");return res.json({answer,model});}
+    if(answer){const gm=data.candidates?.[0]?.groundingMetadata||{};const chunks=(gm.groundingChunks||[]).map(x=>x.web).filter(x=>x?.uri).map(x=>({title:String(x.title||"Источник").slice(0,180),url:x.uri}));const googleUsed=Boolean((gm.webSearchQueries||[]).some(Boolean)||chunks.length);const sources=googleUsed?[{id:"Google",label:"Google.com",queries:(gm.webSearchQueries||[]).filter(Boolean),results:chunks}]:[];res.set("Cache-Control","no-store");return res.json({answer,model,sources,grounding:gm});}
     lastStatus=502;lastMessage="Модель вернула пустой ответ.";
     console.error("Model attempt failed",model,lastStatus,lastMessage);
     continue;
