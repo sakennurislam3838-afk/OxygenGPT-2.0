@@ -77,6 +77,7 @@ const MODEL_KEYS = {
 const MODELS = Object.keys(MODEL_KEYS);
 app.get("/health",(_req,res)=>res.json({status:"ok",app:"Bloom Q1"}));
 
+const findImages=require("./images");
 app.post("/api/search",async(req,res)=>{
  const query=String(req.body?.query||"").trim().slice(0,400);
  if(!query)return res.status(400).json({error:"Введите поисковый запрос"});
@@ -124,7 +125,7 @@ app.post("/api/search",async(req,res)=>{
   const results=found.results||[];
   const domains=[...new Set(results.map(item=>{try{return new URL(item.url).hostname.toLowerCase().replace("www.","")}catch{return ""}}).filter(Boolean))];
   res.set("Cache-Control","no-store");
-  return res.json({query,sources:[{id:"Google",label:"Google.com"}],results,siteCount:domains.length,totalResults:results.length,images:[]});
+  return res.json({query,sources:[{id:"Google",label:"Google.com"}],results,siteCount:domains.length,totalResults:results.length,images:await findImages(results)});
  }catch(error){return res.status(503).json({error:String(error?.message||"Google Search временно недоступен"),sources:[]});}
 });
 

@@ -43,7 +43,7 @@ function speakReply(text){if(voiceMode)playGeminiVoice(text)}
 async function previewVoice(){const wasMode=voiceMode;voiceMode=true;await playGeminiVoice("Привет! Это пример выбранного голоса.");voiceMode=wasMode}
 
 function shouldSearch(text){
- return /(^|[^\p{L}\p{N}_])(найди|поищи|поиск|найти|что сейчас|сегодня|последние новости|актуальн\p{L}*|в интернете|источники|ссылки|проверь в сети|узнай в сети)(?=$|[^\p{L}\p{N}_])/iu.test(text);
+ return /(^|[^\p{L}\p{N}_])(найди|поищи|поиск|найти|что сейчас|сегодня|последние новости|актуальн\p{L}*|в интернете|источники|ссылки|проверь в сети|узнай в сети|покажи|фото|картинк\p{L}*|купить|цена|сколько стоит)(?=$|[^\p{L}\p{N}_])/iu.test(text);
 }
 const thinkingArt=label=>'<span class="bloom-mark" aria-hidden="true"><svg viewBox="0 0 325 225"><mask id="bloomDraw" maskUnits="userSpaceOnUse" x="0" y="0" width="325" height="225"><g transform="translate(-205 -165)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"><path class="s1" pathLength="100" d="M314 226C270 203 226 209 220 238C214 270 240 302 266 320"/><path class="s2" pathLength="100" d="M214 358L300 309C330 292 362 274 380 262L426 247"/><path class="s3" pathLength="100" d="M272 320C300 345 335 378 375 377C412 374 418 345 405 318C390 290 385 275 375 262C362 240 342 205 362 188C390 165 455 195 495 235C530 275 525 320 490 320C475 320 458 315 446 308"/></g><rect class="all" width="325" height="225" fill="#fff"/></mask><image href="/emblem.png" width="325" height="225" mask="url(#bloomDraw)"/></svg></span><span>'+label+'</span>';
 function addSearchActivity(){
