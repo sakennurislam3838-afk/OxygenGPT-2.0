@@ -41,7 +41,20 @@ app.post("/api/search",async(req,res)=>{
   if(!results.length)throw new Error("No Wikipedia results");
   return {source:"Wikipedia",results};
  })();
- const settled=await Promise.allSettled([...tasks,wikiTask]);
+ const kaspiTask=(async()=>{
+  if(!/(kaspi|товар|цена|купить|магазин|смартфон|телефон|ноутбук|планшет|наушник|доставка)/i.test(query))throw new Error("Kaspi not relevant");
+  const q="site:kaspi.kz "+query;
+  const attempts=SEARCH_INSTANCES.slice(0,3).map(async base=>{
+   const response=await fetch(base+"/search?q="+encodeURIComponent(q)+"&format=json&language=all&safesearch=1",{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0"},signal:AbortSignal.timeout(6500)});
+   if(!response.ok)throw new Error("Kaspi search HTTP "+response.status);
+   const data=await response.json();
+   const results=(data.results||[]).filter(x=>{try{return new URL(x.url).hostname.endsWith("kaspi.kz")}catch{return false}}).slice(0,5).map(x=>({title:String(x.title||"Kaspi result").slice(0,180),url:String(x.url),content:String(x.content||"").slice(0,500),image:String(x.img_src||"")}));
+   if(!results.length)throw new Error("No Kaspi results");
+   return {source:"Kaspi",results};
+  });
+  return await Promise.any(attempts);
+ })();
+ const settled=await Promise.allSettled([...tasks,wikiTask,kaspiTask]);
  const results=[],sources=[];
  for(const item of settled)if(item.status==="fulfilled"){sources.push({id:item.value.source,label:item.value.source==="SearXNG"?"SearXNG.com":"Wikipedia.com"});results.push(...item.value.results)}
  if(!results.length)return res.status(503).json({error:"SearXNG и Wikipedia сейчас не вернули результаты.",sources:[]});
