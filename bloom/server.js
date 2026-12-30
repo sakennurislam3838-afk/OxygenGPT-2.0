@@ -30,14 +30,14 @@ async function ensureAuth(){
  await authReady;
 }
 const mailer=()=>{if(!process.env.SMTP_HOST||!process.env.SMTP_USER||!process.env.SMTP_PASS)throw new Error("SMTP settings are not configured");return nodemailer.createTransport({host:process.env.SMTP_HOST,port:Number(process.env.SMTP_PORT)||587,secure:String(process.env.SMTP_SECURE)==="true",auth:{user:process.env.SMTP_USER,pass:process.env.SMTP_PASS}})};
-const codeHash=(email,code)=>crypto.createHmac("sha256",process.env.AUTH_CODE_SECRET||"bloom-code-secret-change-me").update(email+":"+code).digest("hex");
+const codeHash=(email,code)=>crypto.createHmac("sha256",String(process.env.AUTH_CODE_SECRET||"")).update(email+":"+code).digest("hex");
 const tokenHash=token=>crypto.createHash("sha256").update(token).digest("hex");
 const authLimiter=new Map();
 function rateLimitAuth(req,res,next){const key=(req.ip||"unknown")+":"+String(req.body?.email||"").toLowerCase();const now=Date.now(),entry=authLimiter.get(key)||{count:0,until:now+10*60*1000};if(now>entry.until){entry.count=0;entry.until=now+10*60*1000}entry.count++;authLimiter.set(key,entry);if(entry.count>8)return res.status(429).json({error:"Слишком много попыток. Попробуйте позже."});next()}
 function validEmail(email){return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)&&email.length<=254}
 async function createSession(account,res){const token=crypto.randomBytes(32).toString("base64url"),expires=new Date(Date.now()+30*86400000);await authPool.query("INSERT INTO bloom_sessions(token_hash,account_id,expires_at) VALUES($1,$2,$3)",[tokenHash(token),account.id,expires]);res.cookie("bloom_session",token,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:30*86400000});}
 app.post("/api/auth/request-code",rateLimitAuth,async(req,res)=>{
- try{await ensureAuth();const email=String(req.body?.email||"").trim().toLowerCase();if(!validEmail(email))return res.status(400).json({error:"Введите корректный email."});
+ try{await ensureAuth();if(!process.env.AUTH_CODE_SECRET||process.env.AUTH_CODE_SECRET.length<32)return res.status(503).json({error:"Регистрация не настроена: отсутствует секрет подтверждения."});const email=String(req.body?.email||"").trim().toLowerCase();if(!validEmail(email))return res.status(400).json({error:"Введите корректный email."});
   const code=String(crypto.randomInt(0,1000000)).padStart(6,"0"),expires=new Date(Date.now()+10*60*1000);
   await authPool.query("INSERT INTO bloom_email_codes(email,code_hash,expires_at,attempts) VALUES($1,$2,$3,0) ON CONFLICT(email) DO UPDATE SET code_hash=EXCLUDED.code_hash,expires_at=EXCLUDED.expires_at,attempts=0,created_at=NOW()",[email,codeHash(email,code),expires]);
   await mailer().sendMail({from:process.env.SMTP_FROM||process.env.SMTP_USER,to:email,subject:"Код подтверждения Bloom",text:"Ваш одноразовый код Bloom: "+code+"\\nКод действует 10 минут. Никому его не сообщайте."});
@@ -48,7 +48,7 @@ app.post("/api/auth/verify-code",rateLimitAuth,async(req,res)=>{
  try{await ensureAuth();const email=String(req.body?.email||"").trim().toLowerCase(),code=String(req.body?.code||"").trim();if(!validEmail(email)||!/^\\d{6}$/.test(code))return res.status(400).json({error:"Проверьте email и шестизначный код."});
   const found=await authPool.query("SELECT * FROM bloom_email_codes WHERE email=$1",[email]);const row=found.rows[0];if(!row||new Date(row.expires_at)<new Date()||row.attempts>=5||row.code_hash!==codeHash(email,code)){if(row)await authPool.query("UPDATE bloom_email_codes SET attempts=attempts+1 WHERE email=$1",[email]);return res.status(400).json({error:"Код неверный или срок его действия истёк."})}
   await authPool.query("DELETE FROM bloom_email_codes WHERE email=$1",[email]);
-  if(email===DEVELOPER_EMAIL){return res.json({verified:true,needsDeveloperPassword:true})}
+  if(email===DEVELOPER_EMAIL){const dev=await authPool.query("SELECT password_hash FROM bloom_accounts WHERE email=$1",[DEVELOPER_EMAIL]);return res.json({verified:true,needsDeveloperPassword:!dev.rows[0]?.password_hash,needsDeveloperLogin:Boolean(dev.rows[0]?.password_hash)})}
   const result=await authPool.query("INSERT INTO bloom_accounts(email,role,verified_at) VALUES($1,'user',NOW()) ON CONFLICT(email) DO UPDATE SET verified_at=COALESCE(bloom_accounts.verified_at,NOW()) RETURNING id,email,role",[email]);
   await createSession(result.rows[0],res);return res.json({verified:true,account:{email,role:"user"}});
  }catch(err){console.error("Auth verify-code:",err.message);return res.status(503).json({error:"Проверка сейчас недоступна."})}
