@@ -270,3 +270,39 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @media(max-width:640px){.onboarding{padding:18px 23px calc(20px + env(safe-area-inset-bottom))}.onboarding-shell{min-height:calc(100svh - 38px)}.onboarding-top{height:44px}.top-caption{font-size:7px;letter-spacing:.13em}.registration-panel{padding:50px 0 36px}.welcome-kicker{margin-bottom:20px;font-size:9px}.registration-panel h1{font-size:clamp(38px,10vw,53px)}.registration-subtitle{font-size:14px;line-height:1.75;margin-top:18px}.auth-card{margin-top:32px;padding:23px 19px 18px}.google-signin-host{justify-content:center}.registration-footer{margin-top:28px}.onboarding-bottom{font-size:7px;letter-spacing:.1em}}
 @media(max-height:700px){.registration-panel{padding-top:30px;padding-bottom:22px}.registration-panel h1{font-size:clamp(34px,6vw,54px)}.registration-subtitle{margin-top:14px}.auth-card{margin-top:24px;padding-top:20px}.registration-footer{margin-top:20px}}
 @media(prefers-reduced-motion:reduce){.onboarding-glow,.brand-symbol svg,.registration-panel{animation:none!important}}
+
+
+/* Registration-only iOS typography and symbol-to-words intro */
+.onboarding,.onboarding *{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.registration-panel h1{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",sans-serif;
+  font-weight:520;
+  letter-spacing:-.055em;
+  font-kerning:normal;
+  font-feature-settings:"kern","liga";
+}
+.registration-panel h1 .headline-line{
+  display:inline-block;
+  opacity:0;
+  transform:translateY(8px);
+  filter:blur(3px);
+  transition:opacity 420ms cubic-bezier(.22,1,.36,1),transform 520ms cubic-bezier(.22,1,.36,1),filter 520ms cubic-bezier(.22,1,.36,1);
+}
+.registration-panel h1 .headline-line.is-visible{opacity:1;transform:translateY(0);filter:blur(0)}
+.registration-panel h1 .headline-line em{font-style:normal}
+.registration-copy{position:relative}
+.registration-copy:after{
+  content:"";position:absolute;left:0;top:48px;width:clamp(110px,24vw,190px);height:1px;
+  background:linear-gradient(90deg,rgba(164,221,170,.6),transparent);
+  transform:scaleX(0);transform-origin:left;opacity:0;
+}
+.registration-copy.intro-complete:after{animation:registrationRule 680ms cubic-bezier(.22,1,.36,1) both}
+@keyframes registrationRule{to{transform:scaleX(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ .registration-panel h1 .headline-line{opacity:1;transform:none;filter:none;transition:none}
+ .registration-copy:after{display:none}
+}
