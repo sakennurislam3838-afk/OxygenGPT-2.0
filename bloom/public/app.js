@@ -60,20 +60,12 @@ function addSearchActivity(){
  const node=document.createElement("div");node.className="search-activity";
  const globe=document.createElement("span");globe.className="source-globe-art";globe.setAttribute("aria-hidden","true");
  const label=document.createElement("span");label.className="search-label";label.textContent="Поиск в интернете…";
- node.append(globe,label);messages.append(node);scrollChatToBottom();
- // Показываем только те сайты, которые реально вернул поиск
- const site=item=>{try{return new URL(item.url).hostname.toLowerCase().replace(/^www\./,"")}catch{return ""}};
+ const list=document.createElement("div");list.className="site-list";node.append(globe,label,list);messages.append(node);scrollChatToBottom();
+ const seen=new Set(),domainOf=item=>{try{return new URL(item.url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}};
  return {
-  start(results){
-   const unique=new Map();
-   (results||[]).forEach(item=>{const domain=site(item);if(domain&&!unique.has(domain))unique.set(domain,item)});
-   const entries=[...unique.entries()];
-   if(!entries.length){label.textContent="Источники не получены";node.classList.add("search-done");return}
-   const list=document.createElement("div");list.className="site-list";node.append(list);
-   entries.forEach(([domain,item],i)=>{const row=document.createElement("div");row.className="site-row";row.style.animationDelay=i*.12+"s";const icon=document.createElement("img");icon.className="site-favicon";icon.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(domain)+"&sz=64";icon.alt="";icon.width=20;icon.height=20;icon.loading="lazy";icon.referrerPolicy="no-referrer";icon.onerror=()=>{icon.remove();const fallback=globe.cloneNode();row.prepend(fallback)};const text=document.createElement("span");text.textContent=domain;row.append(icon,text);list.append(row)});
-   label.textContent="Найдено сайтов: "+entries.length;node.classList.add("search-done");scrollChatToBottom();
-  },
-  complete(){},
+  source(item){const domain=domainOf(item);if(!domain||seen.has(domain))return;seen.add(domain);const row=document.createElement("div");row.className="site-row";const icon=document.createElement("img");icon.className="site-favicon";icon.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(domain)+"&sz=64";icon.alt="";icon.width=20;icon.height=20;icon.referrerPolicy="no-referrer";icon.onerror=()=>{icon.remove();row.prepend(globe.cloneNode())};const text=document.createElement("span");text.textContent=domain;row.append(icon,text);list.append(row);label.textContent="Найдено сайтов: "+seen.size;scrollChatToBottom()},
+  stage(value){if(value==="thinking"){label.textContent=seen.size?"Источники найдены · анализирую":"Поиск завершён · анализирую";node.classList.add("search-done")}},
+  complete(){node.classList.add("search-done");if(!seen.size)label.textContent="Источники не получены"},
   fail(){label.textContent="Поиск не удался";node.classList.add("search-done")}
  };
 }
@@ -131,44 +123,31 @@ $("newChat").onclick=()=>{save();activeId=null;messages.replaceChildren();scroll
 $("plusBtn").onclick=()=>{$("attachMenu").hidden=!$("attachMenu").hidden};
 document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{$("attachMenu").hidden=true;const map={camera:"cameraInput",gallery:"galleryInput",files:"filesInput"};$(map[b.dataset.file]).click()});
 ["cameraInput","galleryInput","filesInput"].forEach(id=>$(id).onchange=()=>{const f=$(id).files[0];if(f){add("user","Выбран файл: "+f.name+" (передача файла модели пока не подключена).");save()}});
+async function readBloomEventStream(response,onEvent){
+ if(!response.ok)throw new Error("Ошибка сервера ("+response.status+").");if(!response.body)throw new Error("Потоковая передача не поддерживается браузером.");
+ const reader=response.body.getReader(),decoder=new TextDecoder();let buffer="",finalEvent=null;
+ const consume=block=>{for(const line of block.split(/\\r?\\n/)){if(!line.startsWith("data:"))continue;const raw=line.slice(5).trim();if(!raw)continue;let event;try{event=JSON.parse(raw)}catch{continue}onEvent(event);if(event.type==="done")finalEvent=event;if(event.type==="error")throw new Error(event.error||"Ошибка потока")}};
+ while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const blocks=buffer.split(/\\r?\\n\\r?\\n/);buffer=blocks.pop()||"";for(const block of blocks)consume(block)}
+ buffer+=decoder.decode();if(buffer.trim())consume(buffer);if(!finalEvent)throw new Error("Поток завершился без готового ответа.");return finalEvent;
+}
 $("form").addEventListener("submit",async e=>{
- e.preventDefault();if(busy){queueDraft();return}
- const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
- prompt.value="";add("user",message);save();busy=true;
- const send=$("sendBtn");
- const searchRequested=shouldSearch(message);const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}let thinkingNode=null;save();
+ e.preventDefault();if(busy){queueDraft();return}const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
+ prompt.value="";add("user",message);save();busy=true;const send=$("sendBtn"),searchRequested=shouldSearch(message);
+ const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}
+ let thinkingNode=null,panel=null;save();
  try{
-  let panel=null;
+  const payload={message,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:searchRequested};let d;
   if(searchRequested){
-   panel=addSearchActivity();
-   waiting.remove();
-   thinkingNode=add("assistant","");
-   thinkingNode.classList.add("thinking");
-   thinkingNode.innerHTML=thinkingArt("Обдумывание…");
-  }
-  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested}),cache:"no-store"});
-  const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
-  if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
-  if(panel){
-   const googleResults=(d.sources||[]).flatMap(src=>(src.results||[]).map(x=>({title:x.title,url:x.url,content:"",image:""})));
-   panel.start(googleResults);
-   panel.complete();
-   if(googleResults.length)renderSearchResults({sources:d.sources||[],results:googleResults});
-   const suggestion=d.grounding?.searchEntryPoint?.renderedContent;
-   if(typeof suggestion==="string"&&suggestion.trim()){
-    const suggestionNode=document.createElement("div");
-    suggestionNode.className="google-search-suggestions";
-    suggestionNode.innerHTML=suggestion;
-    messages.append(suggestionNode);
-   }
+   panel=addSearchActivity();waiting.remove();
+   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"text/event-stream"},body:JSON.stringify(payload),cache:"no-store"});
+   d=await readBloomEventStream(r,event=>{if(event.type==="source")panel.source(event.source);if(event.type==="stage"&&event.stage==="thinking"){panel.stage("thinking");if(!thinkingNode){thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML=thinkingArt("Обдумывание…")}}});
+   panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results});
+  }else{
+   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const raw=await r.text();d={};try{d=JSON.parse(raw)}catch{}if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   }
   if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
- }catch(err){
-  if(panel)panel.fail(err.message||"поиск или ответ не завершён");
-  if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
- }finally{
-  busy=false;save();prompt.focus();sendQueued();
- }
+ }catch(err){if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
+ finally{busy=false;save();prompt.focus();sendQueued()}
 });
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("form").requestSubmit()}});
 $("micBtn").onclick=()=>{
