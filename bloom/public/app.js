@@ -117,7 +117,7 @@ $("form").addEventListener("submit",async e=>{
  const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  prompt.value="";add("user",message);save();busy=true;
  const send=$("sendBtn");send.disabled=true;send.textContent="…";
- const waiting=add("assistant","Обдумывание…");waiting.classList.add("thinking");save();
+ const waiting=add("assistant","Обдумывание…");waiting.classList.add("thinking");waiting.hidden=true;let thinkingNode=null;const thinkingStage=$("thinkingStage");save();
  try{
   let searchContext="",searchData={sources:[],results:[],images:[]},panel=null;
   const searchRequested=shouldSearch(message);
@@ -136,6 +136,7 @@ $("form").addEventListener("submit",async e=>{
     }else{panel.fail(sd.error||("HTTP "+sr.status))}
    }catch(searchError){panel.fail(searchError.message||"Сервис поиска недоступен")}
   }
+  waiting.remove();if(thinkingStage){thinkingStage.hidden=false;thinkingStage.classList.remove("ornament-active");void thinkingStage.offsetWidth;thinkingStage.classList.add("ornament-active")}thinkingNode=add("assistant","Обдумывание…");thinkingNode.classList.add("thinking");
   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\n\n"+searchContext:""),useSearch:searchRequested}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
@@ -146,10 +147,10 @@ $("form").addEventListener("submit",async e=>{
    const googleResults=(d.sources||[]).flatMap(src=>(src.results||[]).map(x=>({title:x.title,url:x.url,content:"",image:""})));
    if(googleResults.length)renderSearchResults({sources:d.sources,results:googleResults});
   }
-  waiting.classList.remove("thinking");waiting.remove();const stage=$("thinkingStage");if(stage){stage.hidden=false;stage.classList.remove("ornament-active");void stage.offsetWidth;stage.classList.add("ornament-active")}const thinking=add("assistant","Обдумывание…");thinking.classList.add("thinking");await new Promise(resolve=>setTimeout(resolve,1100));if(stage)stage.hidden=true;thinking.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
+  if(thinkingStage)thinkingStage.hidden=true;if(thinkingNode)thinkingNode.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){
   if(panel)panel.fail(err.message||"поиск или ответ не завершён");
-  waiting.classList.remove("thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
+  if(thinkingStage)thinkingStage.hidden=true;if(thinkingNode)thinkingNode.remove();waiting.hidden=false;waiting.classList.remove("thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
  }finally{
   busy=false;send.disabled=false;send.textContent="↑";save();prompt.focus();
  }
