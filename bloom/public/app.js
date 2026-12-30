@@ -244,12 +244,15 @@ async function typeAnswer(node,text){
    await waitForGoogle();
    google.accounts.id.initialize({client_id:config.googleClientId,callback:window.handleBloomGoogleCredential,auto_select:false,cancel_on_tap_outside:true});
    googleReady=true;
-   googleButton.addEventListener("click",()=>{
-    if(!consent.checked){note.textContent="Сначала подтверди согласие с условиями и политикой конфиденциальности.";return}
-    if(!googleReady){note.textContent="Google Sign-In ещё загружается.";return}
-    note.textContent="Открываем выбор аккаунта Google…";
-    google.accounts.id.prompt(notification=>{if(notification.isNotDisplayed()||notification.isSkippedMoment())note.textContent="Google не показал окно входа. Проверь настройки OAuth-клиента."});
-   });
+   function renderGoogleButton(){
+    googleButton.replaceChildren();
+    if(!consent.checked){note.textContent="Отметь согласие с условиями, чтобы продолжить через Google.";return}
+    if(!googleReady){note.textContent="Подключаем Google…";return}
+    google.accounts.id.renderButton(googleButton,{type:"standard",theme:"outline",size:"large",text:"continue_with",shape:"pill",logo_alignment:"left",width:320});
+    note.textContent="Выбери Google-аккаунт для входа.";
+   }
+   consent.addEventListener("change",renderGoogleButton);
+   renderGoogleButton();
   }catch(err){note.textContent=err.message||"Не удалось подключить Google Sign-In."}
  }
  fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{if(data.authenticated)finishOnboarding()}).catch(()=>{});
