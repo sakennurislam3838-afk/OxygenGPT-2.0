@@ -43,7 +43,7 @@ function speakReply(text){if(voiceMode)playGeminiVoice(text)}
 async function previewVoice(){const wasMode=voiceMode;voiceMode=true;await playGeminiVoice("Привет! Это пример выбранного голоса.");voiceMode=wasMode}
 
 function shouldSearch(text){
- return /\\b(найди|поищи|поиск|найти|что сейчас|сегодня|последние новости|актуальн|в интернете|источники|ссылки|проверь в сети|узнай в сети)\\b/i.test(text);
+ return /\b(найди|поищи|поиск|найти|что сейчас|сегодня|последние новости|актуальн|в интернете|источники|ссылки|проверь в сети|узнай в сети)\b/i.test(text);
 }
 function addSearchActivity(){
  const node=document.createElement("div");node.className="search-activity";
