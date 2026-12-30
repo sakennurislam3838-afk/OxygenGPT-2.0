@@ -225,6 +225,65 @@ async function typeAnswer(node,text){
   try{await authPost("/api/auth/google",{credential:response.credential});note.textContent="Вход выполнен.";finishOnboarding()}
   catch(err){note.textContent=err.message}
  };
+ // Registration intro only: glyphs resolve into the welcome headline.
+ function runRegistrationIntro(){
+  const copy=root.querySelector(".registration-copy");
+  const first=$("headlineLineOne"),second=$("headlineLineTwo");
+  if(!copy||!first||!second)return;
+  const phrases=["Каждая большая идея","начинается здесь."];
+  const targets=[first,second];
+  const glyphs="A7#ЖЖ(){}<>+=/\\*0БЯ%[]!?";
+  let audioContext=null,audioUnlocked=false,started=false;
+  function unlockAudio(){
+   if(audioUnlocked)return;
+   try{
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx)return;
+    audioContext=audioContext||new AudioCtx();
+    if(audioContext.state==="suspended")audioContext.resume();
+    audioUnlocked=true;
+   }catch{}
+  }
+  function keyTick(){
+   if(!audioUnlocked||!audioContext||audioContext.state!=="running")return;
+   try{
+    const now=audioContext.currentTime;
+    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
+    osc.type="triangle";osc.frequency.setValueAtTime(1850+Math.random()*650,now);
+    gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.012,now+.003);gain.gain.exponentialRampToValueAtTime(.0001,now+.026);
+    osc.connect(gain);gain.connect(audioContext.destination);osc.start(now);osc.stop(now+.03);
+   }catch{}
+  }
+  function start(){
+   if(started)return;started=true;
+   let phraseIndex=0,charIndex=0;
+   const showNext=()=>{
+    if(phraseIndex>=phrases.length){
+     copy.classList.add("intro-complete");
+     return;
+    }
+    const target=targets[phraseIndex],phrase=phrases[phraseIndex];
+    const partial=phrase.slice(0,charIndex);
+    const remaining=phrase.slice(charIndex);
+    const noise=Array.from({length:Math.min(remaining.length,Math.max(3,remaining.length-charIndex))},(_,i)=>glyphs[(charIndex*7+i*11+phraseIndex*5)%glyphs.length]).join("");
+    target.textContent=noise;
+    target.classList.remove("is-visible");
+    requestAnimationFrame(()=>target.classList.add("is-visible"));
+    window.setTimeout(()=>{
+     target.textContent=partial+phrase[charIndex];
+     keyTick();charIndex++;
+     if(charIndex<phrase.length)window.setTimeout(showNext,phrase[charIndex-1]===" " ? 92 : 43);
+     else{phraseIndex++;charIndex=0;window.setTimeout(showNext,phraseIndex===1?210:80)}
+    },phraseIndex===0?65:35);
+   };
+   window.setTimeout(showNext,520);
+  }
+  // Browsers require a user gesture before audio; unlock on the first registration tap.
+  root.addEventListener("pointerdown",unlockAudio,{once:true,passive:true});
+  root.addEventListener("keydown",unlockAudio,{once:true});
+  start();
+ }
+ runRegistrationIntro();
  async function initGoogleSignIn(){
   try{
    const config=await fetch("/api/auth/config",{cache:"no-store"}).then(r=>r.json());
