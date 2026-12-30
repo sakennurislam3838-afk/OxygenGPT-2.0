@@ -174,24 +174,22 @@ $("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage
 $("voicePreview").onclick=previewVoice;
 $("voiceEnd").onclick=closeVoice;$("voiceClose").onclick=closeVoice;
 
-let typingAudioContext=null,lastPencilSound=0,pencilNoiseBuffer=null;
-function playPencilScratch(){
- try{
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;if(!AudioCtx)return;
-  if(!typingAudioContext)typingAudioContext=new AudioCtx();const ctx=typingAudioContext;if(ctx.state==="suspended")ctx.resume();
-  const now=ctx.currentTime;if(now-lastPencilSound<.075)return;lastPencilSound=now;
-  if(!pencilNoiseBuffer){const length=Math.floor(ctx.sampleRate*.16),buffer=ctx.createBuffer(1,length,ctx.sampleRate),data=buffer.getChannelData(0);let last=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;last=last*.72+white*.28;data[i]=last*(.7+Math.random()*.3)}pencilNoiseBuffer=buffer}
-  const source=ctx.createBufferSource();source.buffer=pencilNoiseBuffer;const band=ctx.createBiquadFilter();band.type="bandpass";band.frequency.value=1900+Math.random()*1100;band.Q.value=1.15;const high=ctx.createBiquadFilter();high.type="highpass";high.frequency.value=650;const gain=ctx.createGain();const duration=.055+Math.random()*.045;
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.035+Math.random()*.018,now+.009);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);source.connect(band);band.connect(high);high.connect(gain);gain.connect(ctx.destination);source.start(now);source.stop(now+duration+.01);
- }catch{}
+// Recorded pencil-on-paper sound effect (CC0 / public domain).
+let pencilAudio=null;
+function getPencilAudio(){
+ if(!pencilAudio){pencilAudio=new Audio("https://gfxsounds.com/wp-content/uploads/2021/03/Pencil-scribbling-on-paper-short-and-steady.mp3");pencilAudio.loop=true;pencilAudio.preload="auto";pencilAudio.volume=.16}
+ return pencilAudio;
 }
+function playPencilScratch(){const audio=getPencilAudio();if(audio.paused)audio.play().catch(()=>{});}
+function pausePencilScratch(){if(pencilAudio&&!pencilAudio.paused)pencilAudio.pause();}
+function stopPencilScratch(){if(pencilAudio){pencilAudio.pause();try{pencilAudio.currentTime=0}catch{}}}
 
 async function typeAnswer(node,text){
  node.classList.add("typing");
  const cloud=$("voiceCloud"),animateCloud=voiceMode&&cloud;
  if(animateCloud)cloud.classList.add("voice-typing");
  const speed=22;let i=0;
- await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.76?1:2;i=Math.min(text.length,i+step);if(i>0&&!/[\s.,!?;:—]$/.test(text.slice(0,i)))playPencilScratch();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,/[.!?;:]$/.test(text.slice(0,i))?260:/[,—]$/.test(text.slice(0,i))?130:speed);else resolve()};tick()});
+ await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.76?1:2;i=Math.min(text.length,i+step);if(i>0&&/[.!?;:]$/.test(text.slice(0,i)))pausePencilScratch();else playPencilScratch();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,/[.!?;:]$/.test(text.slice(0,i))?260:/[,—]$/.test(text.slice(0,i))?130:speed);else{stopPencilScratch();resolve()}};tick()});
  node.classList.remove("typing");
  if(animateCloud)cloud.classList.remove("voice-typing");
 }
