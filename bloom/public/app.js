@@ -139,6 +139,7 @@ $("form").addEventListener("submit",async e=>{
   }
   waiting.classList.remove("thinking");waiting.textContent="";if(d.answer){await typeAnswer(waiting,d.answer);if(voiceMode)speakReply(d.answer)}else waiting.textContent="Сервер получил запрос, но ответ пустой.";
  }catch(err){
+  if(panel)panel.fail(err.message||"поиск или ответ не завершён");
   waiting.classList.remove("thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
  }finally{
   busy=false;send.disabled=false;send.textContent="↑";save();prompt.focus();
