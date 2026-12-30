@@ -223,7 +223,8 @@ async function typeAnswer(node,text){
   const span=document.createElement("span");span.className="written-line";span.textContent=lines[lineIndex++];dedication.append(span);
   setTimeout(writeNext,1050);
  }
- fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{if(data.authenticated)root.hidden=true}).catch(()=>{});\n const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{if(data.authenticated)root.hidden=true}).catch(()=>{});
+ const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  setTimeout(()=>{if(reduceMotion){dedication.textContent=lines.join(" ");cursor.style.display="none";continueBtn.hidden=false}else writeNext()},reduceMotion?100:1150);
  continueBtn.addEventListener("click",()=>{scene.hidden=true;panel.hidden=false});
  const note=$("oauthNote"),consent=$("termsConsent"),googleButton=$("googleSignin");
