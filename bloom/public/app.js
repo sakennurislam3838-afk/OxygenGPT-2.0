@@ -117,10 +117,9 @@ $("form").addEventListener("submit",async e=>{
  const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  prompt.value="";add("user",message);save();busy=true;
  const send=$("sendBtn");send.disabled=true;send.textContent="…";
- const waiting=add("assistant","Обдумывание…");waiting.classList.add("thinking");waiting.hidden=true;let thinkingNode=null;save();
+ const searchRequested=shouldSearch(message);const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested)waiting.classList.add("bloom-thinking");let thinkingNode=null;save();
  try{
   let searchContext="",searchData={sources:[],results:[],images:[]},panel=null;
-  const searchRequested=shouldSearch(message);
   if(searchRequested){
    panel=addSearchActivity();panel.start([{id:"SearXNG",label:"SearXNG.com"},{id:"Wikipedia",label:"Wikipedia.com"}]);
    try{
@@ -136,7 +135,7 @@ $("form").addEventListener("submit",async e=>{
     }else{panel.fail(sd.error||("HTTP "+sr.status))}
    }catch(searchError){panel.fail(searchError.message||"Сервис поиска недоступен")}
   }
-  waiting.remove();thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML='<svg class="thinking-ornament" viewBox="0 0 96 48" aria-hidden="true"><path d="M48 24 C39 24 37 13 27 13 C16 13 14 25 22 31 C29 36 38 31 36 24 C35 19 29 18 26 22 C24 25 27 28 30 27 M48 24 C57 24 59 13 69 13 C80 13 82 25 74 31 C67 36 58 31 60 24 C61 19 67 18 70 22 C72 25 69 28 66 27 M48 24 C42 30 42 37 48 42 C54 37 54 30 48 24 M48 4 C43 8 43 13 48 16 C53 13 53 8 48 4 M48 42 L48 46 M39 24 C34 20 32 15 34 10 M57 24 C62 20 64 15 62 10"/></svg><span>Обдумывание…</span>';
+  if(searchRequested){waiting.remove();thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML='<svg class="thinking-ornament" viewBox="0 0 96 48" aria-hidden="true"><path d="M48 24 C39 24 37 13 27 13 C16 13 14 25 22 31 C29 36 38 31 36 24 C35 19 29 18 26 22 C24 25 27 28 30 27 M48 24 C57 24 59 13 69 13 C80 13 82 25 74 31 C67 36 58 31 60 24 C61 19 67 18 70 22 C72 25 69 28 66 27 M48 24 C42 30 42 37 48 42 C54 37 54 30 48 24 M48 4 C43 8 43 13 48 16 C53 13 53 8 48 4 M48 42 L48 46 M39 24 C34 20 32 15 34 10 M57 24 C62 20 64 15 62 10"/></svg><span>Обдумывание…</span>';
   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\n\n"+searchContext:""),useSearch:searchRequested}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
@@ -147,10 +146,10 @@ $("form").addEventListener("submit",async e=>{
    const googleResults=(d.sources||[]).flatMap(src=>(src.results||[]).map(x=>({title:x.title,url:x.url,content:"",image:""})));
    if(googleResults.length)renderSearchResults({sources:d.sources,results:googleResults});
   }
-  if(thinkingNode)thinkingNode.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
+  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){
   if(panel)panel.fail(err.message||"поиск или ответ не завершён");
-  if(thinkingStage)thinkingStage.hidden=true;if(thinkingNode)thinkingNode.remove();waiting.hidden=false;waiting.classList.remove("thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
+  if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
  }finally{
   busy=false;send.disabled=false;send.textContent="↑";save();prompt.focus();
  }
