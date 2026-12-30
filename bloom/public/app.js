@@ -50,15 +50,18 @@ function addSearchActivity(){
  node.innerHTML='<div class="search-activity-head"><span class="search-label">Поиск в интернете…</span><span class="search-count">Поиск источников</span></div><div class="search-sources"></div>';
  messages.append(node);scrollChatToBottom();
  const list=node.querySelector(".search-sources"),states=new Map();
- const icons={Google:"G",SearXNG:"S",Wikipedia:"W",Kaspi:"K"};
+ const emblems={Google:"G",SearXNG:"⌕",Wikipedia:"W",Kaspi:"K"};
  function render(){
   list.replaceChildren();
   for(const [id,state] of states){
-   const item=document.createElement("div");item.className="search-source "+state.status;
-   const globe=document.createElement("span");globe.className="source-globe";globe.setAttribute("aria-hidden","true");globe.textContent=icons[id]||"◎";
+   const item=document.createElement("div");item.className="search-source "+state.status+" brand-"+id.toLowerCase();
+   const mark=document.createElement("span");mark.className="source-mark";mark.setAttribute("aria-hidden","true");
+   const globe=document.createElement("span");globe.className="source-globe-art";globe.textContent="◎";
+   const emblem=document.createElement("span");emblem.className="source-emblem";emblem.textContent=emblems[id]||"•";
+   mark.append(globe,emblem);
    const label=document.createElement("span");label.className="source-name";label.textContent=state.label;
    const status=document.createElement("span");status.className="source-state";status.textContent=state.status==="active"?"Ищем…":state.status==="found"?"Найдено":"Недоступен";
-   item.append(globe,label,status);list.append(item);
+   item.append(mark,label,status);list.append(item);
   }
   const values=[...states.values()],count=values.some(x=>x.status==="active")?values.filter(x=>x.status!=="failed").length:values.filter(x=>x.status==="found").length;
   node.querySelector(".search-count").textContent=count?("Поиск в "+count+" "+(count===1?"источнике":"источниках")):"Источники не ответили";
