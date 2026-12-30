@@ -212,25 +212,13 @@ async function typeAnswer(node,text){
  if(animateCloud)cloud.classList.remove("voice-typing");
 }
 
-/* First-run national welcome scene. The lines below are original dedication text, not the national anthem. */
+/* Bloom account onboarding */
 (()=>{
  const root=$("onboarding");if(!root)return;
- const scene=$("onboardingScene"),panel=$("registrationPanel"),dedication=$("kazakhDedication"),cursor=root.querySelector(".writing-cursor"),continueBtn=$("sceneContinue");
- const lines=["Қазақстан — кең далам.","Бірлігіміз — күшіміз.","Болашағымыз — жарқын."];
- let lineIndex=0;
- function writeNext(){
-  if(lineIndex>=lines.length){cursor.style.display="none";continueBtn.hidden=false;return}
-  const span=document.createElement("span");span.className="written-line";span.textContent=lines[lineIndex++];dedication.append(span);
-  setTimeout(writeNext,1050);
- }
- fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{if(data.authenticated)root.hidden=true}).catch(()=>{});
- const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
- setTimeout(()=>{if(reduceMotion){dedication.textContent=lines.join(" ");cursor.style.display="none";continueBtn.hidden=false}else writeNext()},reduceMotion?100:1150);
- continueBtn.addEventListener("click",()=>{scene.hidden=true;panel.hidden=false});
  const note=$("oauthNote"),consent=$("termsConsent"),googleButton=$("googleSignin");
  let googleReady=false;
  async function authPost(path,data){const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(data),cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Ошибка входа");return result}
- function finishOnboarding(){root.hidden=true;document.body.classList.remove("onboarding-active");}
+ function finishOnboarding(){root.hidden=true;document.body.classList.remove("onboarding-active")}
  window.handleBloomGoogleCredential=async response=>{
   if(!consent.checked){note.textContent="Сначала подтверди согласие с условиями и политикой конфиденциальности.";return}
   note.textContent="Проверяем аккаунт Google…";
@@ -258,7 +246,6 @@ async function typeAnswer(node,text){
  }
  fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{if(data.authenticated)finishOnboarding()}).catch(()=>{});
  initGoogleSignIn();
-
  function legal(title,body){$("legalTitle").textContent=title;$("legalText").textContent=body;$("legalSheet").hidden=false}
  $("termsLink").addEventListener("click",e=>{e.preventDefault();legal("Условия использования","Используя сервис, соблюдай законодательство и не отправляй чужие личные данные без разрешения. Не полагайся на ответы сервиса как на единственный источник важных решений. Полная юридическая редакция условий должна быть утверждена перед запуском регистрации.")});
  $("privacyLink").addEventListener("click",e=>{e.preventDefault();legal("Политика конфиденциальности","Перед запуском регистрации необходимо опубликовать точную политику: какие данные собираются, для чего используются, где хранятся и как пользователь может запросить их удаление. Не вводи пароль Google на этой странице.")});
