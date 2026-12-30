@@ -384,3 +384,8 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.ny b{display:none}.ny-garland i{animation:none}}
 .onboarding .ny-wish{color:#a8d8b1}
 :root[data-theme="light"] .onboarding .ny-wish{color:#2f6b47;-webkit-text-fill-color:#2f6b47}
+.proverb{min-height:52px;margin:14px 0 0;font-family:Georgia,serif;font-style:italic;font-size:18px;color:#a8d8b1}
+.proverb span:after{content:"";display:inline-block;width:2px;height:1em;margin-left:3px;vertical-align:-.15em;background:currentColor;animation:caret .8s steps(1) infinite}
+.onboarding .auth-card{margin-top:20px}
+:root[data-theme="light"] .onboarding .proverb{color:#2f6b47;-webkit-text-fill-color:#2f6b47}
+@keyframes caret{50%{opacity:0}}
