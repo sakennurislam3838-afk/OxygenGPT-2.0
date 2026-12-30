@@ -104,8 +104,8 @@ app.post("/api/search",async(req,res)=>{
   sources.push({id,label:id==="SearXNG"?"SearXNG.com":id==="Wikipedia"?"Wikipedia.com":id==="Google"?"Google.com":"Kaspi.kz"});
   results.push(...item.value.results);
  }}
- const uniqueResults=[...new Map(results.map(item=>{try{const parsed=new URL(item.url);parsed.hash="";if(parsed.pathname.length>1)parsed.pathname=parsed.pathname.replace(/\\/+$/,"");return [parsed.href,item]}catch{return [item.url,item]}})).values()];
- const domains=[...new Set(uniqueResults.map(item=>{try{return new URL(item.url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}}).filter(Boolean))];
+ const uniqueResults=[...new Map(results.map(item=>{try{const parsed=new URL(item.url);parsed.hash="";while(parsed.pathname.length>1&&parsed.pathname.endsWith("/"))parsed.pathname=parsed.pathname.slice(0,-1);return [parsed.href,item]}catch{return [item.url,item]}})).values()];
+ const domains=[...new Set(uniqueResults.map(item=>{try{const host=new URL(item.url).hostname.toLowerCase();return host.startsWith("www.")?host.slice(4):host}catch{return ""}}).filter(Boolean))];
  const uniqueSources=[...new Map(sources.map(source=>[source.id,source])).values()];
  if(!uniqueResults.length&&!images.length)return res.status(503).json({error:"Поисковые источники временно не вернули результаты. Проверьте доступность SearXNG и Google Search.",sources:[]});
  res.set("Cache-Control","no-store");
