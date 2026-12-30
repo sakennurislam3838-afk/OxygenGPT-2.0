@@ -51,7 +51,19 @@ function addSearchActivity(){
  const globe=document.createElement("span");globe.className="source-globe-art";globe.setAttribute("aria-hidden","true");
  const label=document.createElement("span");label.className="search-label";label.textContent="Поиск в интернете…";
  node.append(globe,label);messages.append(node);scrollChatToBottom();
- return {start(){},complete(){},fail(){label.textContent="Поиск в интернете…"}};
+ // Показываем только те сайты, которые реально вернул поиск
+ const site=item=>{const t=String(item.title||"").trim().toLowerCase();if(/^[\p{L}\d-]+(\.[\p{L}\d-]+)+$/u.test(t))return t.replace(/^www\./,"");try{return new URL(item.url).hostname.replace(/^www\./,"")}catch{return ""}};
+ return {
+  start(results){
+   const names=[...new Set((results||[]).map(site).filter(Boolean))];
+   if(!names.length){label.textContent="Сайты не найдены";node.classList.add("search-done");return}
+   const list=document.createElement("div");list.className="site-list";node.append(list);
+   names.forEach((name,i)=>{const row=document.createElement("div");row.className="site-row";row.style.animationDelay=i*.25+"s";const g=globe.cloneNode();g.style.animationDelay=i*.25+"s";const text=document.createElement("span");text.textContent=name;row.append(g,text);list.append(row)});
+   label.textContent="Найдено сайтов: "+names.length;node.classList.add("search-done");scrollChatToBottom();
+  },
+  complete(){},
+  fail(){label.textContent="Поиск не удался";node.classList.add("search-done")}
+ };
 }
 
 function renderSearchImages(images){
@@ -121,7 +133,7 @@ $("form").addEventListener("submit",async e=>{
     const sr=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:message}),cache:"no-store"});
     const sd=await sr.json().catch(()=>({}));
     if(sr.ok){
-     searchData=sd;panel.start(sd.sources||[]);
+     searchData=sd;panel.start(sd.results);
      if(sd.results?.length){
       renderSearchResults(sd);
       searchContext="\n\nКонтекст веб-поиска (используй только эти сведения, не выдумывай):\n"+sd.results.map((x,i)=>(i+1)+". "+x.title+"\n"+x.content+"\nИсточник: "+x.url).join("\n\n");
