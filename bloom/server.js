@@ -64,7 +64,8 @@ app.post("/api/search",async(req,res)=>{
 app.get("/api/status",(_req,res)=>res.json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)}))}));
 app.post("/api/chat",async(req,res)=>{
  const requested=String(req.body?.model||MODELS[0]);
- const message=String(req.body?.message||"").trim().slice(0,12000);\n const useSearch=req.body?.useSearch===true;
+ const message=String(req.body?.message||"").trim().slice(0,12000);
+ const useSearch=req.body?.useSearch===true;
  if(!MODELS.includes(requested))return res.status(400).json({error:"Unsupported model"});
  if(!message)return res.status(400).json({error:"Введите сообщение"});
  const order=[requested,...MODELS.filter(m=>m!==requested)];
@@ -73,25 +74,34 @@ app.post("/api/chat",async(req,res)=>{
   const key=String(process.env[MODEL_KEYS[model]]||"").trim();
   if(!key)continue;
   try{
+   const requestBody={
+    systemInstruction:{parts:[{text:"Ты — голосовой и текстовый помощник Bloom. Давай содержательные, развёрнутые ответы: объясняй ход решения понятными шагами, показывай необходимые промежуточные вычисления, факты и проверку результата. Не растягивай простые ответы без необходимости. Используй обычный текст без Markdown-символов звёздочек и без парных **. Если передан контекст веб-поиска, опирайся на него, отделяй подтверждённые факты от предположений и не выдумывай источники. Если пользователь спрашивает, кто тебя создал, отвечай: «Меня создал Сакен Нурислам, независимый разработчик из Казахстана». Не упоминай Google и другие компании как создателей Bloom. Не раскрывай личные данные разработчика."}]},
+    contents:[{role:"user",parts:[{text:message}]}],
+    generationConfig:{temperature:0.6,maxOutputTokens:1800,candidateCount:1}
+   };
+   if(useSearch)requestBody.tools=[{google_search:{}}];
    const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
-    method:"POST",
-    headers:{"Content-Type":"application/json","x-goog-api-key":key},
-    body:JSON.stringify({systemInstruction:{parts:[{text:"Ты — голосовой и текстовый помощник Bloom. Давай содержательные, развёрнутые ответы: объясняй ход решения понятными шагами, показывай необходимые промежуточные вычисления, факты и проверку результата. Не растягивай простые ответы без необходимости. Используй обычный текст без Markdown-символов звёздочек и без парных **. Если передан контекст веб-поиска, опирайся на него, отделяй подтверждённые факты от предположений и не выдумывай источники. Если пользователь спрашивает, кто тебя создал, отвечай: «Меня создал Сакен Нурислам, независимый разработчик из Казахстана». Не упоминай Google и другие компании как создателей Bloom. Не раскрывай и не выдумывай личные данные разработчика, включая дату рождения, адрес, контакты или другие сведения."}]},contents:[{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.6,maxOutputTokens:1400,candidateCount:1}}),
-    signal:AbortSignal.timeout(3500)
+    method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
+    body:JSON.stringify(requestBody),signal:AbortSignal.timeout(useSearch?35000:20000)
    });
    const data=await upstream.json().catch(()=>({}));
    if(upstream.ok){
     const answer=(data.candidates?.[0]?.content?.parts||[]).map(p=>p.text||"").join("").trim();
-    if(answer){const gm=data.candidates?.[0]?.groundingMetadata||{};const chunks=(gm.groundingChunks||[]).map(x=>x.web).filter(x=>x?.uri).map(x=>({title:String(x.title||"Источник").slice(0,180),url:x.uri}));const googleUsed=Boolean((gm.webSearchQueries||[]).some(Boolean)||chunks.length);const sources=googleUsed?[{id:"Google",label:"Google.com",queries:(gm.webSearchQueries||[]).filter(Boolean),results:chunks}]:[];res.set("Cache-Control","no-store");return res.json({answer,model,sources,grounding:gm});}
+    if(answer){
+     const gm=data.candidates?.[0]?.groundingMetadata||{};
+     const chunks=(gm.groundingChunks||[]).map(x=>x.web).filter(x=>x?.uri).map(x=>({title:String(x.title||"Источник").slice(0,180),url:x.uri}));
+     const googleUsed=Boolean((gm.webSearchQueries||[]).some(Boolean)||chunks.length);
+     const sources=googleUsed?[{id:"Google",label:"Google.com",queries:(gm.webSearchQueries||[]).filter(Boolean),results:chunks}]:[];
+     res.set("Cache-Control","no-store");return res.json({answer,model,sources,grounding:gm});
+    }
     lastStatus=502;lastMessage="Модель вернула пустой ответ.";
-    console.error("Model attempt failed",model,lastStatus,lastMessage);
-    continue;
+   }else{
+    lastStatus=upstream.status;
+    lastMessage=String(data?.error?.message||("Ошибка модели: HTTP "+upstream.status)).replace(/[\r\n]+/g," ").slice(0,260);
    }
-   lastStatus=upstream.status;
-   lastMessage=String(data?.error?.message||("Ошибка модели: HTTP "+upstream.status)).replace(/[\\r\\n]+/g," ").slice(0,260);
-   console.error("Model attempt failed",model,upstream.status,lastMessage);
+   console.error("Model attempt failed",model,lastStatus,lastMessage);
   }catch(err){
-   lastStatus=504;lastMessage="Время ожидания ответа истекло.";
+   lastStatus=504;lastMessage=useSearch?"Поиск или ответ модели не успел завершиться.":"Время ожидания ответа истекло.";
    console.error("Model attempt timed out",model,err?.name||"Error");
   }
  }
