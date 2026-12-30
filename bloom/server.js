@@ -28,7 +28,7 @@ app.post("/api/search",async(req,res)=>{
   if(!response.ok)throw new Error("HTTP "+response.status);
   const data=await response.json();
   if(!Array.isArray(data.results))throw new Error("Invalid response");
-  const results=data.results.slice(0,8).map(item=>({title:String(item.title||"Результат без названия").slice(0,220),url:String(item.url||""),content:String(item.content||"").slice(0,650),image:String(item.img_src||"")})).filter(x=>/^https?:\\/\\//i.test(x.url));
+  const results=data.results.slice(0,8).map(item=>({title:String(item.title||"Результат без названия").slice(0,220),url:String(item.url||""),content:String(item.content||"").slice(0,650),image:String(item.img_src||"")})).filter(x=>{try{return ["http:","https:"].includes(new URL(x.url).protocol)}catch{return false}});
   if(!results.length)throw new Error("Empty results");
   return {source:"SearXNG",instance:base,results};
  });
@@ -56,7 +56,11 @@ app.post("/api/search",async(req,res)=>{
  })();
  const settled=await Promise.allSettled([...tasks,wikiTask,kaspiTask]);
  const results=[],sources=[];
- for(const item of settled)if(item.status==="fulfilled"){sources.push({id:item.value.source,label:item.value.source==="SearXNG"?"SearXNG.com":"Wikipedia.com"});results.push(...item.value.results)}
+ for(const item of settled)if(item.status==="fulfilled"){
+  const id=item.value.source;
+  sources.push({id,label:id==="SearXNG"?"SearXNG.com":id==="Wikipedia"?"Wikipedia.com":"Kaspi.kz"});
+  results.push(...item.value.results);
+ }
  if(!results.length)return res.status(503).json({error:"SearXNG и Wikipedia сейчас не вернули результаты.",sources:[]});
  res.set("Cache-Control","no-store");
  return res.json({query,sources,results:results.slice(0,14)});
