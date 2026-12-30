@@ -54,15 +54,54 @@ app.post("/api/search",async(req,res)=>{
   });
   return await Promise.any(attempts);
  })();
+ const googleTask=(async()=>{
+  const queryText=query;
+  const modelOrder=[...MODELS];
+  let lastError="Google Search недоступен";
+  for(const model of modelOrder){
+   const key=String(process.env[MODEL_KEYS[model]]||"").trim();
+   if(!key)continue;
+   try{
+    const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
+     method:"POST",
+     headers:{"Content-Type":"application/json","x-goog-api-key":key},
+     body:JSON.stringify({
+      contents:[{role:"user",parts:[{text:"Найди актуальные веб-страницы по запросу: "+queryText+". Кратко определи релевантность найденных страниц."}]}],
+      tools:[{google_search:{}}],
+      generationConfig:{temperature:0.2,maxOutputTokens:700,candidateCount:1}
+     }),
+     signal:AbortSignal.timeout(18000)
+    });
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok){
+     lastError="Google Search HTTP "+response.status;
+     if([401,403].includes(response.status))break;
+     continue;
+    }
+    const candidate=payload.candidates?.[0];
+    const summary=(candidate?.content?.parts||[]).map(part=>part.text||"").join(" ").trim();
+    const grounding=candidate?.groundingMetadata||{};
+    const results=(grounding.groundingChunks||[]).map(chunk=>chunk.web).filter(web=>web?.uri).map(web=>({
+     title:String(web.title||"Google result").slice(0,220),
+     url:String(web.uri),
+     content:summary.slice(0,650),
+     image:""
+    })).filter(item=>{try{return ["http:","https:"].includes(new URL(item.url).protocol)}catch{return false}});
+    if(results.length)return {source:"Google",results:results.slice(0,8),queries:(grounding.webSearchQueries||[]).filter(Boolean)};
+    lastError="Google не вернул проверяемые ссылки";
+   }catch(error){lastError=error?.name==="TimeoutError"?"Google Search: превышено время ожидания":"Google Search: "+String(error?.message||"ошибка").slice(0,120)}
+  }
+  throw new Error(lastError);
+ })();
  const imageTask=(async()=>{const attempts=SEARCH_INSTANCES.slice(0,3).map(async base=>{const url=base+"/search?q="+encodeURIComponent(query)+"&categories=images&format=json&language=all&safesearch=1";const response=await fetch(url,{headers:{"Accept":"application/json","User-Agent":"BloomQ1/1.0"},signal:AbortSignal.timeout(7500)});if(!response.ok)throw new Error("Image search HTTP "+response.status);const data=await response.json();const images=(data.results||[]).slice(0,12).map(item=>({title:String(item.title||"Изображение").slice(0,180),url:String(item.url||""),image:String(item.img_src||item.thumbnail||item.image||"")})).filter(item=>{try{return ["http:","https:"].includes(new URL(item.image).protocol)}catch{return false}});if(!images.length)throw new Error("No image results");return images});return await Promise.any(attempts)})();
- const settled=await Promise.allSettled([...tasks,wikiTask,kaspiTask,imageTask]);
+ const settled=await Promise.allSettled([...tasks,wikiTask,kaspiTask,imageTask,googleTask]);
  const results=[],sources=[];let images=[];
- for(let index=0;index<settled.length;index++){const item=settled[index];if(index===settled.length-1){if(item.status==="fulfilled")images=item.value;continue}if(item.status==="fulfilled"){
+ for(let index=0;index<settled.length;index++){const item=settled[index];if(index===6){if(item.status==="fulfilled")images=item.value;continue}if(index===7){if(item.status==="fulfilled"){sources.push({id:"Google",label:"Google.com",queries:item.value.queries||[]});results.push(...item.value.results)}continue}if(item.status==="fulfilled"){
   const id=item.value.source;
-  sources.push({id,label:id==="SearXNG"?"SearXNG.com":id==="Wikipedia"?"Wikipedia.com":"Kaspi.kz"});
+  sources.push({id,label:id==="SearXNG"?"SearXNG.com":id==="Wikipedia"?"Wikipedia.com":id==="Google"?"Google.com":"Kaspi.kz"});
   results.push(...item.value.results);
  }}
- if(!results.length&&!images.length)return res.status(503).json({error:"SearXNG и Wikipedia сейчас не вернули результаты.",sources:[]});
+ if(!results.length&&!images.length)return res.status(503).json({error:"Поисковые источники временно не вернули результаты. Проверьте доступность SearXNG и Google Search.",sources:[]});
  res.set("Cache-Control","no-store");
  return res.json({query,sources,results:results.slice(0,14),images:images.slice(0,12)});
 });
