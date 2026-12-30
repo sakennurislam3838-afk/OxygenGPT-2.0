@@ -3,7 +3,9 @@ const path = require("path");
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 app.disable("x-powered-by");
-app.use(express.json({limit:"12mb"}));\napp.use(require("cookie-parser")());\n
+app.use(express.json({limit:"12mb"}));
+app.use(require("cookie-parser")());
+
 // Bloom account registration: email OTP for users, verified email + password for developer.
 const crypto=require("crypto");
 const bcrypt=require("bcryptjs");
