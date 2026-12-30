@@ -126,7 +126,7 @@ app.post("/api/chat",async(req,res)=>{
   try{
    const requestBody={
     systemInstruction:{parts:[{text:"Ты — голосовой и текстовый помощник Bloom. Давай содержательные, развёрнутые ответы: объясняй ход решения понятными шагами, показывай необходимые промежуточные вычисления, факты и проверку результата. Не растягивай простые ответы без необходимости. Используй обычный текст без Markdown-символов звёздочек и без парных **. Если передан контекст веб-поиска, опирайся на него, отделяй подтверждённые факты от предположений и не выдумывай источники. Если пользователь спрашивает, кто тебя создал, отвечай: «Меня создал Сакен Нурислам, независимый разработчик из Казахстана». Не упоминай Google и другие компании как создателей Bloom. Не раскрывай личные данные разработчика."}]},
-    contents:[{role:"user",parts:[{text:message}]}],
+    contents:(()=>{const supplied=Array.isArray(req.body?.history)?req.body.history:[];const safe=supplied.slice(-14).map(item=>({role:item?.role==="model"?"model":"user",parts:[{text:String(item?.parts?.[0]?.text||"").trim().slice(0,12000)}]})).filter(item=>item.parts[0].text);if(!safe.length||safe[safe.length-1].role!=="user"||safe[safe.length-1].parts[0].text!==message)safe.push({role:"user",parts:[{text:message}]});return safe})(),
     generationConfig:{temperature:0.6,maxOutputTokens:1800,candidateCount:1}
    };
    if(useSearch)requestBody.tools=[{google_search:{}}];
