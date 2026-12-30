@@ -180,8 +180,8 @@ async function typeAnswer(node,text){
  node.classList.add("typing");
  const cloud=$("voiceCloud"),animateCloud=voiceMode&&cloud;
  if(animateCloud)cloud.classList.add("voice-typing");
- const speed=22;let i=0;
- await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.76?1:2;i=Math.min(text.length,i+step);if(i>0&&/[.!?;:]$/.test(text.slice(0,i)))pausePencilScratch();else playPencilScratch();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,/[.!?;:]$/.test(text.slice(0,i))?260:/[,—]$/.test(text.slice(0,i))?130:speed);else{stopPencilScratch();resolve()}};tick()});
+ const speed=5;let i=0;
+ await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.76?1:2;i=Math.min(text.length,i+step);if(i>0&&/[.!?;:]$/.test(text.slice(0,i)))pausePencilScratch();else playPencilScratch();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,/[.!?;:]$/.test(text.slice(0,i))?65:/[,—]$/.test(text.slice(0,i))?35:speed);else{stopPencilScratch();resolve()}};tick()});
  node.classList.remove("typing");
  if(animateCloud)cloud.classList.remove("voice-typing");
 }
