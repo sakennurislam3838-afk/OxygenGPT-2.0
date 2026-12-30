@@ -209,3 +209,17 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .search-source .source-name{font-size:12px;color:#b9d0be}
 .search-source .source-state{font-size:10px;color:#7f9b86}
 @media(prefers-reduced-motion:reduce){.message.assistant.bloom-thinking,.message.assistant.bloom-thinking::before{animation:none}.search-source.active .source-globe-art{animation:none}}
+
+/* Compact memory confirmation */
+.message.memory-notice{width:min(100%,390px);padding:15px 17px;border:1px solid rgba(168,216,177,.17);border-radius:18px;background:linear-gradient(145deg,rgba(22,43,30,.88),rgba(12,25,18,.92));box-shadow:0 12px 34px rgba(0,0,0,.16);animation:memoryNoticeIn .48s cubic-bezier(.2,.8,.2,1) both}
+.memory-notice-head{display:flex;align-items:center;gap:11px;font-size:15px;letter-spacing:-.02em}
+.memory-book{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:rgba(168,216,177,.09);color:#b4e6bf;perspective:120px}
+.memory-book svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;transform-origin:left center;animation:memoryBookOpen .8s cubic-bezier(.2,.8,.2,1) both}
+.memory-notice-caption{margin:13px 0 7px 46px;color:#a9d7b2;font-size:12px;letter-spacing:.02em;animation:memoryTextIn .4s .22s both}
+.memory-notice ol{margin:0 0 0 46px;padding-left:18px;color:var(--text);font-size:13px;line-height:1.65}
+.memory-notice li{padding-left:3px;animation:memoryTextIn .35s both}
+.memory-notice li:nth-child(2){animation-delay:.12s}.memory-notice li:nth-child(3){animation-delay:.24s}.memory-notice li:nth-child(4){animation-delay:.36s}
+@keyframes memoryNoticeIn{from{opacity:0;transform:translateY(9px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes memoryBookOpen{0%{opacity:0;transform:rotateY(-72deg) scale(.88)}70%{transform:rotateY(12deg)}100%{opacity:1;transform:rotateY(0) scale(1)}}
+@keyframes memoryTextIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.message.memory-notice,.memory-book svg,.memory-notice-caption,.memory-notice li{animation:none}}
