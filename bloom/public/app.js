@@ -99,6 +99,25 @@ function renderSearchResults(data){
  });
  messages.append(wrap);scrollChatToBottom();
 }
+function renderMemoryNotice(node,text){
+ const lines=String(text||"").split("\n").map(x=>x.trim()).filter(Boolean);
+ const heading=lines.findIndex(x=>/^память обновлена[.!]?$/i.test(x));
+ const pinned=lines.findIndex((x,i)=>i>heading&&/^закрепил[.!:]?$/i.test(x));
+ if(heading<0||pinned<0)return false;
+ const items=lines.slice(pinned+1).map(x=>x.replace(/^\d+[.)]\s*/,"").trim()).filter(Boolean).slice(0,8);
+ if(!items.length)return false;
+ node.classList.add("memory-notice");
+ node.replaceChildren();
+ const head=document.createElement("div");head.className="memory-notice-head";
+ const book=document.createElement("span");book.className="memory-book";book.setAttribute("aria-hidden","true");
+ book.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 5.5V21M8 7h8M8 11h7"/></svg>';
+ const title=document.createElement("strong");title.textContent="Память обновлена";
+ head.append(book,title);node.append(head);
+ const caption=document.createElement("div");caption.className="memory-notice-caption";caption.textContent="Закрепил";node.append(caption);
+ const list=document.createElement("ol");items.forEach(value=>{const li=document.createElement("li");li.textContent=value;list.append(li)});node.append(list);
+ try{const saved=JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]");saved.unshift({items,createdAt:Date.now()});localStorage.setItem("bloom-memory-notices",JSON.stringify(saved.slice(0,30)))}catch{}
+ return true;
+}
 function readStore(){try{const data=JSON.parse(localStorage.getItem("bloom-chats-v2")||"[]");sessions=Array.isArray(data)?data:[]}catch{sessions=[]}}
 function save(){try{const items=[...messages.children].map(n=>({role:n.classList.contains("user")?"user":"assistant",text:n.textContent}));if(!items.length)return;if(!activeId)activeId=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);let s=sessions.find(x=>x.id===activeId);if(!s){s={id:activeId,title:"Новый чат",items:[]};sessions.unshift(s)}s.items=items;s.title=items.find(x=>x.role==="user")?.text.slice(0,55)||"Новый чат";sessions=sessions.filter(x=>x.id!==activeId).slice(0,29);sessions.unshift(s);localStorage.setItem("bloom-chats-v2",JSON.stringify(sessions));renderHistory()}catch(err){console.warn("Не удалось сохранить историю",err)}}
 function renderHistory(){const box=$("historyItems");box.replaceChildren();if(!sessions.length){box.textContent="Здесь появятся недавние чаты.";return}sessions.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="history-item";b.textContent=s.title;b.onclick=()=>{activeId=s.id;messages.replaceChildren();(s.items||[]).forEach(m=>add(m.role,m.text));closeHistory()};box.append(b)})}
@@ -146,7 +165,7 @@ $("form").addEventListener("submit",async e=>{
    const googleResults=(d.sources||[]).flatMap(src=>(src.results||[]).map(x=>({title:x.title,url:x.url,content:"",image:""})));
    if(googleResults.length)renderSearchResults({sources:d.sources,results:googleResults});
   }
-  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
+  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){
   if(panel)panel.fail(err.message||"поиск или ответ не завершён");
   if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.");
