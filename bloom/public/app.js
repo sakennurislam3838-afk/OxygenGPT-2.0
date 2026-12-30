@@ -211,3 +211,28 @@ async function typeAnswer(node,text){
  node.classList.remove("typing");
  if(animateCloud)cloud.classList.remove("voice-typing");
 }
+
+/* First-run national welcome scene. The lines below are original dedication text, not the national anthem. */
+(()=>{
+ const root=$("onboarding");if(!root)return;
+ const scene=$("onboardingScene"),panel=$("registrationPanel"),dedication=$("kazakhDedication"),cursor=root.querySelector(".writing-cursor"),continueBtn=$("sceneContinue");
+ const lines=["Қазақстан — кең далам.","Бірлігіміз — күшіміз.","Болашағымыз — жарқын."];
+ let lineIndex=0;
+ function writeNext(){
+  if(lineIndex>=lines.length){cursor.style.display="none";continueBtn.hidden=false;return}
+  const span=document.createElement("span");span.className="written-line";span.textContent=lines[lineIndex++];dedication.append(span);
+  setTimeout(writeNext,1050);
+ }
+ const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ setTimeout(()=>{if(reduceMotion){dedication.textContent=lines.join(" ");cursor.style.display="none";continueBtn.hidden=false}else writeNext()},reduceMotion?100:1150);
+ continueBtn.addEventListener("click",()=>{scene.hidden=true;panel.hidden=false});
+ const google=$("googleSignin"),note=$("oauthNote"),consent=$("termsConsent");
+ google.addEventListener("click",()=>{
+  if(!consent.checked){note.textContent="Сначала подтверди согласие с условиями и политикой конфиденциальности.";return}
+  note.textContent="Google OAuth ещё не подключён на сервере. Кнопка не выполняет фиктивный вход.";
+ });
+ function legal(title,body){$("legalTitle").textContent=title;$("legalText").textContent=body;$("legalSheet").hidden=false}
+ $("termsLink").addEventListener("click",e=>{e.preventDefault();legal("Условия использования","Используя сервис, соблюдай законодательство и не отправляй чужие личные данные без разрешения. Не полагайся на ответы сервиса как на единственный источник важных решений. Полная юридическая редакция условий должна быть утверждена перед запуском регистрации.")});
+ $("privacyLink").addEventListener("click",e=>{e.preventDefault();legal("Политика конфиденциальности","Перед запуском регистрации необходимо опубликовать точную политику: какие данные собираются, для чего используются, где хранятся и как пользователь может запросить их удаление. Не вводи пароль Google на этой странице.")});
+ $("legalClose").addEventListener("click",()=>{$("legalSheet").hidden=true});
+})();
