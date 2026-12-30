@@ -260,12 +260,8 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @media(max-height:680px){.flag-wrap{width:min(190px,55vw);margin-bottom:17px}.kazakh-dedication{min-height:80px;font-size:19px}.scene-continue{margin-top:15px}.registration-footer{margin-top:28px}}
 @media(prefers-reduced-motion:reduce){.flag-wrap,.kz-flag,.kazakh-dedication .written-line,.writing-cursor,.scene-continue,.registration-panel,.registration-mark svg{animation:none!important}}
 
-/* Secure email-code registration fields */
-.auth-fields{width:100%;display:grid;gap:10px;text-align:left}
-.auth-label{font-size:12px;color:#b8cbbb;margin-top:5px}
-.auth-input{width:100%;min-height:49px;padding:0 15px;border:1px solid rgba(180,220,190,.24);border-radius:13px;background:rgba(3,12,7,.68);color:#f0f7f1;font:14px Inter,Arial,sans-serif;outline:none}
-.auth-input:focus{border-color:#86d99a;box-shadow:0 0 0 3px rgba(112,210,137,.12)}
-.auth-input::placeholder{color:#718879}
-.auth-fields .google-signin{margin-top:4px}
-#codeStep,#developerPasswordStep,#developerLoginStep{display:grid;gap:9px}
-#codeStep[hidden],#developerPasswordStep[hidden],#developerLoginStep[hidden]{display:none}
+
+/* Google sign-in onboarding */
+.auth-fields{width:100%;display:grid;gap:10px;text-align:center}
+.google-signin{cursor:pointer}
+.google-signin:active{transform:scale(.985)}
