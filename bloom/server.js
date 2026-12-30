@@ -122,7 +122,7 @@ app.post("/api/search",async(req,res)=>{
  try{
   const found=await googleTask;
   const results=found.results||[];
-  const domains=[...new Set(results.map(item=>{try{return new URL(item.url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}}).filter(Boolean))];
+  const domains=[...new Set(results.map(item=>{try{return new URL(item.url).hostname.toLowerCase().replace("www.","")}catch{return ""}}).filter(Boolean))];
   res.set("Cache-Control","no-store");
   return res.json({query,sources:[{id:"Google",label:"Google.com"}],results,siteCount:domains.length,totalResults:results.length,images:[]});
  }catch(error){return res.status(503).json({error:String(error?.message||"Google Search временно недоступен"),sources:[]});}
