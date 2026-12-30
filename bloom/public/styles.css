@@ -148,3 +148,13 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .search-source.brand-wikipedia .source-emblem{font-family:Georgia,serif;font-size:21px;font-weight:700;color:#222;background:#f4f4f2}
 .search-source.brand-kaspi .source-emblem{font-size:17px;font-weight:800;color:#fff;background:#e33b45}
 @media(prefers-reduced-motion:reduce){.search-source.active .source-globe-art{animation:none}.source-globe-art,.source-emblem{transition:none}}
+
+
+/* Kazakhfilm-inspired display typography for headings only */
+@import url("https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&display=swap");
+.greeting,.search-results-title,.history-head strong{
+ font-family:"Oswald","Arial Narrow",sans-serif;
+ font-weight:500;
+ letter-spacing:.035em;
+ text-transform:uppercase;
+}
