@@ -47,38 +47,12 @@ function shouldSearch(text){
 }
 function addSearchActivity(){
  const node=document.createElement("div");node.className="search-activity";
- node.innerHTML='<div class="search-activity-head"><span class="search-label">Поиск в интернете…</span><span class="search-count">Поиск источников</span></div><div class="search-sources"></div>';
- messages.append(node);scrollChatToBottom();
- const list=node.querySelector(".search-sources"),states=new Map();
- const emblems={Google:"G",SearXNG:"⌕",Wikipedia:"W",Kaspi:"K"};
- function render(){
-  list.replaceChildren();
-  for(const [id,state] of states){
-   const item=document.createElement("div");item.className="search-source "+state.status+" brand-"+id.toLowerCase();
-   const mark=document.createElement("span");mark.className="source-mark";mark.setAttribute("aria-hidden","true");
-   const globe=document.createElement("span");globe.className="source-globe-art";globe.textContent="◎";
-   const emblem=document.createElement("span");emblem.className="source-emblem";emblem.textContent=emblems[id]||"•";
-   mark.append(globe,emblem);
-   const label=document.createElement("span");label.className="source-name";label.textContent=state.label;
-   const status=document.createElement("span");status.className="source-state";status.textContent=state.status==="active"?"Ищем…":state.status==="found"?"Найдено":"Недоступен";
-   item.append(mark,label,status);list.append(item);
-  }
-  const values=[...states.values()],active=values.some(x=>x.status==="active"),found=values.some(x=>x.status==="found");
-  node.querySelector(".search-count").textContent=active?"Ищем сайты…":found?"Получаем результаты…":"Источники не ответили";
- }
- return {
-  start(labels){for(const src of labels||[])states.set(src.id,{label:src.label,status:"active"});render()},
-  complete(sources,siteCount){
-   const actual=new Map((sources||[]).map(src=>[src.id,src]));
-   for(const [id,state] of states)state.status=actual.has(id)?"found":"failed";
-   for(const src of actual.values())if(!states.has(src.id))states.set(src.id,{label:src.label,status:"found"});
-   render();node.classList.add("search-done");
-   node.querySelector(".search-label").textContent="Поиск выполнен";
-   node.querySelector(".search-count").textContent="Найдено "+(Number(siteCount)||0)+" сайтов";
-  },
-  fail(message){node.classList.add("search-failed");node.querySelector(".search-label").textContent="Поиск не выполнен: "+String(message||"ошибка").slice(0,100);for(const state of states.values())state.status="failed";render()}
- };
+ const globe=document.createElement("span");globe.className="source-globe-art";globe.setAttribute("aria-hidden","true");
+ const label=document.createElement("span");label.className="search-label";label.textContent="Поиск в интернете…";
+ node.append(globe,label);messages.append(node);scrollChatToBottom();
+ return {start(){},complete(){},fail(){label.textContent="Поиск в интернете…"}};
 }
+
 function renderSearchImages(images){
  if(!Array.isArray(images)||!images.length)return;
  const wrap=document.createElement("section");wrap.className="search-images";const heading=document.createElement("div");heading.className="search-results-title";heading.textContent="Найденные изображения";wrap.append(heading);const grid=document.createElement("div");grid.className="search-image-grid";
@@ -141,7 +115,7 @@ $("form").addEventListener("submit",async e=>{
  try{
   let searchContext="",searchData={sources:[],results:[],images:[]},panel=null;
   if(searchRequested){
-   panel=addSearchActivity();panel.start([{id:"SearXNG",label:"SearXNG.com"},{id:"Wikipedia",label:"Wikipedia.com"}]);
+   panel=addSearchActivity();
    try{
     const sr=await fetch("/api/search",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({query:message}),cache:"no-store"});
     const sd=await sr.json().catch(()=>({}));
