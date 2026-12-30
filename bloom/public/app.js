@@ -226,18 +226,35 @@ async function typeAnswer(node,text){
  fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{if(data.authenticated)root.hidden=true}).catch(()=>{});\n const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
  setTimeout(()=>{if(reduceMotion){dedication.textContent=lines.join(" ");cursor.style.display="none";continueBtn.hidden=false}else writeNext()},reduceMotion?100:1150);
  continueBtn.addEventListener("click",()=>{scene.hidden=true;panel.hidden=false});
- const note=$("oauthNote"),consent=$("termsConsent");let authEmail="";
- async function authPost(path,data){const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(data),cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Ошибка регистрации");return result}
- $("requestCode").addEventListener("click",async()=>{if(!consent.checked){note.textContent="Сначала подтверди согласие с условиями и политикой конфиденциальности.";return}authEmail=$("authEmail").value.trim().toLowerCase();note.textContent="Отправляем код…";try{const result=await authPost("/api/auth/request-code",{email:authEmail});$("codeStep").hidden=false;$("developerLoginStep").hidden=Boolean(result.developer);note.textContent="Код отправлен. Он действует 10 минут."}catch(err){note.textContent=err.message}});
- $("verifyCode").addEventListener("click",async()=>{note.textContent="Проверяем код…";try{const result=await authPost("/api/auth/verify-code",{email:authEmail,code:$("authCode").value.trim()});if(result.needsDeveloperPassword){$("developerPasswordStep").hidden=false;note.textContent="Email разработчика подтверждён. Создай личный пароль."}else if(result.needsDeveloperLogin){$("developerLoginStep").hidden=false;note.textContent="Email подтверждён. Войди с паролем разработчика."}else{note.textContent="Email подтверждён. Вход выполнен.";finishOnboarding()}}catch(err){note.textContent=err.message}});
- $("saveDeveloperPassword").addEventListener("click",async()=>{const password=$("developerPassword").value,again=$("developerPasswordAgain").value;if(password!==again){note.textContent="Пароли не совпадают.";return}note.textContent="Создаём защищённый аккаунт…";try{await authPost("/api/auth/set-developer-password",{email:authEmail,password});note.textContent="Аккаунт разработчика создан.";finishOnboarding()}catch(err){note.textContent=err.message}});
- $("developerLogin").addEventListener("click",async()=>{note.textContent="Проверяем пароль…";try{await authPost("/api/auth/developer-login",{email:authEmail,password:$("developerLoginPassword").value});note.textContent="Вход выполнен.";finishOnboarding()}catch(err){note.textContent=err.message}});
+ const note=$("oauthNote"),consent=$("termsConsent"),googleButton=$("googleSignin");
+ let googleReady=false;
+ async function authPost(path,data){const response=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify(data),cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Ошибка входа");return result}
  function finishOnboarding(){root.hidden=true;document.body.classList.remove("onboarding-active");}
- $("authEmail").addEventListener("change",()=>{const isDev=$("authEmail").value.trim().toLowerCase()==="sakennurislam3838@gmail.com";$("developerLoginStep").hidden=!isDev;$("codeStep").hidden=true;$("developerPasswordStep").hidden=true;if(isDev)note.textContent="Для аккаунта разработчика предусмотрен пароль."});
- $("authEmail").addEventListener("keydown",e=>{if(e.key==="Enter")$("requestCode").click()});
- $("authCode").addEventListener("keydown",e=>{if(e.key==="Enter")$("verifyCode").click()});
- $("developerLoginStep").hidden=true;
- 
+ window.handleBloomGoogleCredential=async response=>{
+  if(!consent.checked){note.textContent="Сначала подтверди согласие с условиями и политикой конфиденциальности.";return}
+  note.textContent="Проверяем аккаунт Google…";
+  try{await authPost("/api/auth/google",{credential:response.credential});note.textContent="Вход выполнен.";finishOnboarding()}
+  catch(err){note.textContent=err.message}
+ };
+ async function initGoogleSignIn(){
+  try{
+   const config=await fetch("/api/auth/config",{cache:"no-store"}).then(r=>r.json());
+   if(!config.googleClientId){note.textContent="Вход через Google ещё не настроен.";return}
+   const waitForGoogle=()=>new Promise((resolve,reject)=>{let tries=0;const timer=setInterval(()=>{if(window.google?.accounts?.id){clearInterval(timer);resolve()}else if(++tries>40){clearInterval(timer);reject(new Error("Не удалось загрузить Google Sign-In."))}},150)});
+   await waitForGoogle();
+   google.accounts.id.initialize({client_id:config.googleClientId,callback:window.handleBloomGoogleCredential,auto_select:false,cancel_on_tap_outside:true});
+   googleReady=true;
+   googleButton.addEventListener("click",()=>{
+    if(!consent.checked){note.textContent="Сначала подтверди согласие с условиями и политикой конфиденциальности.";return}
+    if(!googleReady){note.textContent="Google Sign-In ещё загружается.";return}
+    note.textContent="Открываем выбор аккаунта Google…";
+    google.accounts.id.prompt(notification=>{if(notification.isNotDisplayed()||notification.isSkippedMoment())note.textContent="Google не показал окно входа. Проверь настройки OAuth-клиента."});
+   });
+  }catch(err){note.textContent=err.message||"Не удалось подключить Google Sign-In."}
+ }
+ fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.json()).then(data=>{if(data.authenticated)finishOnboarding()}).catch(()=>{});
+ initGoogleSignIn();
+
  function legal(title,body){$("legalTitle").textContent=title;$("legalText").textContent=body;$("legalSheet").hidden=false}
  $("termsLink").addEventListener("click",e=>{e.preventDefault();legal("Условия использования","Используя сервис, соблюдай законодательство и не отправляй чужие личные данные без разрешения. Не полагайся на ответы сервиса как на единственный источник важных решений. Полная юридическая редакция условий должна быть утверждена перед запуском регистрации.")});
  $("privacyLink").addEventListener("click",e=>{e.preventDefault();legal("Политика конфиденциальности","Перед запуском регистрации необходимо опубликовать точную политику: какие данные собираются, для чего используются, где хранятся и как пользователь может запросить их удаление. Не вводи пароль Google на этой странице.")});
