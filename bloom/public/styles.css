@@ -225,46 +225,48 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.message.memory-notice,.memory-book svg,.memory-notice-caption,.memory-notice li{animation:none}}
 
 /* Minimal Kazakh welcome and registration experience */
-.onboarding{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;overflow:auto;padding:26px 22px calc(22px + env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 22%,#102c20 0%,#09150e 48%,#050a07 100%);color:#eef7ef}
+/* Bloom sign-in — editorial welcome experience */
+.onboarding{position:fixed;z-index:1000;inset:0;overflow:auto;display:flex;justify-content:center;align-items:center;padding:30px 28px calc(26px + env(safe-area-inset-bottom));background:#090b09;color:#f4f3ee;isolation:isolate}
 .onboarding[hidden],.onboarding [hidden]{display:none!important}
-.onboarding-scene,.registration-panel{width:min(100%,440px);display:flex;flex-direction:column;align-items:center;text-align:center}
-.flag-wrap{width:min(260px,72vw);margin:0 auto 30px;perspective:800px;animation:flagRise 1.2s cubic-bezier(.2,.75,.2,1) both}
-.kz-flag{display:block;width:100%;height:auto;filter:drop-shadow(0 14px 32px rgba(0,0,0,.38));transform-origin:left center;animation:flagWave 4.8s ease-in-out 1.2s infinite}
-@keyframes flagRise{from{opacity:0;transform:translateY(22px) scale(.94)}to{opacity:1;transform:translateY(0) scale(1)}}
-@keyframes flagWave{0%,100%{transform:perspective(800px) rotateY(-2deg) skewY(0)}50%{transform:perspective(800px) rotateY(3deg) skewY(-.5deg)}}
-.kazakh-dedication{min-height:104px;max-width:340px;color:#e8f4e9;font-family:Georgia,serif;font-size:clamp(20px,5.4vw,25px);line-height:1.65;letter-spacing:.035em;text-shadow:0 0 18px rgba(132,216,154,.16)}
-.kazakh-dedication .written-line{display:block;overflow:hidden;white-space:nowrap;animation:writeLine .8s steps(30,end) both}
-@keyframes writeLine{from{width:0;opacity:.4}to{width:100%;opacity:1}}
-.writing-cursor{width:2px;height:22px;margin-top:5px;background:#b5eac1;box-shadow:0 0 12px #83d99a;animation:cursorBlink .8s steps(2,end) infinite}
-@keyframes cursorBlink{50%{opacity:0}}
-.scene-continue{margin-top:30px;padding:12px 30px;border:1px solid rgba(180,232,193,.32);border-radius:30px;background:rgba(145,207,160,.1);color:#e8f4e9;font:500 14px Inter, sans-serif;animation:fadeUp .6s both}
-.registration-panel{animation:fadeUp .75s cubic-bezier(.2,.8,.2,1) both}
-.registration-mark{width:68px;height:48px;margin-bottom:26px;display:grid;place-items:center}
-.registration-mark svg{width:68px;fill:none;stroke:#9de8ad;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px #4da967);stroke-dasharray:240;stroke-dashoffset:240;animation:drawBloom 1.6s ease forwards}
-@keyframes drawBloom{to{stroke-dashoffset:0}}
-.registration-panel h1{margin:0;color:#f0f7f1;font-size:27px;font-weight:500;letter-spacing:-.04em}
-.registration-subtitle{margin:10px 0 34px;color:#9eb4a3;font-size:14px}
-.google-signin{width:100%;min-height:52px;display:flex;align-items:center;justify-content:center;gap:13px;border:1px solid rgba(235,245,237,.22);border-radius:28px;background:#f6f8f6;color:#17221a;font:600 15px Inter,sans-serif;cursor:pointer}
-.google-g{font-size:20px;font-weight:700;background:conic-gradient(from -45deg,#4285f4 0 25%,#34a853 25% 49%,#fbbc05 49% 70%,#ea4335 70% 87%,#4285f4 87%);background-clip:text;-webkit-background-clip:text;color:transparent}
-.oauth-note{min-height:17px;margin:11px 0 18px;color:#829b89;font-size:11px}
-.consent-row{display:flex;align-items:flex-start;gap:9px;text-align:left;color:#a8b9ac;font-size:11px;line-height:1.55}
-.consent-row input{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;accent-color:#75c68a}
-.consent-row a{color:#d1ead6;text-decoration:underline;text-underline-offset:3px}
-.registration-footer{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:48px}
-.registration-footer strong{font-size:21px;font-weight:600;letter-spacing:.12em;color:#c2e8ca}
-.registration-footer span{font-size:10px;letter-spacing:.17em;text-transform:uppercase;color:#77917d}
-.legal-sheet{position:fixed;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,420px);padding:28px 24px;border:1px solid #294a34;border-radius:20px;background:#0c1b12;box-shadow:0 20px 80px #000b;text-align:left}
-.legal-sheet h2{margin:0 35px 14px 0;font-size:20px;font-weight:500}.legal-sheet p{font-size:13px;line-height:1.7;color:#b6c9ba}
-.legal-close{position:absolute;right:14px;top:12px;border:0;background:transparent;color:#d8e8db;font-size:25px}
-@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-@media(max-height:680px){.flag-wrap{width:min(190px,55vw);margin-bottom:17px}.kazakh-dedication{min-height:80px;font-size:19px}.scene-continue{margin-top:15px}.registration-footer{margin-top:28px}}
-@media(prefers-reduced-motion:reduce){.flag-wrap,.kz-flag,.kazakh-dedication .written-line,.writing-cursor,.scene-continue,.registration-panel,.registration-mark svg{animation:none!important}}
-
-
-/* Google sign-in onboarding */
+.onboarding:before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(ellipse at 50% 35%,rgba(43,75,52,.25),transparent 48%),linear-gradient(145deg,#101510 0%,#090b09 52%,#080a08 100%)}
+.onboarding:after{content:"";position:absolute;inset:0;z-index:-1;opacity:.16;pointer-events:none;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:72px 72px;mask-image:linear-gradient(to bottom,black,transparent 85%)}
+.onboarding-shell{position:relative;width:min(100%,1100px);min-height:min(780px,calc(100svh - 56px));display:flex;flex-direction:column}
+.onboarding-glow{position:absolute;z-index:-1;pointer-events:none;border-radius:50%;filter:blur(2px);animation:glowDrift 13s ease-in-out infinite alternate}
+.onboarding-glow-one{width:410px;height:410px;right:-5%;top:8%;background:radial-gradient(circle,rgba(84,151,98,.13),transparent 68%)}
+.onboarding-glow-two{width:330px;height:330px;left:-8%;bottom:5%;background:radial-gradient(circle,rgba(57,110,73,.1),transparent 70%);animation-delay:-6s}
+@keyframes glowDrift{from{transform:translate3d(-12px,-8px,0) scale(.94)}to{transform:translate3d(18px,16px,0) scale(1.08)}}
+.onboarding-top{height:54px;display:flex;align-items:center;justify-content:space-between}
+.brand-lockup{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:600;letter-spacing:-.055em;color:#f0f2ec}
+.brand-symbol{width:34px;height:28px;display:grid;place-items:center}
+.brand-symbol svg{width:100%;fill:none;stroke:#a2d7a7;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px rgba(112,204,129,.55));stroke-dasharray:190;stroke-dashoffset:190;animation:brandDraw 1.8s cubic-bezier(.4,0,.2,1) .25s forwards}
+@keyframes brandDraw{to{stroke-dashoffset:0}}
+.top-caption,.onboarding-bottom{font-size:9px;letter-spacing:.2em;color:#788077}
+.registration-panel{width:min(100%,590px);margin:auto;display:flex;flex-direction:column;align-items:stretch;padding:65px 0 44px;animation:welcomeIn 1.05s cubic-bezier(.18,.72,.22,1) both}
+@keyframes welcomeIn{from{opacity:0;transform:translateY(25px);filter:blur(5px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}
+.registration-copy{text-align:left}
+.welcome-kicker{display:flex;align-items:center;gap:10px;margin-bottom:25px;font-size:10px;letter-spacing:.22em;color:#9ca79a}
+.welcome-kicker span{width:6px;height:6px;border-radius:50%;background:#a5d8a9;box-shadow:0 0 14px #83d18d}
+.registration-panel h1{margin:0;color:#f0f0e9;font-size:clamp(38px,7.4vw,66px);font-weight:450;line-height:1.08;letter-spacing:-.065em}
+.registration-panel h1 em{font-style:normal;color:#a9c9a9}
+.registration-subtitle{max-width:480px;margin:22px 0 0;color:#a2a79e;font-size:15px;line-height:1.8;font-weight:350;letter-spacing:.002em}
+.auth-card{margin-top:42px;padding:27px 28px 20px;border:1px solid rgba(222,231,218,.13);border-radius:19px;background:linear-gradient(145deg,rgba(27,33,27,.84),rgba(17,21,17,.76));box-shadow:0 25px 90px rgba(0,0,0,.27),inset 0 1px rgba(255,255,255,.035);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.auth-card-heading{margin-bottom:20px;font-size:13px;font-weight:500;color:#e1e5dc}
 .auth-fields{width:100%;display:grid;gap:10px;text-align:center}
-.google-signin{cursor:pointer}
-.google-signin:active{transform:scale(.985)}
-
-.google-signin-host{width:100%;min-height:44px;display:flex;justify-content:center;align-items:center}
+.google-signin-host{width:100%;min-height:48px;display:flex;justify-content:flex-start;align-items:center}
 .google-signin-host iframe{max-width:100%}
+.oauth-note{min-height:17px;margin:8px 0 15px;color:#90998e;font-size:11px;text-align:left;line-height:1.5}
+.consent-row{display:flex;align-items:flex-start;gap:10px;text-align:left;color:#a1a79d;font-size:11px;line-height:1.65}
+.consent-row input{width:16px;height:16px;flex:0 0 16px;margin:1px 0 0;accent-color:#8fca96}
+.consent-row a{color:#d4dfd1;text-decoration:underline;text-decoration-color:rgba(180,208,177,.45);text-underline-offset:3px}
+.auth-card-divider{display:flex;align-items:center;gap:14px;margin-top:23px;color:#70796e;font-size:8px;letter-spacing:.18em}
+.auth-card-divider:before,.auth-card-divider:after{content:"";height:1px;flex:1;background:rgba(226,234,221,.1)}
+.registration-footer{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin-top:34px;padding-left:2px}
+.registration-footer strong{font-size:17px;font-weight:600;letter-spacing:.14em;color:#c6dec4}
+.registration-footer span{font-size:9px;letter-spacing:.19em;text-transform:uppercase;color:#758071}
+.onboarding-bottom{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:20px;border-top:1px solid rgba(218,228,213,.08);font-size:8px;letter-spacing:.17em}
+.legal-sheet{position:fixed;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90vw,440px);padding:30px 26px;border:1px solid rgba(182,211,180,.2);border-radius:18px;background:#151a15;box-shadow:0 25px 90px #000c;text-align:left}
+.legal-sheet h2{margin:0 35px 14px 0;font-size:20px;font-weight:500}.legal-sheet p{font-size:13px;line-height:1.8;color:#b6c0b3}
+.legal-close{position:absolute;right:14px;top:12px;border:0;background:transparent;color:#d8e8d5;font-size:25px}
+@media(max-width:640px){.onboarding{padding:18px 23px calc(20px + env(safe-area-inset-bottom))}.onboarding-shell{min-height:calc(100svh - 38px)}.onboarding-top{height:44px}.top-caption{font-size:7px;letter-spacing:.13em}.registration-panel{padding:50px 0 36px}.welcome-kicker{margin-bottom:20px;font-size:9px}.registration-panel h1{font-size:clamp(38px,10vw,53px)}.registration-subtitle{font-size:14px;line-height:1.75;margin-top:18px}.auth-card{margin-top:32px;padding:23px 19px 18px}.google-signin-host{justify-content:center}.registration-footer{margin-top:28px}.onboarding-bottom{font-size:7px;letter-spacing:.1em}}
+@media(max-height:700px){.registration-panel{padding-top:30px;padding-bottom:22px}.registration-panel h1{font-size:clamp(34px,6vw,54px)}.registration-subtitle{margin-top:14px}.auth-card{margin-top:24px;padding-top:20px}.registration-footer{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){.onboarding-glow,.brand-symbol svg,.registration-panel{animation:none!important}}
