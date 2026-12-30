@@ -136,7 +136,7 @@ $("form").addEventListener("submit",async e=>{
     }else{panel.fail(sd.error||("HTTP "+sr.status))}
    }catch(searchError){panel.fail(searchError.message||"Сервис поиска недоступен")}
   }
-  waiting.remove();thinkingNode=add("assistant","Обдумывание…");thinkingNode.classList.add("thinking");
+  waiting.remove();thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML='<svg class="thinking-ornament" viewBox="0 0 96 48" aria-hidden="true"><path d="M48 24 C39 24 37 13 27 13 C16 13 14 25 22 31 C29 36 38 31 36 24 C35 19 29 18 26 22 C24 25 27 28 30 27 M48 24 C57 24 59 13 69 13 C80 13 82 25 74 31 C67 36 58 31 60 24 C61 19 67 18 70 22 C72 25 69 28 66 27 M48 24 C42 30 42 37 48 42 C54 37 54 30 48 24 M48 4 C43 8 43 13 48 16 C53 13 53 8 48 4 M48 42 L48 46 M39 24 C34 20 32 15 34 10 M57 24 C62 20 64 15 62 10"/></svg><span>Обдумывание…</span>';
   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify({message:message+(searchContext?"\n\n"+searchContext:""),useSearch:searchRequested}),cache:"no-store"});
   const raw=await r.text();let d={};try{d=JSON.parse(raw)}catch{}
   if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
