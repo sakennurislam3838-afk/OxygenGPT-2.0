@@ -431,3 +431,11 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .bloom-mark.gpt6-mark svg{width:54px;height:38px;}
 @keyframes gpt6MarkSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bloom-mark.gpt6-mark{animation:none}}
+ 
+/* Unified green OpenAI-symbol treatment across Bloom UI. */
+.brand-symbol img,.composer-chatgpt>img,.luna-emblem img,.buddy-logo>img,.bloom-mark img{filter:brightness(0) saturate(100%) invert(78%) sepia(28%) saturate(760%) hue-rotate(77deg) brightness(98%) contrast(92%) drop-shadow(0 0 8px rgba(112,235,135,.58));}
+.bloom-mark{width:54px;height:54px;display:block;flex:none;}
+.bloom-mark img{display:block;width:100%;height:100%;object-fit:contain;}
+.bloom-mark.gpt6-mark{transform-origin:50% 50%;animation:gpt6MarkSpin 12s linear infinite;}
+@keyframes gpt6MarkSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bloom-mark.gpt6-mark{animation:none}}
