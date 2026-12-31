@@ -195,7 +195,7 @@ app.post("/api/chat",async(req,res)=>{
  }
 });
 
-// Telegram bridge: private, allowlisted chats reuse Bloom's Gemini -> OpenAI fallback.
+// Telegram bridge: private, allowlisted chats use the OpenAI engine.
 const telegramToken=()=>String(process.env.TELEGRAM_BOT_TOKEN||"").trim();
 const telegramSecret=()=>String(process.env.TELEGRAM_WEBHOOK_SECRET||"").trim();
 let telegramDbReady=null;
@@ -205,7 +205,7 @@ async function ensureTelegramDb(){
   CREATE TABLE IF NOT EXISTS bloom_telegram_chats(
    chat_id BIGINT PRIMARY KEY, history JSONB NOT NULL DEFAULT '[]'::jsonb,
    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-   active_model TEXT NOT NULL DEFAULT 'gemini'
+   active_model TEXT NOT NULL DEFAULT 'openai'
   );
   ALTER TABLE bloom_telegram_chats ADD COLUMN IF NOT EXISTS active_model TEXT NOT NULL DEFAULT 'gemini';
   CREATE TABLE IF NOT EXISTS bloom_telegram_updates(
