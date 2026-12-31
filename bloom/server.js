@@ -165,7 +165,10 @@ app.post("/api/chat",async(req,res)=>{
  const useSearch=req.body?.useSearch===true;
  if(!MODELS.includes(requested))return res.status(400).json({error:"Unsupported model"});
  if(!message)return res.status(400).json({error:"Введите сообщение"});
- const order=[requested,...MODELS.filter(m=>m!==requested)];
+ const forceOpenAI=req.body?.forceOpenAI===true;
+ const openaiKey=String(process.env.OPENAI_API_KEY||"").trim();
+ if(forceOpenAI&&!openaiKey)return res.status(503).json({error:"GPT-6 LUNA не настроена: добавь OPENAI_API_KEY в Render."});
+ const order=forceOpenAI?[]:[requested,...MODELS.filter(m=>m!==requested)];
  let lastStatus=503,lastMessage="Все четыре API-ключа временно недоступны. Попробуйте позже.";
  const emit=event=>{if(!res.writableEnded)res.write("data: "+JSON.stringify(event)+"\n\n")};
  const startStream=()=>{if(res.headersSent)return;res.status(200).set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});res.flushHeaders?.();emit({type:"stage",stage:"search"})};
@@ -225,7 +228,6 @@ app.post("/api/chat",async(req,res)=>{
    console.error("Model attempt timed out",model,err?.name||"Error");
   }
  }
- const openaiKey=String(process.env.OPENAI_API_KEY||"").trim();
  if(openaiKey){
   try{
    const memory=Array.isArray(req.body?.memory)?req.body.memory.map(x=>String(x).trim().slice(0,500)).filter(Boolean).slice(0,40):[];

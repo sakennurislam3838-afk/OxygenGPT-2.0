@@ -3,6 +3,7 @@ const messages=$("messages");
 const conversation=$("conversation");
 function scrollChatToBottom(){conversation.scrollTop=conversation.scrollHeight;}
 let busy=false,recognition=null,sessions=[],activeId=null,voiceMode=false,voiceTranscript="";
+let useOpenAI=localStorage.getItem("bloom-model")==="gpt-6-luna";
 const quotes=["«Большие идеи начинаются с одного вопроса.»","«Любопытство открывает новые возможности.»","«Каждый путь начинается с первого шага.»"];
 let quoteIndex=0,quoteTimer=null;
 let selectedVoice=localStorage.getItem("bloom-voice")||"Kore";
@@ -134,11 +135,13 @@ async function readBloomEventStream(response,onEvent){
 }
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();if(busy){queueDraft();return}const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
+ const command=message.toLowerCase();
+ if(command==="/gpt-6"||command==="/gemini"){prompt.value="";useOpenAI=command==="/gpt-6";localStorage.setItem("bloom-model",useOpenAI?"gpt-6-luna":"gemini");add("user",message);add("assistant",useOpenAI?"Режим GPT-6 LUNA включён. Следующие сообщения будут отправляться напрямую в OpenAI. Для возврата отправь /gemini.":"Режим Gemini включён. Следующие сообщения будут отправляться в Gemini.");save();return;}
  prompt.value="";add("user",message);save();busy=true;const send=$("sendBtn"),searchRequested=shouldSearch(message);
  const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}
  let thinkingNode=null,panel=null;save();
  try{
-  const payload={message,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:searchRequested};let d;
+  const payload={message,forceOpenAI:useOpenAI,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:searchRequested};let d;
   if(searchRequested){
    panel=addSearchActivity();waiting.remove();
    if(needsPlace(message)){const place=await userCity();if(place)payload.location=place}
