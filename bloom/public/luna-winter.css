@@ -77,3 +77,7 @@
 @keyframes buddyLook{from{transform:translate(-3px,-3px)}to{transform:translate(3px,-3px)}}
 @keyframes buddyGlobe{to{transform:rotateY(360deg)}}
 @media(prefers-reduced-motion:reduce){.buddy-face,.buddy-eyes i,.buddy-globe{animation:none!important}}
+
+/* Анимации как сообщение в переписке */
+.buddy:not(.buddy-inline){position:static;pointer-events:none;width:min(100%,760px);margin:10px auto;padding:0 16px;box-sizing:border-box;flex-direction:row-reverse;justify-content:flex-end;flex:0 0 auto}
+.buddy[data-mood=idle]:not(.buddy-inline),.buddy[data-mood=think],.buddy[data-mood=wake]{display:none}

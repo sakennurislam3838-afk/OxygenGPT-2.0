@@ -60,23 +60,26 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const face='<span class="buddy-face"><span class="buddy-logo"><img src="/emblem.png" alt=""><span class="buddy-eyes"><i></i><i></i></span></span><svg class="buddy-globe" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="9" ry="20"/><path d="M4 24h40M8 13h32M8 35h32"/></svg><img class="buddy-hat" src="/santa-hat.svg" alt=""></span>';
  const buddy=document.createElement("div");buddy.className="buddy";buddy.setAttribute("aria-live","polite");
  buddy.innerHTML='<span class="buddy-label"></span>'+face;
- form.append(buddy);
+ const messages=document.getElementById("messages");
+ if(!messages)return;
+ messages.after(buddy);
  const label=buddy.querySelector(".buddy-label");
  let mode="idle",asleep=localStorage.getItem("bloom-model")==="gpt-6-luna"?false:null,timer;
  const texts={typing:"Смотрит, как ты печатаешь…",search:"Поиск в интернете…",think:"Думает…",happy:"Готово!",sad:"Ой, не получилось",wake:"Просыпается…",sleep:"Спит"};
- const set=(next,text,back)=>{clearTimeout(timer);mode=next;buddy.dataset.mood=next;label.textContent=text||texts[next]||"";if(back)timer=setTimeout(rest,back)};
+ const set=(next,text,back)=>{clearTimeout(timer);mode=next;buddy.dataset.mood=next;label.textContent=text||texts[next]||"";if(next!=="idle")requestAnimationFrame(()=>window.scrollChatToBottom?.());if(back)timer=setTimeout(rest,back)};
  const rest=()=>set(prompt.value.trim()?"typing":"idle");
+ form.addEventListener("submit",()=>setTimeout(()=>{if(mode==="typing"&&!prompt.value.trim())rest()}));
  prompt.addEventListener("input",()=>{if(!["search","think","wake"].includes(mode))rest()});
  window.BloomLuna={
   busy(search){set(search?"search":"think")},
   done(){if(mode!=="sad")set("happy","",2500)},
   oops(){set("sad","",4000)},
   waking(){set("wake")},
-  awake(){set("happy","GPT-6 на связи!",3000)},
+  awake(){rest()},
   sleep(){set("sleep","",2500)},
   sleepError(text){set("sad",text,5000)},
   listening(){rest()},
-  summon(node){const mini=document.createElement("div");mini.className="buddy buddy-inline";mini.dataset.mood=node.classList.contains("luna-wakeup-error")?"sad":"happy";mini.innerHTML=face;node.prepend(mini)}
+  summon(node){const mini=document.createElement("div");mini.className="buddy buddy-inline";mini.dataset.mood=node.classList.contains("luna-wakeup-error")?"sad":"happy";mini.innerHTML=face;node.prepend(mini);setTimeout(()=>{mini.dataset.mood=mini.dataset.mood==="happy"?"idle":mini.dataset.mood},2500)}
  };
  set("idle");
 })();
