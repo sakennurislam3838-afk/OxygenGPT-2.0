@@ -150,7 +150,15 @@ async function handleMessage(message) {
     stopSession(chatId, "остановка по команде");
     return;
   }
-  if (!s.active || !fromBot || message.from?.username === process.env.TELEGRAM_BOT_USERNAME) return;
+  if (message.from?.is_bot || message.from?.username === process.env.TELEGRAM_BOT_USERNAME) return;
+  if (!s.active) {
+    s.active = true;
+    s.count = 0;
+    s.history = [];
+    s.lastSentAt = 0;
+    s.lastText = "";
+    s.repeated = 0;
+  }
 
   if (STOP_WORDS.some(pattern => pattern.test(text))) {
     stopSession(chatId, "обнаружена грубость или угрожающая реплика");
