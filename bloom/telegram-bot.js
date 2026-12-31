@@ -19,6 +19,7 @@ const MAX_MESSAGES = 50;
 const COOLDOWN_MS = 3000;
 const MAX_HISTORY = 12;
 const POLL_TIMEOUT = 25;
+const RUSSIAN_ONLY = "СТРОГОЕ ПРАВИЛО ЭКСПЕРИМЕНТА: отвечай только на русском языке. Не переходи на английский, другие языки, транслит или азбуку Морзе. Допускаются только необходимые имена, названия и общепринятые термины. Если собеседник пишет иначе, всё равно отвечай по-русски.";
 
 const PORT = Number(process.env.PORT || 10000);
 const healthServer = http.createServer((req, res) => {
@@ -103,7 +104,7 @@ async function askGemini(session, incoming) {
         method: "POST",
         headers: { "content-type": "application/json", "x-goog-api-key": GEMINI_KEYS[index] },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: "Ты Gemini в коротком дружелюбном экспериментальном диалоге с другим ИИ в Telegram. Общайся по-русски, остроумно, но уважительно. Не провоцируй ссору, не используй мат, угрозы и оскорбления. Если собеседник грубит, спокойно предложи остановиться. Отвечай коротко, максимум 500 символов." }] },
+          systemInstruction: { parts: [{ text: RUSSIAN_ONLY + " Ты Gemini в коротком дружелюбном экспериментальном диалоге с другим ИИ в Telegram. Общайся остроумно, но уважительно. Не провоцируй ссору, не используй мат, угрозы и оскорбления. Если собеседник грубит, спокойно предложи остановиться. Отвечай коротко, максимум 500 символов." }] },
           contents,
           generationConfig: { temperature: 0.7, maxOutputTokens: 180, candidateCount: 1 }
         }),
@@ -136,7 +137,7 @@ async function callBloom(chatId, message, history) {
   const response = await fetch(BLOOM_RELAY_URL + "/api/experiment/turn", {
     method: "POST",
     headers: { "content-type": "application/json", "x-bloom-relay-secret": BLOOM_RELAY_SECRET },
-    body: JSON.stringify({ chatId: String(chatId), message, history: history.slice(-MAX_HISTORY) }),
+    body: JSON.stringify({ chatId: String(chatId), message: RUSSIAN_ONLY + "\\n\\nСообщение собеседника: " + message, history: history.slice(-MAX_HISTORY) }),
     signal: AbortSignal.timeout(55000)
   });
   const data = await response.json().catch(() => ({}));
