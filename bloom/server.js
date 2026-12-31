@@ -390,4 +390,4 @@ async function registerTelegramWebhook(){
 
 app.use(express.static(path.join(__dirname,"public")));
 app.get("*",(_req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
-app.listen(PORT,"0.0.0.0",()=>console.log("Bloom Q1 listening on",PORT));
+app.listen(PORT,"0.0.0.0",()=>{console.log("Bloom Q1 listening on",PORT);registerTelegramWebhook()});
