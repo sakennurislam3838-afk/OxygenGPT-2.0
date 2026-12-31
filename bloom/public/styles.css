@@ -426,8 +426,8 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @keyframes composerChatGptBlink{0%,43%,47%,100%{transform:scaleY(1)}45%,46%{transform:scaleY(.12)}}
 @media(prefers-reduced-motion:reduce){.composer-chatgpt-eyes i{animation:none}.composer-chatgpt.is-squinting .composer-chatgpt-eyes i{transform:scaleY(.5)}}
 
-/* GPT-6 mark: compact, slow rotation and soft pulse; Bloom emblem animation stays unchanged. */
-.bloom-mark.gpt6-mark{width:54px;transform-origin:50% 50%;animation:gpt6MarkMotion 12s linear infinite;}
+/* GPT-6 mark: simple continuous rotation only; Bloom emblem remains untouched. */
+.bloom-mark.gpt6-mark{width:54px;transform-origin:50% 50%;animation:gpt6MarkSpin 12s linear infinite;}
 .bloom-mark.gpt6-mark svg{width:54px;height:38px;}
-@keyframes gpt6MarkMotion{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.07)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes gpt6MarkSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bloom-mark.gpt6-mark{animation:none}}
