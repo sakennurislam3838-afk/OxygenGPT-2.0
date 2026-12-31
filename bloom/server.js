@@ -150,7 +150,7 @@ app.post("/api/chat",async(req,res)=>{
    if(useSearch){requestBody.tools=[{google_search:{}}];requestBody.systemInstruction.parts.push({text:"Для этого вопроса обязательно используй поиск Google и опирайся на найденные страницы."})}
    if(useSearch&&req.body?.stream===true){
     const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":streamGenerateContent?alt=sse",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify(requestBody),signal:AbortSignal.timeout(45000)});
-    if(!upstream.ok){const failed=await upstream.json().catch(()=>({}));lastStatus=upstream.status;lastMessage=String(failed?.error?.message||("Ошибка модели: HTTP "+upstream.status)).replace(/[\r\n]+/g," ").slice(0,260);continue}
+    if(!upstream.ok){const failed=await upstream.json().catch(()=>({}));lastStatus=upstream.status;lastMessage=String(failed?.error?.message||("Ошибка модели: HTTP "+upstream.status)).replace(/[\r\n]+/g," ").slice(0,260);console.error("Search attempt failed",model,lastStatus,lastMessage);continue}
     res.status(200).set({"Content-Type":"text/event-stream; charset=utf-8","Cache-Control":"no-cache, no-transform","Connection":"keep-alive","X-Accel-Buffering":"no"});if(typeof res.flushHeaders==="function")res.flushHeaders();
     const emit=event=>{if(!res.writableEnded)res.write("data: "+JSON.stringify(event)+"\n\n")};emit({type:"stage",stage:"search"});
     let answer="",buffer="",streamSources=[],searchQueries=[],grounding={},thinkingSent=false;const seen=new Set();
