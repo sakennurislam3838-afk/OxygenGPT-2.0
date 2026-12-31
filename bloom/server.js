@@ -426,7 +426,7 @@ async function processTelegramUpdate(update){
  const message=update?.message;
  const chat=message?.chat;
  const from=message?.from;
- if(!message||chat?.type!=="private"||!from?.id)return;
+ if(!message||!["private","group","supergroup"].includes(chat?.type)||!from?.id||from.is_bot)return;
  const chatId=String(chat.id),userId=String(from.id);
  const text=String(message.text||"").trim().slice(0,12000);
  if(!text)return;
