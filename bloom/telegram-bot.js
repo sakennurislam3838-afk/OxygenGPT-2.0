@@ -13,7 +13,7 @@ const http = require("http");
 const TELEGRAM_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN_2 || "").trim();
 const GEMINI_KEYS = [1, 2, 3, 4].map(n => String(process.env["GEMINI_API_KEY_" + n] || "").trim()).filter(Boolean);
 const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-3.5-flash-lite").trim();
-const BLOOM_RELAY_URL = String(process.env.BLOOM_RELAY_URL || "https://bloom-q1.onrender.com").trim().replace(/\\/$/, "");
+const BLOOM_RELAY_URL = String(process.env.BLOOM_RELAY_URL || "https://bloom-q1.onrender.com").trim().replace(/\/$/, "");
 const BLOOM_RELAY_SECRET = String(process.env.BLOOM_RELAY_SECRET || "").trim();
 const MAX_MESSAGES = 25;
 const COOLDOWN_MS = 3000;
