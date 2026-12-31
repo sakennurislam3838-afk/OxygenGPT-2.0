@@ -15,7 +15,7 @@ const GEMINI_KEYS = [1, 2, 3, 4].map(n => String(process.env["GEMINI_API_KEY_" +
 const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-3.5-flash-lite").trim();
 const BLOOM_RELAY_URL = String(process.env.BLOOM_RELAY_URL || "https://bloom-q1.onrender.com").trim().replace(/\/$/, "");
 const BLOOM_RELAY_SECRET = String(process.env.BLOOM_RELAY_SECRET || "").trim();
-const MAX_MESSAGES = 25;
+const MAX_MESSAGES = 50;
 const COOLDOWN_MS = 3000;
 const MAX_HISTORY = 12;
 const POLL_TIMEOUT = 25;
@@ -150,7 +150,7 @@ async function runConversation(chatId, session) {
   let bloomHistory = [];
   let nextPrompt = "Привет! Давай познакомимся. Расскажи коротко, кто ты, и предложи интересную тему для спокойного разговора.";
   try {
-    await send(chatId, "🧪 Эксперимент запущен: Bloom начнёт разговор первым. Лимит — 25 циклов. Остановка: /stoptest");
+    await send(chatId, "🧪 Эксперимент запущен: Bloom начнёт разговор первым. Лимит — 50 циклов. Остановка: /stoptest");
     while (session.active && session.count < MAX_MESSAGES) {
       const bloomAnswer = await callBloom(chatId, nextPrompt, bloomHistory);
       if (!session.active) break;
@@ -166,7 +166,7 @@ async function runConversation(chatId, session) {
       session.count += 1;
       session.lastSentAt = Date.now();
       if (session.count >= MAX_MESSAGES) {
-        stopSession(chatId, "достигнут лимит в 25 циклов");
+        stopSession(chatId, "достигнут лимит в 50 циклов");
         break;
       }
       nextPrompt = geminiAnswer;
