@@ -399,7 +399,7 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.search-activity .site-row .site-favicon,.search-activity .site-row .source-globe-art{animation:none}}
 /* шапка Санты и музыка */
 .ny-season .brand-symbol,.ny-season .bloom-mark{position:relative;overflow:visible}
-.ny-season .brand-symbol:after,.ny-season .bloom-mark:after{content:"";position:absolute;width:24px;height:20px;left:-5px;top:-11px;background:url(/santa-hat.svg) center/contain no-repeat;transform:rotate(-20deg);pointer-events:none}
+.ny-season .brand-symbol:after,.ny-season .bloom-mark:not(.gpt6-mark):after{content:"";position:absolute;width:24px;height:20px;left:-5px;top:-11px;background:url(/santa-hat.svg) center/contain no-repeat;transform:rotate(-20deg);pointer-events:none}
 .ny-music{position:fixed;z-index:1003;right:12px;bottom:12px;background:var(--bg)!important;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 .ny-season .bloom-mark:after{top:-3px;left:3px}
 .alt-signin{display:block;width:100%;margin-top:10px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
@@ -425,3 +425,9 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @keyframes composerChatGptSquint{from{transform:scaleY(.72)}to{transform:scaleY(.38)}}
 @keyframes composerChatGptBlink{0%,43%,47%,100%{transform:scaleY(1)}45%,46%{transform:scaleY(.12)}}
 @media(prefers-reduced-motion:reduce){.composer-chatgpt-eyes i{animation:none}.composer-chatgpt.is-squinting .composer-chatgpt-eyes i{transform:scaleY(.5)}}
+
+/* GPT-6 mark: compact, slow rotation and soft pulse; Bloom emblem animation stays unchanged. */
+.bloom-mark.gpt6-mark{width:54px;transform-origin:50% 50%;animation:gpt6MarkMotion 12s linear infinite;}
+.bloom-mark.gpt6-mark svg{width:54px;height:38px;}
+@keyframes gpt6MarkMotion{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.07)}100%{transform:rotate(360deg) scale(1)}}
+@media(prefers-reduced-motion:reduce){.bloom-mark.gpt6-mark{animation:none}}
