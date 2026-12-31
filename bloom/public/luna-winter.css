@@ -95,3 +95,6 @@
 .message.assistant .buddy-inline[data-mood=typing] .buddy-eyes i{animation:none;transform:scaleY(.32)}
 .message.assistant .buddy-inline[data-mood=idle] .buddy-eyes i{animation:buddyBlink 4.6s infinite;transform:none}
 .message.assistant .luna-answer-text{white-space:pre-wrap}
+
+/* LUNA остаётся анимированной эмблемой без живых глаз и слежения. */
+.luna-eyes,.buddy-eyes{display:none!important}
