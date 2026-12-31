@@ -21,3 +21,15 @@
 @keyframes bookSquint{0%,100%{opacity:.45;transform:translateX(-50%) scaleX(.7)}50%{opacity:1;transform:translateX(-50%) scaleX(1.2)}}
 @keyframes memoryPop{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.luna-emblem,.luna-eye,.memory-notice .memory-book,.memory-notice .memory-book:after,.memory-found-banner{animation:none!important}}
+
+.luna-stage.is-waking .luna-emblem{animation:lunaWake 1.15s ease-in-out infinite;filter:drop-shadow(0 0 28px #b5f6cf)}
+.luna-stage.is-waking .luna-eye{animation:lunaWakeEyes .7s ease-in-out infinite alternate}
+.luna-stage.is-awake .luna-emblem{filter:drop-shadow(0 0 26px #9df5b8);animation:lunaFloat 3.2s ease-in-out infinite}
+.luna-stage.is-awake .luna-eye{animation:lunaBlink 3.1s infinite}
+.luna-stage.is-awake .luna-caption{color:#c5ffd2;text-shadow:0 0 12px #70d99088}
+.luna-stage.is-asleep .luna-eye{transform:scaleY(.12)}
+.luna-wakeup-status{border:1px solid #8fe8a533;border-radius:14px;padding:12px}
+.luna-wakeup-success{box-shadow:0 0 24px #78d99b22}
+.luna-wakeup-error{border-color:#e7a18a66}
+@keyframes lunaWake{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.07)}}
+@keyframes lunaWakeEyes{from{transform:scaleY(.1)}to{transform:scaleY(1.15)}}
