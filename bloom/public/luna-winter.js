@@ -9,9 +9,29 @@
  document.querySelectorAll(".memory-notice").forEach(decorateBook);
  const prompt=document.getElementById("prompt"),chatMark=document.querySelector(".composer-chatgpt");
  if(prompt&&chatMark){
-  const updateSquint=()=>chatMark.classList.toggle("is-squinting",!!prompt.value.trim());
-  prompt.addEventListener("input",updateSquint);
-  updateSquint();
+  const mirror=document.createElement("div");
+  mirror.setAttribute("aria-hidden","true");
+  Object.assign(mirror.style,{position:"fixed",left:"-10000px",top:"0",visibility:"hidden",pointerEvents:"none",whiteSpace:"pre-wrap",overflowWrap:"break-word",wordWrap:"break-word"});
+  document.body.append(mirror);
+  const updateEyes=()=>{
+   const active=!!prompt.value.trim();
+   chatMark.classList.toggle("is-squinting",active);
+   if(!active){chatMark.style.setProperty("--letter-look-x","0px");return}
+   const style=getComputedStyle(prompt),rect=prompt.getBoundingClientRect();
+   ["font","fontFamily","fontSize","fontWeight","fontStyle","letterSpacing","textTransform","textIndent","lineHeight","paddingTop","paddingRight","paddingBottom","paddingLeft","borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","boxSizing","width"].forEach(key=>{mirror.style[key]=style[key]});
+   mirror.style.height="auto";mirror.style.minHeight="0";mirror.style.maxHeight="none";
+   mirror.textContent=prompt.value.slice(0,prompt.selectionStart||0);
+   const marker=document.createElement("span");marker.textContent="|";mirror.append(marker);
+   const mr=marker.getBoundingClientRect();
+   const x=mr.left-rect.left;
+   const shift=Math.max(-3,Math.min(3,(x/Math.max(1,rect.width)-.5)*6));
+   chatMark.style.setProperty("--letter-look-x",shift.toFixed(2)+"px");
+  };
+  let raf=0;const schedule=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(updateEyes)};
+  ["input","keyup","click","select","focus"].forEach(type=>prompt.addEventListener(type,schedule));
+  prompt.addEventListener("scroll",schedule,{passive:true});
+  window.addEventListener("resize",schedule,{passive:true});
+  updateEyes();
  }
  const messages=document.getElementById("messages");
  if(messages)new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
@@ -64,7 +84,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  if(!messages)return;
  messages.after(buddy);
  const label=buddy.querySelector(".buddy-label");
- let mode="idle",asleep=localStorage.getItem("bloom-model")==="gpt-6-luna"?false:null,timer;
+ let mode="idle",asleep=localStorage.getItem("bloom-model")==="gpt-6-luna"?false:null,timer,searchTimer;
  const texts={typing:"Смотрит, как ты печатаешь…",search:"Поиск в интернете…",think:"Думает…",happy:"Готово!",sad:"Ой, не получилось",wake:"Просыпается…",sleep:"Спит"};
  const set=(next,text,back)=>{clearTimeout(timer);mode=next;buddy.dataset.mood=next;label.textContent=text||texts[next]||"";if(next!=="idle")requestAnimationFrame(()=>window.scrollChatToBottom?.());if(back)timer=setTimeout(rest,back)};
  const rest=()=>set(prompt.value.trim()?"typing":"idle");
@@ -72,8 +92,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  form.addEventListener("submit",()=>setTimeout(()=>{if(mode==="typing"&&!prompt.value.trim())rest()}));
  prompt.addEventListener("input",()=>{if(!["search","think","wake"].includes(mode))rest()});
  window.BloomLuna={
-  busy(search){set(search?"search":"think")},
-  done(){if(mode!=="sad")rest()},
+  busy(search){clearTimeout(searchTimer);set("think");if(search)searchTimer=setTimeout(()=>{if(mode==="think")set("search")},650)},
+  done(){clearTimeout(searchTimer);if(mode!=="sad")rest()},
   oops(){set("sad","",4000)},
   waking(){set("wake")},
   awake(){rest()},
