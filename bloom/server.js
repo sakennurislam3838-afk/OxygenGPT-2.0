@@ -10,7 +10,7 @@ app.use(require("cookie-parser")());
 const crypto=require("crypto");
 const {Pool}=require("pg");
 const {OAuth2Client}=require("google-auth-library");
-const DEVELOPER_EMAIL="sakennurislam3838@gmail.com";
+const DEVELOPER_EMAIL="sakennurislam74@gmail.com";
 const authPool=process.env.DATABASE_URL?new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==="false"?false:{rejectUnauthorized:false}}):null;
 const googleClient=()=>{if(!process.env.GOOGLE_CLIENT_ID)throw new Error("GOOGLE_CLIENT_ID is not configured");return new OAuth2Client(process.env.GOOGLE_CLIENT_ID)};
 let authReady=null;
