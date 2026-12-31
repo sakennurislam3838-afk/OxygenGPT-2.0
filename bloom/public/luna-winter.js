@@ -1,18 +1,5 @@
 // LUNA winter companion: local UI animation only; no claim of real emotions or observation.
 (()=>{const boot=()=>{
- const welcome=document.getElementById("welcome");
- if(welcome&&!document.querySelector(".luna-stage")){
-  const stage=document.createElement("div");stage.className="luna-stage";stage.setAttribute("aria-label","LUNA — анимированная эмблема");
-  const emblem=document.createElement("div");emblem.className="luna-emblem";
-  const img=document.createElement("img");img.src="/emblem.png";img.alt="Эмблема";
-  const eyes=document.createElement("span");eyes.className="luna-eyes";eyes.innerHTML='<i class="luna-eye"></i><i class="luna-eye"></i>';
-  const hat=document.createElement("span");hat.className="luna-hat";hat.textContent="🎅";
-  emblem.append(img,eyes,hat);
-  const caption=document.createElement("div");caption.className="luna-caption";caption.textContent="LUNA · слушает";
-  stage.append(emblem,caption);welcome.prepend(stage);
-  const prompt=document.getElementById("prompt");
-  if(prompt){const update=()=>{const active=!!prompt.value.trim();stage.classList.toggle("is-thinking",active);caption.textContent=active?"Смотрит, как ты печатаешь…":"LUNA · слушает"};prompt.addEventListener("input",update);update();}
- }
  const decorateBook=node=>{
   if(node.dataset.memoryAnimated)return;node.dataset.memoryAnimated="1";
   node.classList.add("memory-found");
@@ -32,15 +19,7 @@
  }))).observe(messages,{childList:true,subtree:true});
 };
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
-  window.BloomLuna={
-   waking(){stage.classList.remove("is-awake","is-asleep");stage.classList.add("is-waking");caption.textContent="LUNA · пробуждение…";},
-   awake(){stage.classList.remove("is-waking","is-asleep");stage.classList.add("is-awake");caption.textContent="LUNA · проснулась";},
-   sleep(){stage.classList.remove("is-waking","is-awake","is-error");stage.classList.add("is-asleep");caption.textContent="LUNA · спит";},
-   sleepError(label){stage.classList.remove("is-waking","is-awake","is-asleep");stage.classList.add("is-error");caption.textContent=label||"Error 504 · Сервер спит";},
-   listening(){if(stage.classList.contains("is-awake"))caption.textContent="LUNA · слушает";}
-  };
-  if(localStorage.getItem("bloom-model")==="gpt-6-luna"){stage.classList.add("is-asleep");caption.textContent="LUNA · ждёт вызова";}
- })();
+})();
 
 // Registration LUNA: blinking emblem that gently follows pointer/touch movement.
 (()=>{const init=()=>{
@@ -72,4 +51,32 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  panel.addEventListener("pointercancel",reset,{passive:true});
  };
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();
+
+// Живой значок сбоку от поля ввода
+(()=>{
+ const form=document.getElementById("form"),prompt=document.getElementById("prompt");
+ if(!form||!prompt)return;
+ const face='<span class="buddy-face"><span class="buddy-logo"><img src="/emblem.png" alt=""><span class="buddy-eyes"><i></i><i></i></span></span><svg class="buddy-globe" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="9" ry="20"/><path d="M4 24h40M8 13h32M8 35h32"/></svg><img class="buddy-hat" src="/santa-hat.svg" alt=""></span>';
+ const buddy=document.createElement("div");buddy.className="buddy";buddy.setAttribute("aria-live","polite");
+ buddy.innerHTML='<span class="buddy-label"></span>'+face;
+ form.append(buddy);
+ const label=buddy.querySelector(".buddy-label");
+ let mode="idle",asleep=localStorage.getItem("bloom-model")==="gpt-6-luna"?false:null,timer;
+ const texts={typing:"Смотрит, как ты печатаешь…",search:"Поиск в интернете…",think:"Думает…",happy:"Готово!",sad:"Ой, не получилось",wake:"Просыпается…",sleep:"Спит"};
+ const set=(next,text,back)=>{clearTimeout(timer);mode=next;buddy.dataset.mood=next;label.textContent=text||texts[next]||"";if(back)timer=setTimeout(rest,back)};
+ const rest=()=>set(prompt.value.trim()?"typing":"idle");
+ prompt.addEventListener("input",()=>{if(!["search","think","wake"].includes(mode))rest()});
+ window.BloomLuna={
+  busy(search){set(search?"search":"think")},
+  done(){if(mode!=="sad")set("happy","",2500)},
+  oops(){set("sad","",4000)},
+  waking(){set("wake")},
+  awake(){set("happy","GPT-6 на связи!",3000)},
+  sleep(){set("sleep","",2500)},
+  sleepError(text){set("sad",text,5000)},
+  listening(){rest()},
+  summon(node){const mini=document.createElement("div");mini.className="buddy buddy-inline";mini.dataset.mood=node.classList.contains("luna-wakeup-error")?"sad":"happy";mini.innerHTML=face;node.prepend(mini)}
+ };
+ set("idle");
 })();

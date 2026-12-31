@@ -136,8 +136,8 @@ async function readBloomEventStream(response,onEvent){
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();if(busy){queueDraft();return}const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  const command=message.toLowerCase();
- if(command==="/gpt-6"){prompt.value="";add("user",message);const status=add("assistant","LUNA проверяет подключение…");status.classList.add("luna-wakeup-status");if(window.BloomLuna)window.BloomLuna.waking();try{const response=await fetch("/api/openai-test",{method:"GET",cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||("Проверка не пройдена (HTTP "+response.status+")."));useOpenAI=true;localStorage.setItem("bloom-model","gpt-6-luna");status.textContent="LUNA проснулась. GPT-6 подключена и готова отвечать. Чтобы вернуться к Gemini, отправь /gemini.";status.classList.add("luna-wakeup-success");if(window.BloomLuna)window.BloomLuna.awake();}catch(error){useOpenAI=false;localStorage.setItem("bloom-model","gemini");const timedOut=error?.name==="AbortError"||/timeout|timed out|fetch failed|networkerror|failed to fetch/i.test(String(error?.message||""));status.textContent=timedOut?"Error 504 — Сервер спит. LUNA недоступна, переключение на GPT-6 не выполнено.":("LUNA недоступна · "+String(error.message||"ошибка подключения").slice(0,180));status.classList.add("luna-wakeup-error");if(window.BloomLuna)window.BloomLuna.sleepError(timedOut?"Error 504 · Сервер спит":"Ошибка подключения");}save();return;}if(command==="/gemini"){prompt.value="";useOpenAI=false;localStorage.setItem("bloom-model","gemini");if(window.BloomLuna)window.BloomLuna.sleep();add("user",message);add("assistant","Режим Gemini включён. Чтобы снова вызвать LUNA, отправь /gpt-6.");save();return;}
- prompt.value="";add("user",message);save();busy=true;const send=$("sendBtn"),searchRequested=shouldSearch(message);
+ if(command==="/gpt-6"){prompt.value="";add("user",message);const status=add("assistant","LUNA проверяет подключение…");status.classList.add("luna-wakeup-status");if(window.BloomLuna)window.BloomLuna.waking();try{const response=await fetch("/api/openai-test",{method:"GET",cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||("Проверка не пройдена (HTTP "+response.status+")."));useOpenAI=true;localStorage.setItem("bloom-model","gpt-6-luna");status.textContent="LUNA проснулась. GPT-6 подключена и готова отвечать. Чтобы вернуться к Gemini, отправь /gemini.";status.classList.add("luna-wakeup-success");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.awake();}catch(error){useOpenAI=false;localStorage.setItem("bloom-model","gemini");const timedOut=error?.name==="AbortError"||/timeout|timed out|fetch failed|networkerror|failed to fetch/i.test(String(error?.message||""));status.textContent=timedOut?"Error 504 — Сервер спит. LUNA недоступна, переключение на GPT-6 не выполнено.":("LUNA недоступна · "+String(error.message||"ошибка подключения").slice(0,180));status.classList.add("luna-wakeup-error");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.sleepError(timedOut?"Error 504 · Сервер спит":"Ошибка подключения");}save();return;}if(command==="/gemini"){prompt.value="";useOpenAI=false;localStorage.setItem("bloom-model","gemini");if(window.BloomLuna)window.BloomLuna.sleep();add("user",message);add("assistant","Режим Gemini включён. Чтобы снова вызвать LUNA, отправь /gpt-6.");save();return;}
+ prompt.value="";add("user",message);save();busy=true;const send=$("sendBtn"),searchRequested=shouldSearch(message);window.BloomLuna?.busy(searchRequested);
  const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}
  let thinkingNode=null,panel=null;save();
  try{
@@ -152,8 +152,8 @@ $("form").addEventListener("submit",async e=>{
    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const raw=await r.text();d={};try{d=JSON.parse(raw)}catch{}if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   }
   if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(d.provider==="openai")answerNode.dataset.provider="openai";renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
- }catch(err){if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
- finally{busy=false;save();prompt.focus();sendQueued()}
+ }catch(err){window.BloomLuna?.oops();if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
+ finally{window.BloomLuna?.done();busy=false;save();prompt.focus();sendQueued()}
 });
 $("prompt").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("form").requestSubmit()}});
 $("micBtn").onclick=()=>{
@@ -336,13 +336,5 @@ async function userCity(){
  }catch{return ""}
 }
 
-// Кнопки входа GitHub и Claude
-(()=>{
- const note=text=>{$("oauthNote").textContent=text};
- const agreed=()=>{if($("termsConsent").checked)return true;note("Сначала примите условия ниже.");return false};
- $("githubSignin").addEventListener("click",()=>{if(agreed())location.href="/api/auth/github"});
- $("claudeSignin").addEventListener("click",()=>note("Вход через Claude ещё настраивается."));
- const state=new URLSearchParams(location.search).get("login");
- if(state==="github_off")note("Вход через GitHub ещё настраивается.");
- if(state==="github_failed")note("Не удалось войти через GitHub. Попробуйте ещё раз.");
-})();
+// Кнопка входа Claude (пока не настроена)
+$("claudeSignin").addEventListener("click",()=>{$("oauthNote").textContent="Вход через Claude ещё настраивается."});

@@ -50,3 +50,30 @@
 .registration-luna .luna-caption{font-size:9px;letter-spacing:.12em}
 @media(max-height:760px){.registration-luna{margin-top:12px}.registration-luna .luna-emblem{width:72px;height:72px}}
 @media(prefers-reduced-motion:reduce){.registration-luna .luna-emblem{animation:none}}
+
+/* Значок сбоку */
+#form{position:relative}
+.buddy{position:absolute;right:4px;bottom:calc(100% + 8px);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:5}
+.buddy-label{font-size:12px;line-height:1.3;padding:6px 10px;border-radius:12px;background:#0f2417;color:#c5ffd2;box-shadow:0 2px 10px #0003}
+.buddy-label:empty{display:none}
+.buddy-face{position:relative;width:64px;height:64px;border-radius:50%;background:#0f2417;box-shadow:0 0 16px #8fe8a555;animation:buddyFloat 4s ease-in-out infinite}
+.buddy-logo,.buddy-globe{position:absolute;inset:5px;transition:opacity .4s,transform .5s}
+.buddy-logo>img{width:100%;height:100%;object-fit:contain}
+.buddy-eyes{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);display:flex;gap:8px}
+.buddy-eyes i{width:11px;height:11px;border-radius:50%;background:#fff;box-shadow:0 0 8px #8fe8a5;transition:transform .2s,background .2s;animation:buddyBlink 4.6s infinite}
+.buddy-globe{width:54px;height:54px;fill:none;stroke:#8fe8a5;stroke-width:2;opacity:0;transform:scale(.3) rotate(-90deg)}
+.buddy-hat{position:absolute;width:30px;right:-6px;top:-12px;transform:rotate(16deg);display:none}
+.ny-season .buddy-hat{display:block}
+.buddy[data-mood=typing] .buddy-eyes i{animation:none;transform:scaleY(.35)}
+.buddy[data-mood=think] .buddy-eyes i,.buddy[data-mood=wake] .buddy-eyes i{animation:buddyLook 1.4s ease-in-out infinite alternate}
+.buddy[data-mood=happy] .buddy-eyes i{animation:none;background:transparent;border-top:4px solid #fff;box-shadow:none}
+.buddy[data-mood=sad] .buddy-eyes i{animation:none;background:#ff6b6b;box-shadow:0 0 8px #ff3434;transform:translateY(3px) scale(.8)}
+.buddy[data-mood=sleep] .buddy-eyes i{animation:none;transform:scaleY(.12)}
+.buddy[data-mood=search] .buddy-logo{opacity:0;transform:scale(.3) rotate(90deg)}
+.buddy[data-mood=search] .buddy-globe{opacity:1;transform:none;animation:buddyGlobe 2s linear infinite}
+.buddy-inline{position:static;margin:0 0 10px}
+@keyframes buddyFloat{50%{transform:translateY(-5px)}}
+@keyframes buddyBlink{0%,44%,50%,100%{transform:scaleY(1)}47%{transform:scaleY(.1)}}
+@keyframes buddyLook{from{transform:translate(-3px,-3px)}to{transform:translate(3px,-3px)}}
+@keyframes buddyGlobe{to{transform:rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){.buddy-face,.buddy-eyes i,.buddy-globe{animation:none!important}}
