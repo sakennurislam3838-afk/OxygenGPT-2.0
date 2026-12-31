@@ -355,8 +355,8 @@ async function processTelegramUpdate(update){
  const prior=await authPool.query("SELECT history,active_model FROM bloom_telegram_chats WHERE chat_id=$1",[chatId]);
  const history=Array.isArray(prior.rows[0]?.history)?prior.rows[0].history.slice(-14):[];
  let activeModel=String(prior.rows[0]?.active_model||"gemini");
- const lunaCommand=/^\\/gpt-6\\s+luna(?:@\\w+)?$/i.test(text);
- const geminiCommand=/^\\/gemini(?:@\\w+)?$/i.test(text);
+ const lunaCommand=/^\/gpt-6\s+luna(?:@\w+)?$/i.test(text);
+ const geminiCommand=/^\/gemini(?:@\w+)?$/i.test(text);
  if(geminiCommand){
   await authPool.query("INSERT INTO bloom_telegram_chats(chat_id,history,active_model,updated_at) VALUES($1,$2::jsonb,'gemini',NOW()) ON CONFLICT(chat_id) DO UPDATE SET active_model='gemini',updated_at=NOW()",[chatId,JSON.stringify(history)]);
   await telegramSend(chatId,"Переключено на основную модель Gemini.");
@@ -364,17 +364,17 @@ async function processTelegramUpdate(update){
  }
  if(lunaCommand){
   const openaiKey=String(process.env.OPENAI_API_KEY||"").trim();
-  if(!openaiKey){await telegramSend(chatId,"Поиск серверов GPT-6 LUNA…\\n\\nСерверы GPT-6 LUNA недоступны: API-ключ не настроен.\\nВозвращение к Gemini.");return;}
+  if(!openaiKey){await telegramSend(chatId,"Поиск серверов GPT-6 LUNA…\n\nСерверы GPT-6 LUNA недоступны: API-ключ не настроен.\nВозвращение к Gemini.");return;}
   try{
    const probe=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+openaiKey},body:JSON.stringify({model:"gpt-6-luna",messages:[{role:"user",content:"Ответь одной короткой фразой: GPT-6 Luna подключена к Bloom Q1."}],max_completion_tokens:80,reasoning_effort:"none"}),signal:AbortSignal.timeout(25000)});
    const result=await probe.json().catch(()=>({}));
    const confirmation=String(result.choices?.[0]?.message?.content||"").trim();
    if(!probe.ok||!confirmation)throw new Error(String(result?.error?.message||("API HTTP "+probe.status)).slice(0,180));
    await authPool.query("INSERT INTO bloom_telegram_chats(chat_id,history,active_model,updated_at) VALUES($1,$2::jsonb,'gpt-6-luna',NOW()) ON CONFLICT(chat_id) DO UPDATE SET active_model='gpt-6-luna',updated_at=NOW()",[chatId,JSON.stringify(history)]);
-   await telegramSend(chatId,"GPT-6 LUNA подключена. Следующие сообщения будут отправляться ей.\\nЧтобы вернуться, отправь /GEMINI.");
+   await telegramSend(chatId,"GPT-6 LUNA подключена. Следующие сообщения будут отправляться ей.\nЧтобы вернуться, отправь /GEMINI.");
   }catch(err){
    await authPool.query("INSERT INTO bloom_telegram_chats(chat_id,history,active_model,updated_at) VALUES($1,$2::jsonb,'gemini',NOW()) ON CONFLICT(chat_id) DO UPDATE SET active_model='gemini',updated_at=NOW()",[chatId,JSON.stringify(history)]);
-   await telegramSend(chatId,"Поиск серверов GPT-6 LUNA…\\n\\nСерверы GPT-6 LUNA недоступны.\\nПричина: "+String(err?.message||"ошибка подключения").slice(0,180)+"\\n\\nВозвращение к Gemini.");
+   await telegramSend(chatId,"Поиск серверов GPT-6 LUNA…\n\nСерверы GPT-6 LUNA недоступны.\nПричина: "+String(err?.message||"ошибка подключения").slice(0,180)+"\n\nВозвращение к Gemini.");
   }
   return;
  }
@@ -393,7 +393,7 @@ async function processTelegramUpdate(update){
    await telegramSend(chatId,answer);
   }catch(err){
    await authPool.query("UPDATE bloom_telegram_chats SET active_model='gemini',updated_at=NOW() WHERE chat_id=$1",[chatId]);
-   await telegramSend(chatId,"Серверы GPT-6 LUNA недоступны.\\nПричина: "+String(err?.message||"ошибка подключения").slice(0,180)+"\\nВозвращение к Gemini. Повтори своё сообщение.");
+   await telegramSend(chatId,"Серверы GPT-6 LUNA недоступны.\nПричина: "+String(err?.message||"ошибка подключения").slice(0,180)+"\nВозвращение к Gemini. Повтори своё сообщение.");
   }
   return;
  }
