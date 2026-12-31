@@ -13,6 +13,8 @@ const http = require("http");
 const TELEGRAM_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN_2 || "").trim();
 const GEMINI_KEYS = [1, 2, 3, 4].map(n => String(process.env["GEMINI_API_KEY_" + n] || "").trim()).filter(Boolean);
 const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-3.5-flash-lite").trim();
+const BLOOM_RELAY_URL = String(process.env.BLOOM_RELAY_URL || "https://bloom-q1.onrender.com").trim().replace(/\\/$/, "");
+const BLOOM_RELAY_SECRET = String(process.env.BLOOM_RELAY_SECRET || "").trim();
 const MAX_MESSAGES = 25;
 const COOLDOWN_MS = 3000;
 const MAX_HISTORY = 12;
@@ -22,7 +24,7 @@ const PORT = Number(process.env.PORT || 10000);
 const healthServer = http.createServer((req, res) => {
   if (req.url === "/health") {
     res.writeHead(200, { "content-type": "application/json" });
-    res.end(JSON.stringify({ status: "ok", botConfigured: Boolean(TELEGRAM_TOKEN && GEMINI_KEYS.length) }));
+    res.end(JSON.stringify({ status: "ok", botConfigured: Boolean(TELEGRAM_TOKEN && GEMINI_KEYS.length), relayConfigured: Boolean(BLOOM_RELAY_SECRET && BLOOM_RELAY_URL) }));
     return;
   }
   res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
@@ -129,76 +131,81 @@ async function askGemini(session, incoming) {
   throw lastError || new Error("All configured Gemini API keys failed");
 }
 
+async function callBloom(chatId, message, history) {
+  if (!BLOOM_RELAY_SECRET) throw new Error("BLOOM_RELAY_SECRET is not configured");
+  const response = await fetch(BLOOM_RELAY_URL + "/api/experiment/turn", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-bloom-relay-secret": BLOOM_RELAY_SECRET },
+    body: JSON.stringify({ chatId: String(chatId), message, history: history.slice(-MAX_HISTORY) }),
+    signal: AbortSignal.timeout(55000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.answer) throw new Error(data.error || ("Bloom relay HTTP " + response.status));
+  return String(data.answer).slice(0, 3500);
+}
+
+async function runConversation(chatId, session) {
+  if (session.running) return;
+  session.running = true;
+  let bloomHistory = [];
+  let nextPrompt = "Привет! Давай познакомимся. Расскажи коротко, кто ты, и предложи интересную тему для спокойного разговора.";
+  try {
+    await send(chatId, "🧪 Эксперимент запущен: Bloom начнёт разговор первым. Лимит — 25 циклов. Остановка: /stoptest");
+    while (session.active && session.count < MAX_MESSAGES) {
+      const bloomAnswer = await callBloom(chatId, nextPrompt, bloomHistory);
+      if (!session.active) break;
+      bloomHistory.push({ role: "user", parts: [{ text: nextPrompt }] });
+      bloomHistory.push({ role: "model", parts: [{ text: bloomAnswer }] });
+      const geminiAnswer = await askGemini(session, bloomAnswer);
+      if (!session.active) break;
+      if (STOP_WORDS.some(pattern => pattern.test(bloomAnswer) || pattern.test(geminiAnswer))) {
+        stopSession(chatId, "обнаружена грубость или угрожающая реплика");
+        break;
+      }
+      await send(chatId, geminiAnswer);
+      session.count += 1;
+      session.lastSentAt = Date.now();
+      if (session.count >= MAX_MESSAGES) {
+        stopSession(chatId, "достигнут лимит в 25 циклов");
+        break;
+      }
+      nextPrompt = geminiAnswer;
+      await new Promise(resolve => setTimeout(resolve, COOLDOWN_MS));
+    }
+  } catch (error) {
+    console.error("Experiment relay failed:", error.message);
+    stopSession(chatId, "ошибка связи с Bloom или Gemini");
+  } finally {
+    session.running = false;
+  }
+}
+
 async function handleMessage(message) {
-  if (!message?.chat || !message?.text) return;
+  if (!message?.chat || !message?.text || message.from?.is_bot) return;
   const chatId = message.chat.id;
   const text = String(message.text).trim();
-  const fromBot = Boolean(message.from?.is_bot);
   const s = getSession(chatId);
-
-  if (/^\/starttest(?:@\w+)?(?:\s|$)/i.test(text)) {
+  if (/^\\/starttest(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+    if (s.active) {
+      await send(chatId, "Эксперимент уже идёт. Для остановки отправь /stoptest.");
+      return;
+    }
     s.active = true;
     s.count = 0;
     s.history = [];
     s.lastSentAt = 0;
     s.lastText = "";
     s.repeated = 0;
-    await send(chatId, "🧪 Gemini-тест запущен. Лимит — 25 сообщений. Для остановки: /stoptest");
+    void runConversation(chatId, s);
     return;
   }
-  if (/^\/stoptest(?:@\w+)?(?:\s|$)/i.test(text)) {
+  if (/^\\/stoptest(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+    if (!s.active) {
+      await send(chatId, "Сейчас эксперимент не запущен.");
+      return;
+    }
     stopSession(chatId, "остановка по команде");
     return;
-  }
-  if (message.from?.is_bot || message.from?.username === process.env.TELEGRAM_BOT_USERNAME) return;
-  if (!s.active) {
-    s.active = true;
-    s.count = 0;
-    s.history = [];
-    s.lastSentAt = 0;
-    s.lastText = "";
-    s.repeated = 0;
-  }
-
-  if (STOP_WORDS.some(pattern => pattern.test(text))) {
-    stopSession(chatId, "обнаружена грубость или угрожающая реплика");
-    return;
-  }
-
-  if (text === s.lastText) s.repeated += 1;
-  else { s.lastText = text; s.repeated = 0; }
-  if (s.repeated >= 1) {
-    stopSession(chatId, "повторяющиеся сообщения (защита от цикла)");
-    return;
-  }
-
-  if (s.count >= MAX_MESSAGES) {
-    stopSession(chatId, "достигнут лимит в 25 сообщений");
-    return;
-  }
-
-  const wait = COOLDOWN_MS - (Date.now() - s.lastSentAt);
-  if (wait > 0) await new Promise(resolve => setTimeout(resolve, wait));
-  if (!s.active) return;
-
-  try {
-    const answer = await askGemini(s, text);
-    if (!s.active) return;
-    if (STOP_WORDS.some(pattern => pattern.test(answer))) {
-      stopSession(chatId, "ответ модели нарушил спокойный режим");
-      return;
-    }
-    if (s.count >= MAX_MESSAGES) {
-      stopSession(chatId, "достигнут лимит в 25 сообщений");
-      return;
-    }
-    await send(chatId, answer);
-    s.count += 1;
-    s.lastSentAt = Date.now();
-    if (s.count >= MAX_MESSAGES) stopSession(chatId, "достигнут лимит в 25 сообщений");
-  } catch (error) {
-    console.error("Gemini request failed:", error.message);
-    stopSession(chatId, "ошибка Gemini API");
   }
 }
 
