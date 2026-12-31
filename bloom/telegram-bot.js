@@ -2,7 +2,7 @@
  * Isolated Gemini Telegram experiment.
  * Run with: node telegram-bot.js
  * Required env: TELEGRAM_BOT_TOKEN_2, GEMINI_API_KEY_1..4
- * Optional env: GEMINI_TG_MODEL (default: gemini-2.5-flash)
+ * Optional env: GEMINI_TG_MODEL (default: gemini-3.5-flash-lite)
  *
  * This file is intentionally standalone. It does not modify or start Bloom Q1.
  */
@@ -12,7 +12,7 @@ const http = require("http");
 
 const TELEGRAM_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN_2 || "").trim();
 const GEMINI_KEYS = [1, 2, 3, 4].map(n => String(process.env["GEMINI_API_KEY_" + n] || "").trim()).filter(Boolean);
-const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-2.5-flash").trim();
+const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-3.5-flash-lite").trim();
 const MAX_MESSAGES = 25;
 const COOLDOWN_MS = 3000;
 const MAX_HISTORY = 12;
