@@ -426,7 +426,8 @@ async function processTelegramUpdate(update){
  const message=update?.message;
  const chat=message?.chat;
  const from=message?.from;
- if(!message||!["private","group","supergroup"].includes(chat?.type)||!from?.id||from.is_bot)return;
+ if(!message||!["private","group","supergroup"].includes(chat?.type)||!from?.id)return;
+ if(from.is_bot&&process.env.TELEGRAM_BOT_USERNAME&&from.username===process.env.TELEGRAM_BOT_USERNAME)return;
  const chatId=String(chat.id),userId=String(from.id);
  const text=String(message.text||"").trim().slice(0,12000);
  if(!text)return;
@@ -453,7 +454,9 @@ async function processTelegramUpdate(update){
   await telegramSend(chatId,linked.rows[0]?"Telegram подключён к Bloom.":"Telegram пока не подключён. Открой Bloom и выбери «Подключить Telegram».");
   return;
  }
- const linked=await authPool.query("SELECT account_id FROM bloom_telegram_links WHERE telegram_user_id=$1",[userId]);
+ const linked=from.is_bot
+  ?await authPool.query("SELECT account_id FROM bloom_telegram_links WHERE telegram_chat_id=$1 LIMIT 1",[chatId])
+  :await authPool.query("SELECT account_id FROM bloom_telegram_links WHERE telegram_user_id=$1",[userId]);
  if(!linked.rows[0]){
   await telegramSend(chatId,"Сначала подключи этот Telegram к своему аккаунту Bloom через сайт Bloom Q1.");
   return;
