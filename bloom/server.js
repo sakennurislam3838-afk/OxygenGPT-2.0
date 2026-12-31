@@ -370,17 +370,25 @@ async function telegramSend(chatId,text){
 async function telegramSendThinking(chatId){
  const chars=[..."Bloom думает…"];
  const sent=await telegramCall("sendMessage",{chat_id:chatId,text:"Bloom думает…"});
- let frame=0,stopped=false,timer=null;
+ let frame=0,stopped=false,timer=null,editing=false;
  const tick=async()=>{
-  if(stopped)return;
+  if(stopped||editing)return;
+  editing=true;
   const active=frame%chars.length;
   const html=chars.map((ch,i)=>i===active?"<b>"+(ch===" "?" ":ch)+"</b>":(ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch)).join("");
-  try{await telegramCall("editMessageText",{chat_id:chatId,message_id:sent.message_id,text:html,parse_mode:"HTML",disable_web_page_preview:true})}catch{}
+  try{await telegramCall("editMessageText",{chat_id:chatId,message_id:sent.message_id,text:html,parse_mode:"HTML",disable_web_page_preview:true})}
+  catch(err){console.error("Telegram thinking animation failed:",String(err?.message||"error").slice(0,160));}
+  finally{editing=false;}
   frame++;
   if(!stopped)timer=setTimeout(tick,850);
  };
  timer=setTimeout(tick,850);
- return async()=>{stopped=true;if(timer)clearTimeout(timer);};
+ return async()=>{
+  stopped=true;
+  if(timer)clearTimeout(timer);
+  try{await telegramCall("deleteMessage",{chat_id:chatId,message_id:sent.message_id});}
+  catch(err){console.error("Telegram thinking cleanup failed:",String(err?.message||"error").slice(0,160));}
+ };
 }
 async function completeTelegramLink(code,telegramUserId,chatId){
  const client=await authPool.connect();
@@ -451,26 +459,29 @@ async function processTelegramUpdate(update){
   return;
  }
  const stopThinking=await telegramSendThinking(chatId);
- const prior=await authPool.query("SELECT history FROM bloom_telegram_chats WHERE chat_id=$1",[chatId]);
- const history=Array.isArray(prior.rows[0]?.history)?prior.rows[0].history.slice(-14):[];
- history.push({role:"user",parts:[{text}]});
- const useSearch=/\b(найди|поищи|проверь в интернете|в интернете|сейчас|сегодня|последние новости|новости|курс валют|погода|цена сейчас|актуальн\w*)\b/i.test(text);
- let response,data;
  try{
-  response=await fetch("http://127.0.0.1:"+PORT+"/api/chat",{
+  const prior=await authPool.query("SELECT history FROM bloom_telegram_chats WHERE chat_id=$1",[chatId]);
+  const history=Array.isArray(prior.rows[0]?.history)?prior.rows[0].history.slice(-14):[];
+  history.push({role:"user",parts:[{text}]});
+  const useSearch=/\b(найди|поищи|проверь в интернете|в интернете|сейчас|сегодня|последние новости|новости|курс валют|погода|цена сейчас|актуальн\w*)\b/i.test(text);
+  const response=await fetch("http://127.0.0.1:"+PORT+"/api/chat",{
    method:"POST",headers:{"Content-Type":"application/json"},
    body:JSON.stringify({message:text,history,useSearch,stream:false}),
    signal:AbortSignal.timeout(useSearch?100000:80000)
   });
-  data=await response.json().catch(()=>({}));
+  const data=await response.json().catch(()=>({}));
   if(!response.ok||!data.answer)throw new Error(String(data.error||"Bloom did not return an answer").slice(0,220));
- }finally{await stopThinking();}
- history.push({role:"model",parts:[{text:String(data.answer).slice(0,12000)}]});
- await authPool.query(
-  "INSERT INTO bloom_telegram_chats(chat_id,history,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(chat_id) DO UPDATE SET history=EXCLUDED.history,updated_at=NOW()",
-  [chatId,JSON.stringify(history.slice(-14))]
- );
- await telegramSend(chatId,data.answer);
+  history.push({role:"model",parts:[{text:String(data.answer).slice(0,12000)}]});
+  await authPool.query(
+   "INSERT INTO bloom_telegram_chats(chat_id,history,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(chat_id) DO UPDATE SET history=EXCLUDED.history,updated_at=NOW()",
+   [chatId,JSON.stringify(history.slice(-14))]
+  );
+  await stopThinking();
+  await telegramSend(chatId,data.answer);
+ }catch(err){
+  await stopThinking();
+  throw err;
+ }
 }
 app.post("/api/telegram/webhook",async(req,res)=>{
  const expected=telegramSecret();
