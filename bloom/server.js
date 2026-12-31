@@ -130,13 +130,17 @@ app.post("/api/search",async(req,res)=>{
 });
 
 app.get("/api/status",(_req,res)=>res.set("Cache-Control","no-store").json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)})),openaiConfigured:Boolean(String(process.env.OPENAI_API_KEY||"").trim()),openaiModel:"gpt-6-luna"}));
+const openaiTestLimits=new Map();
 app.get("/api/openai-test",async(req,res)=>{
  try{
   const token=req.cookies?.bloom_session;
-  if(!token||!authPool)return res.status(401).json({error:"Сначала войдите в аккаунт разработчика Bloom."});
+  if(!token||!authPool)return res.status(401).json({error:"Сначала войдите в аккаунт Bloom."});
   await ensureAuth();
-  const account=await authPool.query("SELECT a.email,a.role FROM bloom_sessions s JOIN bloom_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(token)]);
-  if(!account.rows[0]||(account.rows[0].role!=="developer"&&account.rows[0].email!==DEVELOPER_EMAIL))return res.status(403).json({error:"Тест доступен только разработчику Bloom."});
+  const account=await authPool.query("SELECT a.id FROM bloom_sessions s JOIN bloom_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(token)]);
+  if(!account.rows[0])return res.status(401).json({error:"Сессия истекла. Войдите в Bloom снова."});
+  const accountId=String(account.rows[0].id),now=Date.now(),last=openaiTestLimits.get(accountId)||0;
+  if(now-last<60000)return res.status(429).json({error:"Проверка ChatGPT уже выполнялась недавно. Подождите минуту и попробуйте снова."});
+  openaiTestLimits.set(accountId,now);
   const key=String(process.env.OPENAI_API_KEY||"").trim();
   if(!key)return res.status(503).json({error:"OPENAI_API_KEY не настроен в Render."});
   const upstream=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:"gpt-6-luna",messages:[{role:"user",content:"Ответь одной короткой фразой: GPT-6 Luna подключена к Bloom Q1."}],max_completion_tokens:80,reasoning_effort:"none"}),signal:AbortSignal.timeout(25000)});
