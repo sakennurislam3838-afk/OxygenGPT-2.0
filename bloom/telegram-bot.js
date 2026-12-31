@@ -8,7 +8,7 @@
  */
 "use strict";
 
-const TELEGRAM_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN || "").trim();
+const TELEGRAM_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN_2 || "").trim();
 const GEMINI_KEY = String(process.env.GEMINI_TG_API_KEY || "").trim();
 const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-2.5-flash").trim();
 const MAX_MESSAGES = 25;
