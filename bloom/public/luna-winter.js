@@ -35,3 +35,35 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   };
   if(localStorage.getItem("bloom-model")==="gpt-6-luna"){stage.classList.add("is-asleep");caption.textContent="LUNA · ждёт вызова";}
  })();
+
+// Registration LUNA: blinking emblem that gently follows pointer/touch movement.
+(()=>{const init=()=>{
+ const panel=document.getElementById("registrationPanel");
+ if(!panel||panel.querySelector(".registration-luna"))return;
+ const card=panel.querySelector(".auth-card");
+ if(!card)return;
+ const stage=document.createElement("div");
+ stage.className="registration-luna luna-stage";
+ stage.setAttribute("role","img");
+ stage.setAttribute("aria-label","Анимированная эмблема LUNA");
+ const emblem=document.createElement("div");emblem.className="luna-emblem";
+ const img=document.createElement("img");img.src="/emblem.png";img.alt="";
+ const eyes=document.createElement("span");eyes.className="luna-eyes";
+ eyes.innerHTML='<i class="luna-eye"></i><i class="luna-eye"></i>';
+ emblem.append(img,eyes);
+ const caption=document.createElement("div");caption.className="luna-caption";caption.textContent="LUNA · приветствует тебя";
+ stage.append(emblem,caption);card.before(stage);
+ const move=(event)=>{
+  const r=emblem.getBoundingClientRect();
+  const dx=(event.clientX-(r.left+r.width/2))/(r.width/2);
+  const dy=(event.clientY-(r.top+r.height/2))/(r.height/2);
+  stage.style.setProperty("--look-x",(Math.max(-1,Math.min(1,dx))*5).toFixed(1)+"px");
+  stage.style.setProperty("--look-y",(Math.max(-1,Math.min(1,dy))*4).toFixed(1)+"px");
+ };
+ const reset=()=>{stage.style.setProperty("--look-x","0px");stage.style.setProperty("--look-y","0px");};
+ panel.addEventListener("pointermove",move,{passive:true});
+ panel.addEventListener("pointerleave",reset,{passive:true});
+ panel.addEventListener("pointercancel",reset,{passive:true});
+ };
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
+})();

@@ -39,3 +39,14 @@
 .luna-stage.is-error .luna-caption{color:#ff7777;text-shadow:0 0 12px #ff202066}
 .luna-wakeup-error{border-color:#ff555588!important;box-shadow:0 0 18px #ff242422}
 @keyframes lunaSleep{0%,100%{transform:translateY(0);opacity:.72}50%{transform:translateY(2px);opacity:1}}
+
+
+/* Registration LUNA */
+.registration-luna{margin:22px auto 0;gap:6px;--look-x:0px;--look-y:0px;pointer-events:none}
+.registration-luna .luna-emblem{width:94px;height:94px;animation:lunaFloat 5.2s ease-in-out infinite}
+.registration-luna .luna-eyes{transform:translate(calc(-50% + var(--look-x)),calc(-50% + var(--look-y)));transition:transform .12s ease-out}
+.registration-luna .luna-eye{position:relative;width:14px;height:8px}
+.registration-luna .luna-eye::after{content:"";position:absolute;width:5px;height:5px;left:50%;top:50%;border-radius:50%;background:#173321;transform:translate(-50%,-50%);box-shadow:0 0 3px #07110d}
+.registration-luna .luna-caption{font-size:9px;letter-spacing:.12em}
+@media(max-height:760px){.registration-luna{margin-top:12px}.registration-luna .luna-emblem{width:72px;height:72px}}
+@media(prefers-reduced-motion:reduce){.registration-luna .luna-emblem{animation:none}}
