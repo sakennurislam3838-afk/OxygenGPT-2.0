@@ -280,7 +280,7 @@ const telegramSecret=()=>String(process.env.TELEGRAM_WEBHOOK_SECRET||"").trim();
 let telegramDbReady=null;
 async function ensureTelegramDb(){
  if(!authPool)throw new Error("DATABASE_URL is not configured");
- if(!telegramDbReady)telegramDbReady=authPool.query(\`
+ if(!telegramDbReady)telegramDbReady=authPool.query(`
   CREATE TABLE IF NOT EXISTS bloom_telegram_chats(
    chat_id BIGINT PRIMARY KEY, history JSONB NOT NULL DEFAULT '[]'::jsonb,
    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -303,7 +303,7 @@ async function ensureTelegramDb(){
    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
   CREATE INDEX IF NOT EXISTS bloom_telegram_link_codes_account_idx ON bloom_telegram_link_codes(account_id);
- \`).catch(err=>{telegramDbReady=null;throw err});
+ `).catch(err=>{telegramDbReady=null;throw err});
  await telegramDbReady;
 }
 async function getBloomAccount(req){
