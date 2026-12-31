@@ -139,6 +139,7 @@ $("form").addEventListener("submit",async e=>{
   const payload={message,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:searchRequested};let d;
   if(searchRequested){
    panel=addSearchActivity();waiting.remove();
+   if(needsPlace(message)){const place=await userCity();if(place)payload.location=place}
    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"text/event-stream"},body:JSON.stringify(payload),cache:"no-store"});
    d=await readBloomEventStream(r,event=>{if(event.type==="source")panel.source(event.source);if(event.type==="stage"&&event.stage==="thinking"){panel.stage("thinking");if(!thinkingNode){thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML=thinkingArt("Обдумывание…")}}});
    panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results,images:d.images||[]});if(d.images&&d.images.length)renderSearchImages(d.images);
@@ -315,3 +316,17 @@ $("historyItems").addEventListener("click",clearQueue);
   setTimeout(tick,wait);
  })();
 })();
+
+// Местоположение спрашиваем только для погоды и мест рядом, если город не назван
+function needsPlace(text){return /погод|рядом|поблизости|возле меня|около меня|ближайш/i.test(text)&&!/(в городе|\sв[о]?\s+[А-ЯЁ])/.test(text)}
+async function userCity(){
+ if(!navigator.geolocation)return "";
+ const pos=await new Promise(done=>navigator.geolocation.getCurrentPosition(done,()=>done(null),{timeout:10000,maximumAge:600000}));
+ if(!pos)return "";
+ try{
+  // координаты округляются примерно до километра и нужны только чтобы узнать город
+  const q=new URLSearchParams({latitude:pos.coords.latitude.toFixed(2),longitude:pos.coords.longitude.toFixed(2),localityLanguage:"ru"});
+  const d=await (await fetch("https://api.bigdatacloud.net/data/reverse-geocode-client?"+q,{signal:AbortSignal.timeout(6000)})).json();
+  return [d.city||d.locality,d.countryName].filter(Boolean).join(", ");
+ }catch{return ""}
+}
