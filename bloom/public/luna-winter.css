@@ -81,3 +81,15 @@
 /* Анимации как сообщение в переписке */
 .buddy:not(.buddy-inline){position:static;pointer-events:none;width:min(100%,760px);margin:10px auto;padding:0 16px;box-sizing:border-box;flex-direction:row-reverse;justify-content:flex-end;flex:0 0 auto}
 .buddy[data-mood=idle]:not(.buddy-inline),.buddy[data-mood=think],.buddy[data-mood=wake]{display:none}
+
+
+/* Компактная LUNA внутри сообщения: та же эмблема, отдельное мягкое прищуривание. */
+.message.assistant .buddy-inline{position:relative;display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;width:27px;height:27px;margin:0 7px 0 0;flex:none;pointer-events:none}
+.message.assistant .buddy-inline .buddy-face{width:25px;height:25px;animation:none;box-shadow:0 0 9px #8fe8a544}
+.message.assistant .buddy-inline .buddy-logo,.message.assistant .buddy-inline .buddy-globe{inset:2px}
+.message.assistant .buddy-inline .buddy-eyes{gap:4px}
+.message.assistant .buddy-inline .buddy-eyes i{width:4px;height:4px}
+.message.assistant .buddy-inline .buddy-hat{width:13px;right:-4px;top:-6px}
+.message.assistant .buddy-inline[data-mood=typing] .buddy-eyes i{animation:none;transform:scaleY(.32)}
+.message.assistant .buddy-inline[data-mood=idle] .buddy-eyes i{animation:buddyBlink 4.6s infinite;transform:none}
+.message.assistant .luna-answer-text{white-space:pre-wrap}

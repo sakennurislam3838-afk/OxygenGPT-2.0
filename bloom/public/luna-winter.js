@@ -68,18 +68,21 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  const texts={typing:"Смотрит, как ты печатаешь…",search:"Поиск в интернете…",think:"Думает…",happy:"Готово!",sad:"Ой, не получилось",wake:"Просыпается…",sleep:"Спит"};
  const set=(next,text,back)=>{clearTimeout(timer);mode=next;buddy.dataset.mood=next;label.textContent=text||texts[next]||"";if(next!=="idle")requestAnimationFrame(()=>window.scrollChatToBottom?.());if(back)timer=setTimeout(rest,back)};
  const rest=()=>set(prompt.value.trim()?"typing":"idle");
+ const makeFace=()=>{const el=document.createElement("div");el.className="buddy buddy-inline";el.dataset.mood="typing";el.innerHTML=face;return el;};
  form.addEventListener("submit",()=>setTimeout(()=>{if(mode==="typing"&&!prompt.value.trim())rest()}));
  prompt.addEventListener("input",()=>{if(!["search","think","wake"].includes(mode))rest()});
  window.BloomLuna={
   busy(search){set(search?"search":"think")},
-  done(){if(mode!=="sad")set("happy","",2500)},
+  done(){if(mode!=="sad")rest()},
   oops(){set("sad","",4000)},
   waking(){set("wake")},
   awake(){rest()},
   sleep(){set("sleep","",2500)},
   sleepError(text){set("sad",text,5000)},
   listening(){rest()},
-  summon(node){const mini=document.createElement("div");mini.className="buddy buddy-inline";mini.dataset.mood=node.classList.contains("luna-wakeup-error")?"sad":"happy";mini.innerHTML=face;node.prepend(mini);setTimeout(()=>{mini.dataset.mood=mini.dataset.mood==="happy"?"idle":mini.dataset.mood},2500)}
+  writing(node){let text=node.querySelector(".luna-answer-text");if(!text){const mini=makeFace();node.prepend(mini);text=document.createElement("span");text.className="luna-answer-text";node.append(text)}return text;},
+  finishWriting(node){const mini=node.querySelector(".buddy-inline");if(mini)mini.dataset.mood="idle";},
+  summon(node){const mini=makeFace();mini.dataset.mood=node.classList.contains("luna-wakeup-error")?"sad":"happy";node.prepend(mini);setTimeout(()=>{if(mini.dataset.mood==="happy")mini.dataset.mood="idle"},2500)}
  };
  set("idle");
 })();
