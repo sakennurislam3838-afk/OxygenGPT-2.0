@@ -147,16 +147,24 @@ $("form").addEventListener("submit",async e=>{
  const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}
  let thinkingNode=null,panel=null;save();
  try{
-  const payload={message,forceOpenAI:useOpenAI,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:searchRequested};let d;
+  const payload={message,forceOpenAI:useOpenAI,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:true};let d;
   if(searchRequested){
    panel=addSearchActivity();waiting.remove();
    if(needsPlace(message)){const place=await userCity();if(place)payload.location=place}
-   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"text/event-stream"},body:JSON.stringify(payload),cache:"no-store"});
-   d=await readBloomEventStream(r,event=>{if(event.type==="source")panel.source(event.source);if(event.type==="stage"&&event.stage==="thinking"){panel.stage("thinking");if(!thinkingNode){thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML=thinkingArt("Обдумывание…")}}});
-   panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results,images:d.images||[]});if(d.images&&d.images.length)renderSearchImages(d.images);
-  }else{
-   const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const raw=await r.text();d={};try{d=JSON.parse(raw)}catch{}if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   }
+  const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"text/event-stream"},body:JSON.stringify(payload),cache:"no-store"});
+  let streamNode=null;
+  d=await readBloomEventStream(r,event=>{
+   if(event.type==="source"&&panel)panel.source(event.source);
+   if(event.type==="stage"&&event.stage==="thinking"){
+    if(panel)panel.stage("thinking");
+    if(!searchRequested&&!streamNode){waiting.remove();streamNode=add("assistant","");streamNode.classList.add("streaming-answer")}
+    if(searchRequested&&!thinkingNode){thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML=thinkingArt("Обдумывание…")}
+   }
+   if(event.type==="delta"&&!searchRequested){if(!streamNode){waiting.remove();streamNode=add("assistant","")}streamNode.textContent+=event.text;scrollChatToBottom()}
+  });
+  if(panel){panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results,images:d.images||[]});if(d.images&&d.images.length)renderSearchImages(d.images)}
+  if(streamNode)streamNode.textContent=d.answer;
   if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(d.provider==="openai")answerNode.dataset.provider="openai";renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){window.BloomLuna?.oops();if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
  finally{window.BloomLuna?.done();busy=false;save();prompt.focus();sendQueued()}
