@@ -417,7 +417,7 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 
 /* Small black ChatGPT-style companion mark in the message composer */
 .composer-chatgpt{position:relative;flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;align-self:center;margin:0 1px;border-radius:50%;background:#050505;color:#fff;overflow:hidden}
-.composer-chatgpt>svg{width:25px;height:25px;display:block}
+.composer-chatgpt>img{width:18px;height:18px;display:block;object-fit:contain;filter:brightness(0) invert(1)}
 .composer-chatgpt-eyes{position:absolute;left:50%;top:48%;width:15px;display:flex;justify-content:space-between;align-items:center;transform:translate(-50%,-50%);pointer-events:none}
 .composer-chatgpt-eyes i{display:block;width:5px;height:5px;border-radius:50%;background:#fff;transform-origin:center;animation:composerChatGptBlink 5.4s infinite}
 .composer-chatgpt-eyes i:nth-child(2){animation-delay:.07s}
