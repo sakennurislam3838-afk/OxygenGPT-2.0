@@ -64,7 +64,7 @@ function addSearchActivity(){
  const seen=new Set(),domainOf=item=>{if(item.domain)return item.domain;try{return new URL(item.url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}};
  return {
   source(item){const domain=domainOf(item);if(!domain||seen.has(domain))return;seen.add(domain);const row=document.createElement("div");row.className="site-row";const icon=document.createElement("img");icon.className="site-favicon";icon.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(domain)+"&sz=64";icon.alt="";icon.width=20;icon.height=20;icon.referrerPolicy="no-referrer";icon.onerror=()=>{icon.remove();row.prepend(globe.cloneNode())};const text=document.createElement("span");text.textContent=domain;row.append(icon,text);list.append(row);label.textContent="Найдено сайтов: "+seen.size;scrollChatToBottom()},
-  stage(value){if(value==="thinking"){label.textContent=seen.size?"Источники найдены · анализирую":"Поиск завершён · анализирую";node.classList.add("search-done")}},
+  stage(value){if(value==="thinking"){label.textContent=seen.size?"Найдено сайтов: "+seen.size+" · анализирую":"Ищу и анализирую…"}},
   complete(){node.classList.add("search-done");if(!seen.size)label.textContent="Источники не получены"},
   fail(){label.textContent="Поиск не удался";node.classList.add("search-done")}
  };
