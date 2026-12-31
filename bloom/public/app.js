@@ -141,7 +141,7 @@ $("form").addEventListener("submit",async e=>{
    panel=addSearchActivity();waiting.remove();
    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"text/event-stream"},body:JSON.stringify(payload),cache:"no-store"});
    d=await readBloomEventStream(r,event=>{if(event.type==="source")panel.source(event.source);if(event.type==="stage"&&event.stage==="thinking"){panel.stage("thinking");if(!thinkingNode){thinkingNode=add("assistant","");thinkingNode.classList.add("thinking");thinkingNode.innerHTML=thinkingArt("Обдумывание…")}}});
-   panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results});
+   panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results,images:d.images||[]});if(d.images&&d.images.length)renderSearchImages(d.images);
   }else{
    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const raw=await r.text();d={};try{d=JSON.parse(raw)}catch{}if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   }
