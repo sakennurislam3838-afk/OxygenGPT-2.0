@@ -29,7 +29,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
   window.BloomLuna={
    waking(){stage.classList.remove("is-awake","is-asleep");stage.classList.add("is-waking");caption.textContent="LUNA · пробуждение…";},
    awake(){stage.classList.remove("is-waking","is-asleep");stage.classList.add("is-awake");caption.textContent="LUNA · проснулась";},
-   sleep(){stage.classList.remove("is-waking","is-awake");stage.classList.add("is-asleep");caption.textContent="LUNA · спит";},
+   sleep(){stage.classList.remove("is-waking","is-awake","is-error");stage.classList.add("is-asleep");caption.textContent="LUNA · спит";},
+   sleepError(label){stage.classList.remove("is-waking","is-awake","is-asleep");stage.classList.add("is-error");caption.textContent=label||"Error 504 · Сервер спит";},
    listening(){if(stage.classList.contains("is-awake"))caption.textContent="LUNA · слушает";}
   };
   if(localStorage.getItem("bloom-model")==="gpt-6-luna"){stage.classList.add("is-asleep");caption.textContent="LUNA · ждёт вызова";}

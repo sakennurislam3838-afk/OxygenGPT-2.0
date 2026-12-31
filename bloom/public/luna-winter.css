@@ -33,3 +33,9 @@
 .luna-wakeup-error{border-color:#e7a18a66}
 @keyframes lunaWake{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.07)}}
 @keyframes lunaWakeEyes{from{transform:scaleY(.1)}to{transform:scaleY(1.15)}}
+
+.luna-stage.is-error .luna-emblem{filter:drop-shadow(0 0 20px #ff3434aa);animation:lunaSleep 2.8s ease-in-out infinite}
+.luna-stage.is-error .luna-eye{background:#ff5555;box-shadow:0 0 7px #ff4444,0 0 16px #ff2020;animation:lunaBlink 6.5s infinite}
+.luna-stage.is-error .luna-caption{color:#ff7777;text-shadow:0 0 12px #ff202066}
+.luna-wakeup-error{border-color:#ff555588!important;box-shadow:0 0 18px #ff242422}
+@keyframes lunaSleep{0%,100%{transform:translateY(0);opacity:.72}50%{transform:translateY(2px);opacity:1}}
