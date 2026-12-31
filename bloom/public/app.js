@@ -45,7 +45,7 @@ async function previewVoice(){const wasMode=voiceMode;voiceMode=true;await playG
 function shouldSearch(text){
  const q=String(text||"").trim().toLowerCase();
  if(!q)return false;
- const explicit=/(^|[^\p{L}\p{N}_])(найди|поищи|найти|проверь в интернете|проверь в сети|узнай в сети|посмотри в интернете|источники|ссылки|официальный сайт|официальная документация|открой сайт)(?=$|[^\p{L}\p{N}_])/iu.test(q);
+ const explicit=/(^|[^\p{L}\p{N}_])(найди|поищи|найти|проверь в интернете|сайт\p{L}*|покажи|поиск\p{L}*|проверь в сети|узнай в сети|посмотри в интернете|источники|ссылки|официальный сайт|официальная документация|открой сайт)(?=$|[^\p{L}\p{N}_])/iu.test(q);
  if(explicit)return true;
  const current=/(сегодня|сейчас|на данный момент|последн\p{L}*|актуальн\p{L}*|свеж\p{L}*|в этом году|в 202[6-9]|202[6-9]|новост\p{L}*|курс валют|погода|расписани\p{L}*|результат\p{L}* матча|счёт матча|обновлени\p{L}*|релиз\p{L}*)/iu.test(q);
  if(current)return true;
@@ -61,7 +61,7 @@ function addSearchActivity(){
  const globe=document.createElement("span");globe.className="source-globe-art";globe.setAttribute("aria-hidden","true");
  const label=document.createElement("span");label.className="search-label";label.textContent="Поиск в интернете…";
  const list=document.createElement("div");list.className="site-list";node.append(globe,label,list);messages.append(node);scrollChatToBottom();
- const seen=new Set(),domainOf=item=>{try{return new URL(item.url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}};
+ const seen=new Set(),domainOf=item=>{if(item.domain)return item.domain;try{return new URL(item.url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}};
  return {
   source(item){const domain=domainOf(item);if(!domain||seen.has(domain))return;seen.add(domain);const row=document.createElement("div");row.className="site-row";const icon=document.createElement("img");icon.className="site-favicon";icon.src="https://www.google.com/s2/favicons?domain="+encodeURIComponent(domain)+"&sz=64";icon.alt="";icon.width=20;icon.height=20;icon.referrerPolicy="no-referrer";icon.onerror=()=>{icon.remove();row.prepend(globe.cloneNode())};const text=document.createElement("span");text.textContent=domain;row.append(icon,text);list.append(row);label.textContent="Найдено сайтов: "+seen.size;scrollChatToBottom()},
   stage(value){if(value==="thinking"){label.textContent=seen.size?"Источники найдены · анализирую":"Поиск завершён · анализирую";node.classList.add("search-done")}},

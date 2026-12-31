@@ -390,3 +390,10 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 #greeting{min-height:2.6em;text-transform:none}
 #greeting:after{content:"";display:inline-block;width:2px;height:1em;margin-left:4px;vertical-align:-.15em;background:currentColor;animation:caret .8s steps(1) infinite}
 @keyframes caret{50%{opacity:0}}
+/* значки источников светятся */
+.site-favicon{width:22px;height:22px;border-radius:50%;background:#fff;padding:2px}
+.search-activity .site-row .site-favicon,.search-activity .site-row .source-globe-art{animation:sourceGlow 1.4s ease-in-out infinite}
+.search-activity.search-done .site-row .site-favicon,.search-activity.search-done .site-row .source-globe-art{animation:none;box-shadow:0 0 8px #74e69188}
+.search-activity:not(.search-done)>.source-globe-art{box-shadow:0 0 14px #74e691}
+@keyframes sourceGlow{0%,100%{box-shadow:0 0 3px #74e69155}50%{box-shadow:0 0 16px 4px #74e691}}
+@media(prefers-reduced-motion:reduce){.search-activity .site-row .site-favicon,.search-activity .site-row .source-globe-art{animation:none}}
