@@ -207,7 +207,7 @@ async function ensureTelegramDb(){
    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
    active_model TEXT NOT NULL DEFAULT 'openai'
   );
-  ALTER TABLE bloom_telegram_chats ADD COLUMN IF NOT EXISTS active_model TEXT NOT NULL DEFAULT 'gemini';
+  ALTER TABLE bloom_telegram_chats ADD COLUMN IF NOT EXISTS active_model TEXT NOT NULL DEFAULT 'openai';
   CREATE TABLE IF NOT EXISTS bloom_telegram_updates(
    update_id BIGINT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
