@@ -364,7 +364,7 @@ async function telegramCall(method,payload){
  return data.result;
 }
 async function telegramSend(chatId,text){
- const chunks=String(text||"").match(/[\\s\\S]{1,3900}/g)||["Не удалось получить ответ."];
+ const chunks=String(text||"").match(/[\s\S]{1,3900}/g)||["Не удалось получить ответ."];
  for(const chunk of chunks)await telegramCall("sendMessage",{chat_id:chatId,text:chunk,disable_web_page_preview:true});
 }
 async function telegramSendThinking(chatId){
