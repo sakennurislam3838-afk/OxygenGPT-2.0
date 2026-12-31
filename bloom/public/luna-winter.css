@@ -80,7 +80,9 @@
 
 /* Анимации как сообщение в переписке */
 .buddy:not(.buddy-inline){position:static;pointer-events:none;width:min(100%,760px);margin:10px auto;padding:0 16px;box-sizing:border-box;flex-direction:row-reverse;justify-content:flex-end;flex:0 0 auto}
-.buddy[data-mood=idle]:not(.buddy-inline),.buddy[data-mood=think],.buddy[data-mood=wake]{display:none}
+.buddy[data-mood=idle]:not(.buddy-inline),.buddy[data-mood=wake]{display:none}
+.buddy:not(.buddy-inline)[data-mood=think] .buddy-face::before{content:"•••";position:absolute;left:50%;top:-19px;transform:translateX(-50%);font-size:17px;font-weight:700;letter-spacing:3px;line-height:1;color:#c5ffd2;text-shadow:0 0 8px #8fe8a5;animation:lunaThinkingDots 1s ease-in-out infinite}
+@keyframes lunaThinkingDots{0%,100%{opacity:.35;transform:translateX(-50%) translateY(0)}50%{opacity:1;transform:translateX(-50%) translateY(-4px)}}
 
 
 /* Компактная LUNA внутри сообщения: та же эмблема, отдельное мягкое прищуривание. */
