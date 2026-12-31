@@ -130,7 +130,7 @@ app.post("/api/search",async(req,res)=>{
  }catch(error){return res.status(503).json({error:String(error?.message||"Google Search временно недоступен"),sources:[]});}
 });
 
-app.get("/api/status",(_req,res)=>res.json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)}))}));
+app.get("/api/status",(_req,res)=>res.set("Cache-Control","no-store").json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)})),openaiConfigured:Boolean(String(process.env.OPENAI_API_KEY||"").trim()),openaiModel:"gpt-6-luna"}));
 // Поиск Tavily: включается, когда на сервере задан TAVILY_API_KEY
 async function tavilySearch(query,key){
  try{
@@ -181,7 +181,7 @@ app.post("/api/chat",async(req,res)=>{
     const streamDecoder=new TextDecoder();
     try{for await(const chunk of upstream.body){buffer+=streamDecoder.decode(chunk,{stream:true});const blocks=buffer.split(/\r?\n\r?\n/);buffer=blocks.pop()||"";for(const block of blocks)consume(block)}if(buffer.trim())consume(buffer)}catch(err){emit({type:"error",error:"Поток ответа прервался."});return res.end()}
     if(!answer.trim()){emit({type:"error",error:"Модель вернула пустой ответ."});return res.end()}
-    emitThinking();emit({type:"stage",stage:"answer"});emit({type:"done",answer:answer.trim(),sources:streamSources,queries:searchQueries,grounding,images:found?found.images:[]});return res.end();
+    emitThinking();emit({type:"stage",stage:"answer"});emit({type:"done",answer:answer.trim(),provider:"gemini",model, sources:streamSources,queries:searchQueries,grounding,images:found?found.images:[]});return res.end();
    }
    const upstream=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
     method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},
@@ -195,7 +195,7 @@ app.post("/api/chat",async(req,res)=>{
      const chunks=(gm.groundingChunks||[]).map(x=>x.web).filter(x=>x?.uri).map(x=>({title:String(x.title||"Источник").slice(0,180),url:x.uri}));
      const googleUsed=Boolean((gm.webSearchQueries||[]).some(Boolean)||chunks.length);
      const sources=googleUsed?[{id:"Google",label:"Google.com",queries:(gm.webSearchQueries||[]).filter(Boolean),results:chunks}]:[];
-     res.set("Cache-Control","no-store");return res.json({answer,model,sources,grounding:gm});
+     res.set("Cache-Control","no-store");return res.json({answer,provider:"gemini",model,sources,grounding:gm});
     }
     lastStatus=502;lastMessage="Модель вернула пустой ответ.";
    }else{
@@ -206,6 +206,45 @@ app.post("/api/chat",async(req,res)=>{
   }catch(err){
    lastStatus=504;lastMessage=useSearch?"Поиск или ответ модели не успел завершиться.":"Время ожидания ответа истекло.";
    console.error("Model attempt timed out",model,err?.name||"Error");
+  }
+ }
+ const openaiKey=String(process.env.OPENAI_API_KEY||"").trim();
+ if(openaiKey){
+  try{
+   const messages=[
+    {role:"system",content:requestBody.systemInstruction.parts.map(part=>part.text||"").join("\\n")},
+    ...requestBody.contents.map(item=>({role:item.role==="model"?"assistant":"user",content:(item.parts||[]).map(part=>part.text||"").join("\\n")}))
+   ];
+   const upstream=await fetch("https://api.openai.com/v1/chat/completions",{
+    method:"POST",
+    headers:{"Content-Type":"application/json","Authorization":"Bearer "+openaiKey},
+    body:JSON.stringify({model:"gpt-6-luna",messages,max_completion_tokens:1800,reasoning_effort:"none"}),
+    signal:AbortSignal.timeout(useSearch?45000:30000)
+   });
+   const data=await upstream.json().catch(()=>({}));
+   if(upstream.ok){
+    const answer=String(data.choices?.[0]?.message?.content||"").trim();
+    if(answer){
+     const sources=found?found.results.map(x=>({title:x.title,url:x.url,domain:x.domain})): [];
+     if(useSearch&&req.body?.stream===true){
+      startStream();
+      if(!found)emit({type:"stage",stage:"thinking"});
+      emit({type:"stage",stage:"answer"});
+      emit({type:"done",answer,provider:"openai",model:"gpt-6-luna",sources,queries:[],grounding:{},images:found?found.images:[]});
+      return res.end();
+     }
+     res.set("Cache-Control","no-store");
+     return res.json({answer,provider:"openai",model:"gpt-6-luna",sources,grounding:{}});
+    }
+    lastStatus=502;lastMessage="OpenAI вернул пустой ответ.";
+   }else{
+    lastStatus=upstream.status;
+    lastMessage=String(data?.error?.message||("OpenAI API HTTP "+upstream.status)).replace(/[\\r\\n]+/g," ").slice(0,260);
+   }
+   console.error("OpenAI fallback failed",lastStatus,lastMessage);
+  }catch(err){
+   lastStatus=504;lastMessage="OpenAI: время ожидания ответа истекло.";
+   console.error("OpenAI fallback timed out",err?.name||"Error");
   }
  }
  const status=[408,429,500,502,503,504].includes(lastStatus)?503:502;
