@@ -397,3 +397,7 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .search-activity:not(.search-done)>.source-globe-art{box-shadow:0 0 14px #74e691}
 @keyframes sourceGlow{0%,100%{box-shadow:0 0 3px #74e69155}50%{box-shadow:0 0 16px 4px #74e691}}
 @media(prefers-reduced-motion:reduce){.search-activity .site-row .site-favicon,.search-activity .site-row .source-globe-art{animation:none}}
+/* шапка Санты и музыка */
+.ny-season .brand-symbol,.ny-season .bloom-mark{position:relative;overflow:visible}
+.ny-season .brand-symbol:after,.ny-season .bloom-mark:after{content:"";position:absolute;width:24px;height:20px;left:-5px;top:-11px;background:url(/santa-hat.svg) center/contain no-repeat;transform:rotate(-20deg);pointer-events:none}
+.ny-music{position:fixed;z-index:1003;right:12px;bottom:12px;background:var(--bg)!important;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
