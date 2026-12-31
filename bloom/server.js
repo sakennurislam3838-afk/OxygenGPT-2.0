@@ -131,6 +131,23 @@ app.post("/api/search",async(req,res)=>{
 });
 
 app.get("/api/status",(_req,res)=>res.set("Cache-Control","no-store").json({configured:MODELS.some(m=>Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)),models:MODELS.map(m=>({id:m,configured:Boolean(process.env[MODEL_KEYS[m]]||process.env.GEMINI_API_KEY)})),openaiConfigured:Boolean(String(process.env.OPENAI_API_KEY||"").trim()),openaiModel:"gpt-6-luna"}));
+app.get("/api/openai-test",async(req,res)=>{
+ try{
+  const token=req.cookies?.bloom_session;
+  if(!token||!authPool)return res.status(401).json({error:"Сначала войдите в аккаунт разработчика Bloom."});
+  await ensureAuth();
+  const account=await authPool.query("SELECT a.email,a.role FROM bloom_sessions s JOIN bloom_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(token)]);
+  if(!account.rows[0]||(account.rows[0].role!=="developer"&&account.rows[0].email!==DEVELOPER_EMAIL))return res.status(403).json({error:"Тест доступен только разработчику Bloom."});
+  const key=String(process.env.OPENAI_API_KEY||"").trim();
+  if(!key)return res.status(503).json({error:"OPENAI_API_KEY не настроен в Render."});
+  const upstream=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},body:JSON.stringify({model:"gpt-6-luna",messages:[{role:"user",content:"Ответь одной короткой фразой: GPT-6 Luna подключена к Bloom Q1."}],max_completion_tokens:80,reasoning_effort:"none"}),signal:AbortSignal.timeout(25000)});
+  const data=await upstream.json().catch(()=>({}));
+  if(!upstream.ok)return res.status(upstream.status).json({error:String(data?.error?.message||("OpenAI API HTTP "+upstream.status)).slice(0,260)});
+  const answer=String(data.choices?.[0]?.message?.content||"").trim();
+  if(!answer)return res.status(502).json({error:"OpenAI вернул пустой ответ."});
+  return res.set("Cache-Control","no-store").json({ok:true,provider:"openai",model:"gpt-6-luna",answer});
+ }catch(err){return res.status(504).json({error:"Тест OpenAI не завершился: "+(err?.name||"ошибка")})}
+});
 // Поиск Tavily: включается, когда на сервере задан TAVILY_API_KEY
 async function tavilySearch(query,key){
  try{
