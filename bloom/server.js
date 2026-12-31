@@ -293,6 +293,101 @@ app.post("/api/tts",async(req,res)=>{
  }catch(err){return res.status(504).json({error:"Не удалось получить аудио: "+(err?.name||"ошибка")});}
 });
 
+
+// Telegram bridge: private, allowlisted chats reuse Bloom's Gemini -> OpenAI fallback.
+const telegramToken=()=>String(process.env.TELEGRAM_BOT_TOKEN||"").trim();
+const telegramSecret=()=>String(process.env.TELEGRAM_WEBHOOK_SECRET||"").trim();
+let telegramDbReady=null;
+async function ensureTelegramDb(){
+ if(!authPool)throw new Error("DATABASE_URL is not configured");
+ if(!telegramDbReady)telegramDbReady=authPool.query(\`
+  CREATE TABLE IF NOT EXISTS bloom_telegram_chats(
+   chat_id BIGINT PRIMARY KEY, history JSONB NOT NULL DEFAULT '[]'::jsonb,
+   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+  CREATE TABLE IF NOT EXISTS bloom_telegram_updates(
+   update_id BIGINT PRIMARY KEY, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  );
+ \`).catch(err=>{telegramDbReady=null;throw err});
+ await telegramDbReady;
+}
+async function telegramCall(method,payload){
+ const token=telegramToken();
+ if(!token)throw new Error("Telegram bot token is not configured");
+ const response=await fetch("https://api.telegram.org/bot"+token+"/"+method,{
+  method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),
+  signal:AbortSignal.timeout(12000)
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||data.ok!==true)throw new Error("Telegram API "+method+" failed: HTTP "+response.status);
+ return data.result;
+}
+async function telegramSend(chatId,text){
+ const chunks=String(text||"").match(/[\s\S]{1,3900}/g)||["Не удалось получить ответ."];
+ for(const chunk of chunks)await telegramCall("sendMessage",{chat_id:chatId,text:chunk,disable_web_page_preview:true});
+}
+async function processTelegramUpdate(update){
+ const message=update?.message;
+ const chat=message?.chat;
+ const from=message?.from;
+ if(!message||chat?.type!=="private"||!from?.id)return;
+ const chatId=String(chat.id),userId=String(from.id);
+ const allowed=String(process.env.TELEGRAM_ALLOWED_USER_ID||"").trim();
+ const text=String(message.text||"").trim().slice(0,12000);
+ if(!text)return;
+ if(text==="/whoami"||text==="/start"||text.startsWith("/start ")){
+  if(!allowed){
+   await telegramSend(chatId,"Бот Bloom создан. Твой Telegram ID: "+userId+"\n\nЧтобы закрыть бота только для себя, добавь в Render → Bloom Q1 → Environment переменную TELEGRAM_ALLOWED_USER_ID со значением этого ID. После перезапуска напиши /start ещё раз.");
+   return;
+  }
+  if(userId!==allowed){await telegramSend(chatId,"Этот бот доступен только владельцу.");return;}
+  await telegramSend(chatId,"Bloom Q1 подключён. Напиши сообщение — я отвечу, сохраняя историю диалога.");
+  return;
+ }
+ if(!allowed||userId!==allowed){await telegramSend(chatId,"Доступ закрыт. Этот бот предназначен только для владельца.");return;}
+ await ensureTelegramDb();
+ const seen=await authPool.query("INSERT INTO bloom_telegram_updates(update_id) VALUES($1) ON CONFLICT DO NOTHING RETURNING update_id",[String(update.update_id)]);
+ if(!seen.rowCount)return;
+ await authPool.query("DELETE FROM bloom_telegram_updates WHERE created_at<NOW()-INTERVAL '7 days'");
+ await telegramCall("sendChatAction",{chat_id:chatId,action:"typing"}).catch(()=>{});
+ const prior=await authPool.query("SELECT history FROM bloom_telegram_chats WHERE chat_id=$1",[chatId]);
+ const history=Array.isArray(prior.rows[0]?.history)?prior.rows[0].history.slice(-14):[];
+ history.push({role:"user",parts:[{text}]});
+ const useSearch=/\b(найди|поищи|проверь в интернете|в интернете|сейчас|сегодня|последние новости|новости|курс валют|погода|цена сейчас|актуальн\w*)\b/i.test(text);
+ const response=await fetch("http://127.0.0.1:"+PORT+"/api/chat",{
+  method:"POST",headers:{"Content-Type":"application/json"},
+  body:JSON.stringify({message:text,history,model:MODELS[0],useSearch,stream:false}),
+  signal:AbortSignal.timeout(useSearch?100000:80000)
+ });
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.answer)throw new Error(String(data.error||"Bloom did not return an answer").slice(0,220));
+ history.push({role:"model",parts:[{text:String(data.answer).slice(0,12000)}]});
+ await authPool.query("INSERT INTO bloom_telegram_chats(chat_id,history,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(chat_id) DO UPDATE SET history=EXCLUDED.history,updated_at=NOW()",[chatId,JSON.stringify(history.slice(-14))]);
+ await telegramSend(chatId,data.answer);
+}
+app.post("/api/telegram/webhook",async(req,res)=>{
+ const expected=telegramSecret();
+ if(!expected||req.get("X-Telegram-Bot-Api-Secret-Token")!==expected)return res.sendStatus(401);
+ res.sendStatus(200);
+ processTelegramUpdate(req.body).catch(async err=>{
+  console.error("Telegram update failed:",String(err?.message||"error").slice(0,240));
+  const chatId=req.body?.message?.chat?.id;
+  if(chatId)await telegramSend(chatId,"Bloom временно не смог ответить. Попробуй ещё раз чуть позже.").catch(()=>{});
+ });
+});
+async function registerTelegramWebhook(){
+ if(!telegramToken()||!telegramSecret())return;
+ try{
+  await telegramCall("setWebhook",{
+   url:"https://bloom-q1.onrender.com/api/telegram/webhook",
+   secret_token:telegramSecret(),
+   allowed_updates:["message"],
+   drop_pending_updates:false
+  });
+  console.log("Telegram webhook registered");
+ }catch(err){console.error("Telegram webhook setup failed:",String(err?.message||"error").slice(0,180))}
+}
+
 app.use(express.static(path.join(__dirname,"public")));
 app.get("*",(_req,res)=>res.sendFile(path.join(__dirname,"public","index.html")));
 app.listen(PORT,"0.0.0.0",()=>console.log("Bloom Q1 listening on",PORT));
