@@ -4,6 +4,12 @@ const conversation=$("conversation");
 function scrollChatToBottom(){conversation.scrollTop=conversation.scrollHeight;}
 let busy=false,recognition=null,sessions=[],activeId=null,voiceMode=false,voiceTranscript="";
 let useOpenAI=localStorage.getItem("bloom-model")==="gpt-6-luna";
+const OPENAI_MARK="https://upload.wikimedia.org/wikipedia/commons/6/66/OpenAI_logo_2025_%28symbol%29.svg";
+function syncModelBrand(){
+ const mark=document.querySelector(".composer-chatgpt>img");
+ if(mark)mark.src=useOpenAI?OPENAI_MARK:"/emblem.png";
+ document.querySelectorAll(".bloom-mark image").forEach(image=>image.setAttribute("href",useOpenAI?OPENAI_MARK:"/emblem.png"));
+}
 const quotes=["«Большие идеи начинаются с одного вопроса.»","«Любопытство открывает новые возможности.»","«Каждый путь начинается с первого шага.»"];
 let quoteIndex=0,quoteTimer=null;
 let selectedVoice=localStorage.getItem("bloom-voice")||"Kore";
@@ -57,7 +63,7 @@ function shouldSearch(text){
  const task=/(рецепт\p{L}*|подбери|посоветуй|где находится|как добраться|адрес\p{L}*|контакт\p{L}*|телефон организации|событи\p{L}*|мероприят\p{L}*|афиша|билет\p{L}*|ваканси\p{L}*|закон\p{L}*|правил\p{L}*|тариф\p{L}*|документаци\p{L}*)/iu.test(q);
  return task;
 }
-const thinkingArt=label=>'<span class="bloom-mark" aria-hidden="true"><svg viewBox="0 0 325 225"><mask id="bloomDraw" maskUnits="userSpaceOnUse" x="0" y="0" width="325" height="225"><g transform="translate(-205 -165)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"><path class="s1" pathLength="100" d="M314 226C270 203 226 209 220 238C214 270 240 302 266 320"/><path class="s2" pathLength="100" d="M214 358L300 309C330 292 362 274 380 262L426 247"/><path class="s3" pathLength="100" d="M272 320C300 345 335 378 375 377C412 374 418 345 405 318C390 290 385 275 375 262C362 240 342 205 362 188C390 165 455 195 495 235C530 275 525 320 490 320C475 320 458 315 446 308"/></g><rect class="all" width="325" height="225" fill="#fff"/></mask><image href="/emblem.png" width="325" height="225" mask="url(#bloomDraw)"/></svg></span><span>'+label+'</span>';
+const thinkingArt=label=>'<span class="bloom-mark" aria-hidden="true"><svg viewBox="0 0 325 225"><mask id="bloomDraw" maskUnits="userSpaceOnUse" x="0" y="0" width="325" height="225"><g transform="translate(-205 -165)" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round"><path class="s1" pathLength="100" d="M314 226C270 203 226 209 220 238C214 270 240 302 266 320"/><path class="s2" pathLength="100" d="M214 358L300 309C330 292 362 274 380 262L426 247"/><path class="s3" pathLength="100" d="M272 320C300 345 335 378 375 377C412 374 418 345 405 318C390 290 385 275 375 262C362 240 342 205 362 188C390 165 455 195 495 235C530 275 525 320 490 320C475 320 458 315 446 308"/></g><rect class="all" width="325" height="225" fill="#fff"/></mask><image href="'+(useOpenAI?OPENAI_MARK:"/emblem.png")+'" width="325" height="225" mask="url(#bloomDraw)"/></svg></span><span>'+label+'</span>';
 function addSearchActivity(){
  const node=document.createElement("div");node.className="search-activity";
  const globe=document.createElement("span");globe.className="source-globe-art";globe.setAttribute("aria-hidden","true");
@@ -114,7 +120,7 @@ function renderMemoryNotice(node,text){
 function readStore(){try{const data=JSON.parse(localStorage.getItem("bloom-chats-v2")||"[]");sessions=Array.isArray(data)?data:[]}catch{sessions=[]}}
 function save(){try{const items=[...messages.children].map(n=>({role:n.classList.contains("user")?"user":"assistant",text:n.textContent}));if(!items.length)return;if(!activeId)activeId=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);let s=sessions.find(x=>x.id===activeId);if(!s){s={id:activeId,title:"Новый чат",items:[]};sessions.unshift(s)}s.items=items;s.title=items.find(x=>x.role==="user")?.text.slice(0,55)||"Новый чат";sessions=sessions.filter(x=>x.id!==activeId).slice(0,29);sessions.unshift(s);localStorage.setItem("bloom-chats-v2",JSON.stringify(sessions));renderHistory()}catch(err){console.warn("Не удалось сохранить историю",err)}}
 function renderHistory(){const box=$("historyItems");box.replaceChildren();if(!sessions.length){box.textContent="Здесь появятся недавние чаты.";return}sessions.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="history-item";b.textContent=s.title;b.onclick=()=>{activeId=s.id;messages.replaceChildren();(s.items||[]).forEach(m=>add(m.role,m.text));closeHistory()};box.append(b)})}
-readStore();renderHistory();
+readStore();renderHistory();syncModelBrand();
 activeId=null;
 messages.replaceChildren();
 syncWelcome();
@@ -136,7 +142,7 @@ async function readBloomEventStream(response,onEvent){
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();if(busy){queueDraft();return}const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  const command=message.toLowerCase();
- if(command==="/gpt-6"){prompt.value="";add("user",message);const status=add("assistant","LUNA проверяет подключение…");status.classList.add("luna-wakeup-status");if(window.BloomLuna)window.BloomLuna.waking();try{const response=await fetch("/api/openai-test",{method:"GET",cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||("Проверка не пройдена (HTTP "+response.status+")."));useOpenAI=true;localStorage.setItem("bloom-model","gpt-6-luna");status.textContent="LUNA проснулась. GPT-6 подключена и готова отвечать. Чтобы вернуться к Gemini, отправь /gemini.";status.classList.add("luna-wakeup-success");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.awake();}catch(error){useOpenAI=false;localStorage.setItem("bloom-model","gemini");const timedOut=error?.name==="AbortError"||/timeout|timed out|fetch failed|networkerror|failed to fetch/i.test(String(error?.message||""));status.textContent=timedOut?"Error 504 — Сервер спит. LUNA недоступна, переключение на GPT-6 не выполнено.":("LUNA недоступна · "+String(error.message||"ошибка подключения").slice(0,180));status.classList.add("luna-wakeup-error");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.sleepError(timedOut?"Error 504 · Сервер спит":"Ошибка подключения");}save();return;}if(command==="/gemini"){prompt.value="";useOpenAI=false;localStorage.setItem("bloom-model","gemini");if(window.BloomLuna)window.BloomLuna.sleep();add("user",message);add("assistant","Режим Gemini включён. Чтобы снова вызвать LUNA, отправь /gpt-6.");save();return;}
+ if(command==="/gpt-6"){prompt.value="";add("user",message);const status=add("assistant","LUNA проверяет подключение…");status.classList.add("luna-wakeup-status");if(window.BloomLuna)window.BloomLuna.waking();try{const response=await fetch("/api/openai-test",{method:"GET",cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||("Проверка не пройдена (HTTP "+response.status+")."));useOpenAI=true;localStorage.setItem("bloom-model","gpt-6-luna");syncModelBrand();status.textContent="LUNA проснулась. GPT-6 подключена и готова отвечать. Чтобы вернуться к Gemini, отправь /gemini.";status.classList.add("luna-wakeup-success");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.awake();}catch(error){useOpenAI=false;localStorage.setItem("bloom-model","gemini");syncModelBrand();const timedOut=error?.name==="AbortError"||/timeout|timed out|fetch failed|networkerror|failed to fetch/i.test(String(error?.message||""));status.textContent=timedOut?"Error 504 — Сервер спит. LUNA недоступна, переключение на GPT-6 не выполнено.":("LUNA недоступна · "+String(error.message||"ошибка подключения").slice(0,180));status.classList.add("luna-wakeup-error");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.sleepError(timedOut?"Error 504 · Сервер спит":"Ошибка подключения");}save();return;}if(command==="/gemini"){prompt.value="";useOpenAI=false;localStorage.setItem("bloom-model","gemini");syncModelBrand();if(window.BloomLuna)window.BloomLuna.sleep();add("user",message);add("assistant","Режим Gemini включён. Чтобы снова вызвать LUNA, отправь /gpt-6.");save();return;}
  prompt.value="";add("user",message);save();busy=true;const send=$("sendBtn"),searchRequested=shouldSearch(message);window.BloomLuna?.busy(searchRequested);
  const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}
  let thinkingNode=null,panel=null;save();
@@ -186,11 +192,13 @@ function stopPencilScratch(){if(pencilAudio){pencilAudio.pause();try{pencilAudio
 
 async function typeAnswer(node,text){
  node.classList.add("typing");
+ const textTarget=window.BloomLuna?.writing(node)||node;
  const cloud=$("voiceCloud"),animateCloud=voiceMode&&cloud;
  if(animateCloud)cloud.classList.add("voice-typing");
  const speed=5;let i=0;
- await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.76?1:2;i=Math.min(text.length,i+step);if(i>0&&/[.!?;:]$/.test(text.slice(0,i)))pausePencilScratch();else playPencilScratch();node.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,/[.!?;:]$/.test(text.slice(0,i))?65:/[,—]$/.test(text.slice(0,i))?35:speed);else{stopPencilScratch();resolve()}};tick()});
+ await new Promise(resolve=>{const tick=()=>{const step=Math.random()<0.76?1:2;i=Math.min(text.length,i+step);if(i>0&&/[.!?;:]$/.test(text.slice(0,i)))pausePencilScratch();else playPencilScratch();textTarget.textContent=text.slice(0,i);scrollChatToBottom();if(i<text.length)setTimeout(tick,/[.!?;:]$/.test(text.slice(0,i))?65:/[,—]$/.test(text.slice(0,i))?35:speed);else{stopPencilScratch();resolve()}};tick()});
  node.classList.remove("typing");
+ window.BloomLuna?.finishWriting(node);
  if(animateCloud)cloud.classList.remove("voice-typing");
 }
 
