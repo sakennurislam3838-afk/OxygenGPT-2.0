@@ -98,3 +98,7 @@
 
 /* LUNA остаётся анимированной эмблемой без живых глаз и слежения. */
 .luna-eyes,.buddy-eyes{display:none!important}
+
+ 
+/* OpenAI symbol is recolored to Bloom green; preserve LUNA motion. */
+.luna-emblem img,.buddy-logo>img{filter:brightness(0) saturate(100%) invert(78%) sepia(28%) saturate(760%) hue-rotate(77deg) brightness(98%) contrast(92%) drop-shadow(0 0 8px rgba(112,235,135,.58));}
