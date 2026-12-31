@@ -3,7 +3,7 @@ const messages=$("messages");
 const conversation=$("conversation");
 function scrollChatToBottom(){conversation.scrollTop=conversation.scrollHeight;}
 let busy=false,recognition=null,sessions=[],activeId=null,voiceMode=false,voiceTranscript="";
-let useOpenAI=localStorage.getItem("bloom-model")==="gpt-6-luna";
+
 const OPENAI_MARK="https://upload.wikimedia.org/wikipedia/commons/6/66/OpenAI_logo_2025_%28symbol%29.svg";
 function syncModelBrand(){
  const mark=document.querySelector(".composer-chatgpt>img");
@@ -11,7 +11,7 @@ function syncModelBrand(){
 }
 const quotes=["«Большие идеи начинаются с одного вопроса.»","«Любопытство открывает новые возможности.»","«Каждый путь начинается с первого шага.»"];
 let quoteIndex=0,quoteTimer=null;
-let selectedVoice=localStorage.getItem("bloom-voice")||"Kore";
+let selectedVoice=localStorage.getItem("bloom-voice")||"";
 function animateQuote(){
  const el=$("quote"),author=$("quoteAuthor"),isFirst=quoteIndex===0,value=quotes[quoteIndex%quotes.length];quoteIndex++;el.classList.toggle("ios-style",isFirst);el.classList.toggle("windows-style",!isFirst);author.textContent="";el.textContent="";
  let n=0;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,++n);if(n>=value.length){clearInterval(quoteTimer);setTimeout(()=>{let k=value.length;quoteTimer=setInterval(()=>{el.textContent=value.slice(0,--k);if(k<=0){clearInterval(quoteTimer);setTimeout(animateQuote,450)}},26)},2300)}},45);
@@ -19,34 +19,27 @@ function animateQuote(){
 
 function syncWelcome(){document.body.classList.toggle("has-started",messages.querySelector(".message.user")!==null)}
 function add(role,text){const node=document.createElement("article");node.className="message "+role;node.textContent=text;messages.append(node);scrollChatToBottom();syncWelcome();if(role==="user"){$("greeting").hidden=true;$("quote").hidden=true;$("quoteAuthor").hidden=true}return node}
-let activeAudio=null;
-function pcmToWav(base64){
- const raw=atob(base64),pcm=new Uint8Array(raw.length);
- for(let i=0;i<raw.length;i++)pcm[i]=raw.charCodeAt(i);
- const rate=24000,buffer=new ArrayBuffer(44+pcm.length),view=new DataView(buffer);
- const write=(offset,value)=>{for(let i=0;i<value.length;i++)view.setUint8(offset+i,value.charCodeAt(i))};
- write(0,"RIFF");view.setUint32(4,36+pcm.length,true);write(8,"WAVE");write(12,"fmt ");view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);write(36,"data");view.setUint32(40,pcm.length,true);new Uint8Array(buffer,44).set(pcm);
- return new Blob([buffer],{type:"audio/wav"});
+let activeUtterance=null;
+function refreshSystemVoices(){
+ const select=$("voiceSelect"),voices=window.speechSynthesis?.getVoices?.()||[];if(!select)return;
+ const previous=selectedVoice||select.value;select.replaceChildren();
+ const fallback=document.createElement("option");fallback.value="";fallback.textContent="Системный голос";select.append(fallback);
+ voices.forEach(v=>{const option=document.createElement("option");option.value=v.voiceURI;option.textContent=v.name+" ("+v.lang+")";select.append(option)});
+ if(voices.some(v=>v.voiceURI===previous))selectedVoice=previous;select.value=selectedVoice;
 }
-async function playGeminiVoice(text){
- const caption=$("voiceCaption");
- if(activeAudio){activeAudio.pause();URL.revokeObjectURL(activeAudio.src);activeAudio=null}
- caption.textContent="Готовлю голос…";
- try{
-  const response=await fetch("/api/tts",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text,voice:selectedVoice}),cache:"no-store"});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||("Ошибка озвучивания: "+response.status));
-  if(!data.audio)throw new Error("Сервис не вернул аудио");
-  const url=URL.createObjectURL(pcmToWav(data.audio));
-  const audio=new Audio(url);activeAudio=audio;
-  audio.onplay=()=>{$("voiceCloud").classList.add("voice-speaking");caption.textContent="Отвечаю"};
-  audio.onended=()=>{URL.revokeObjectURL(url);if(activeAudio===audio)activeAudio=null;$("voiceCloud").classList.remove("voice-speaking");if(voiceMode)caption.textContent="Слушаю"};
-  audio.onerror=()=>{URL.revokeObjectURL(url);if(activeAudio===audio)activeAudio=null;$("voiceCloud").classList.remove("voice-speaking");caption.textContent="Не удалось воспроизвести голос"};
-  await audio.play();
- }catch(err){$("voiceCloud").classList.remove("voice-speaking");caption.textContent=(err.message||"Ошибка голоса").slice(0,120)}
+function playSystemVoice(text){
+ const caption=$("voiceCaption"),synth=window.speechSynthesis;
+ if(!synth||!window.SpeechSynthesisUtterance){caption.textContent="Озвучивание не поддерживается этим браузером";return}
+ synth.cancel();caption.textContent="Готовлю голос…";const utterance=new SpeechSynthesisUtterance(String(text||"").slice(0,4000));
+ const voice=synth.getVoices().find(v=>v.voiceURI===selectedVoice);if(voice)utterance.voice=voice;
+ utterance.onstart=()=>{$("voiceCloud").classList.add("voice-speaking");caption.textContent="Отвечаю"};
+ utterance.onend=()=>{$("voiceCloud").classList.remove("voice-speaking");if(voiceMode)caption.textContent="Слушаю";activeUtterance=null};
+ utterance.onerror=()=>{$("voiceCloud").classList.remove("voice-speaking");caption.textContent="Не удалось включить системный голос";activeUtterance=null};
+ activeUtterance=utterance;synth.speak(utterance);
 }
-function speakReply(text){if(voiceMode)playGeminiVoice(text)}
-async function previewVoice(){const wasMode=voiceMode;voiceMode=true;await playGeminiVoice("Привет! Это пример выбранного голоса.");voiceMode=wasMode}
+function speakReply(text){if(voiceMode)playSystemVoice(text)}
+async function previewVoice(){const wasMode=voiceMode;voiceMode=true;playSystemVoice("Привет! Это пример выбранного голоса.");voiceMode=wasMode}
+window.speechSynthesis?.addEventListener?.("voiceschanged",refreshSystemVoices);refreshSystemVoices();
 
 function shouldSearch(text){
  const q=String(text||"").trim().toLowerCase();
@@ -141,12 +134,11 @@ async function readBloomEventStream(response,onEvent){
 $("form").addEventListener("submit",async e=>{
  e.preventDefault();if(busy){queueDraft();return}const prompt=$("prompt"),message=prompt.value.trim();if(!message)return;
  const command=message.toLowerCase();
- if(command==="/gpt-6"){prompt.value="";add("user",message);const status=add("assistant","LUNA проверяет подключение…");status.classList.add("luna-wakeup-status");if(window.BloomLuna)window.BloomLuna.waking();try{const response=await fetch("/api/openai-test",{method:"GET",cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||("Проверка не пройдена (HTTP "+response.status+")."));useOpenAI=true;localStorage.setItem("bloom-model","gpt-6-luna");syncModelBrand();status.textContent="LUNA проснулась. GPT-6 подключена и готова отвечать. Чтобы вернуться к Gemini, отправь /gemini.";status.classList.add("luna-wakeup-success");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.awake();}catch(error){useOpenAI=false;localStorage.setItem("bloom-model","gemini");syncModelBrand();const timedOut=error?.name==="AbortError"||/timeout|timed out|fetch failed|networkerror|failed to fetch/i.test(String(error?.message||""));status.textContent=timedOut?"Error 504 — Сервер спит. LUNA недоступна, переключение на GPT-6 не выполнено.":("LUNA недоступна · "+String(error.message||"ошибка подключения").slice(0,180));status.classList.add("luna-wakeup-error");window.BloomLuna?.summon(status);if(window.BloomLuna)window.BloomLuna.sleepError(timedOut?"Error 504 · Сервер спит":"Ошибка подключения");}save();return;}if(command==="/gemini"){prompt.value="";useOpenAI=false;localStorage.setItem("bloom-model","gemini");syncModelBrand();if(window.BloomLuna)window.BloomLuna.sleep();add("user",message);add("assistant","Режим Gemini включён. Чтобы снова вызвать LUNA, отправь /gpt-6.");save();return;}
- prompt.value="";add("user",message);save();busy=true;const send=$("sendBtn"),searchRequested=shouldSearch(message);window.BloomLuna?.busy(searchRequested);
+ if(command==="/gpt-6"){prompt.value="";add("user",message);const status=add("assistant","LUNA проверяет подключение…");status.classList.add("luna-wakeup-status");window.BloomLuna?.waking();try{const response=await fetch("/api/openai-test",{method:"GET",cache:"no-store"});const result=await response.json().catch(()=>({}));if(!response.ok||!result.ok)throw new Error(result.error||("Проверка не пройдена (HTTP "+response.status+")."));localStorage.setItem("bloom-model","openai");syncModelBrand();status.textContent="LUNA подключена к OpenAI и готова отвечать.";status.classList.add("luna-wakeup-success");window.BloomLuna?.summon(status);window.BloomLuna?.awake();}catch(error){status.textContent="LUNA пока недоступна · "+String(error.message||"ошибка подключения").slice(0,180);status.classList.add("luna-wakeup-error");window.BloomLuna?.summon(status);window.BloomLuna?.sleepError("Ошибка подключения");}save();return;}prompt.value="";add("user",message);save();busy=true;const send=$("sendBtn"),searchRequested=shouldSearch(message);window.BloomLuna?.busy(searchRequested);
  const waiting=add("assistant",searchRequested?"":"Bloom думает…");if(!searchRequested){waiting.classList.add("thinking","bloom-thinking");waiting.innerHTML=thinkingArt("Bloom думает…")}
  let thinkingNode=null,panel=null;save();
  try{
-  const payload={message,forceOpenAI:useOpenAI,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:true};let d;
+  const payload={message,history:[...messages.querySelectorAll(".message.user,.message.assistant:not(.thinking):not(.bloom-thinking)")].slice(-14).map(node=>({role:node.classList.contains("user")?"user":"model",text:node.textContent})).filter(item=>item.text.trim()).map(item=>({role:item.role,parts:[{text:item.text.slice(0,12000)}]})),memory:JSON.parse(localStorage.getItem("bloom-memory-notices")||"[]").flatMap(x=>x.items||[]).slice(0,40),useSearch:searchRequested,stream:true};let d;
   if(searchRequested){
    panel=addSearchActivity();waiting.remove();
    if(needsPlace(message)){const place=await userCity();if(place)payload.location=place}
@@ -163,8 +155,7 @@ $("form").addEventListener("submit",async e=>{
    if(event.type==="delta"&&!searchRequested){if(!streamNode){waiting.remove();streamNode=add("assistant","")}streamNode.textContent+=event.text;scrollChatToBottom()}
   });
   if(panel){panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results,images:d.images||[]});if(d.images&&d.images.length)renderSearchImages(d.images)}
-  if(streamNode)streamNode.textContent=d.answer;
-  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(d.provider==="openai")answerNode.dataset.provider="openai";renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
+  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=streamNode||add("assistant","");await typeAnswer(answerNode,d.answer);answerNode.dataset.provider="openai";renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){window.BloomLuna?.oops();if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
  finally{window.BloomLuna?.done();busy=false;save();prompt.focus();sendQueued()}
 });
@@ -181,9 +172,9 @@ $("micBtn").onclick=()=>{
  recognition.onend=()=>{recognition=null;if(voiceMode&&voiceTranscript.trim()){$("voiceCaption").textContent="Обрабатываю";$("form").requestSubmit()}};
  try{recognition.start()}catch{$("voiceCaption").textContent="Не удалось включить микрофон";recognition=null}
 };
-function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if(activeAudio){activeAudio.pause();URL.revokeObjectURL(activeAudio.src);activeAudio=null}$("voiceCloud").classList.remove("voice-speaking","voice-typing");$("voiceScreen").hidden=true}
-$("voiceSelect").value=selectedVoice;$("voiceCloud").dataset.voice=selectedVoice;
-$("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage.setItem("bloom-voice",selectedVoice);$("voiceCloud").dataset.voice=selectedVoice;previewVoice()};
+function closeVoice(){voiceMode=false;if(recognition){recognition.stop();recognition=null}if(window.speechSynthesis)window.speechSynthesis.cancel();activeUtterance=null;$("voiceCloud").classList.remove("voice-speaking","voice-typing");$("voiceScreen").hidden=true}
+refreshSystemVoices();$("voiceCloud").dataset.voice="system";
+$("voiceSelect").onchange=()=>{selectedVoice=$("voiceSelect").value;localStorage.setItem("bloom-voice",selectedVoice);$("voiceCloud").dataset.voice="system";previewVoice()};
 $("voicePreview").onclick=previewVoice;
 $("voiceEnd").onclick=closeVoice;$("voiceClose").onclick=closeVoice;
 
