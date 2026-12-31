@@ -8,6 +8,8 @@
  */
 "use strict";
 
+const http = require("http");
+
 const TELEGRAM_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN_2 || "").trim();
 const GEMINI_KEYS = [1, 2, 3, 4].map(n => String(process.env["GEMINI_API_KEY_" + n] || "").trim()).filter(Boolean);
 const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-2.5-flash").trim();
@@ -16,9 +18,20 @@ const COOLDOWN_MS = 3000;
 const MAX_HISTORY = 12;
 const POLL_TIMEOUT = 25;
 
+const PORT = Number(process.env.PORT || 10000);
+const healthServer = http.createServer((req, res) => {
+  if (req.url === "/health") {
+    res.writeHead(200, { "content-type": "application/json" });
+    res.end(JSON.stringify({ status: "ok", botConfigured: Boolean(TELEGRAM_TOKEN && GEMINI_KEYS.length) }));
+    return;
+  }
+  res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
+  res.end("Gemini Experiment is running.");
+});
+healthServer.listen(PORT, "0.0.0.0", () => console.log("Health server listening on port " + PORT));
+
 if (!TELEGRAM_TOKEN || GEMINI_KEYS.length === 0) {
-  console.error("Missing TELEGRAM_BOT_TOKEN_2 or all GEMINI_API_KEY_1..4. No requests were sent.");
-  process.exit(1);
+  console.error("Missing TELEGRAM_BOT_TOKEN_2 or GEMINI_API_KEY_1..4. Health endpoint is online; Telegram polling is paused until environment variables are configured.");
 }
 
 const TG = "https://api.telegram.org/bot" + TELEGRAM_TOKEN;
@@ -205,7 +218,9 @@ async function main() {
   }
 }
 
-main().catch(error => {
-  console.error("Bot startup failed:", error.message);
-  process.exit(1);
-});
+if (TELEGRAM_TOKEN && GEMINI_KEYS.length > 0) {
+  main().catch(error => {
+    console.error("Bot startup failed:", error.message);
+    process.exit(1);
+  });
+}
