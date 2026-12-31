@@ -376,7 +376,7 @@ app.post("/api/experiment/turn",async(req,res)=>{
  const chatId=String(req.body?.chatId||"").trim();
  const message=String(req.body?.message||"").trim().slice(0,3000);
  const history=Array.isArray(req.body?.history)?req.body.history.slice(-14):[];
- if(!/^-?\\d{5,20}$/.test(chatId)||!message)return res.status(400).json({error:"Invalid chat or message"});
+ if(!/^-?\d{5,20}$/.test(chatId)||!message)return res.status(400).json({error:"Invalid chat or message"});
  try{
   const upstream=await fetch("http://127.0.0.1:"+PORT+"/api/chat",{
    method:"POST",headers:{"Content-Type":"application/json"},
