@@ -25,7 +25,7 @@ function refreshSystemVoices(){
  const previous=selectedVoice||select.value;select.replaceChildren();
  const fallback=document.createElement("option");fallback.value="";fallback.textContent="Системный голос";select.append(fallback);
  voices.forEach(v=>{const option=document.createElement("option");option.value=v.voiceURI;option.textContent=v.name+" ("+v.lang+")";select.append(option)});
- if(voices.some(v=>v.voiceURI===previous))selectedVoice=previous;select.value=selectedVoice;
+ selectedVoice=voices.some(v=>v.voiceURI===previous)?previous:"";select.value=selectedVoice;
 }
 function playSystemVoice(text){
  const caption=$("voiceCaption"),synth=window.speechSynthesis;
@@ -39,7 +39,7 @@ function playSystemVoice(text){
 }
 function speakReply(text){if(voiceMode)playSystemVoice(text)}
 async function previewVoice(){const wasMode=voiceMode;voiceMode=true;playSystemVoice("Привет! Это пример выбранного голоса.");voiceMode=wasMode}
-window.speechSynthesis?.addEventListener?.("voiceschanged",refreshSystemVoices);refreshSystemVoices();
+if(window.speechSynthesis)window.speechSynthesis.onvoiceschanged=refreshSystemVoices;refreshSystemVoices();
 
 function shouldSearch(text){
  const q=String(text||"").trim().toLowerCase();
