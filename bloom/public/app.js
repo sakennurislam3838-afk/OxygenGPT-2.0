@@ -331,3 +331,14 @@ async function userCity(){
   return [d.city||d.locality,d.countryName].filter(Boolean).join(", ");
  }catch{return ""}
 }
+
+// Кнопки входа GitHub и Claude
+(()=>{
+ const note=text=>{$("oauthNote").textContent=text};
+ const agreed=()=>{if($("termsConsent").checked)return true;note("Сначала примите условия ниже.");return false};
+ $("githubSignin").addEventListener("click",()=>{if(agreed())location.href="/api/auth/github"});
+ $("claudeSignin").addEventListener("click",()=>note("Вход через Claude ещё настраивается."));
+ const state=new URLSearchParams(location.search).get("login");
+ if(state==="github_off")note("Вход через GitHub ещё настраивается.");
+ if(state==="github_failed")note("Не удалось войти через GitHub. Попробуйте ещё раз.");
+})();

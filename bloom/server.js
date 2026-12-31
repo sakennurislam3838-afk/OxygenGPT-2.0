@@ -60,6 +60,7 @@ app.post("/api/auth/google",rateLimitGoogle,async(req,res)=>{
   return res.set("Cache-Control","no-store").json({authenticated:true,account:{email:result.rows[0].email,name:result.rows[0].display_name,role:result.rows[0].role}});
  }catch(err){console.error("Google sign-in:",err.message);return res.status(503).json({error:"Вход через Google пока не настроен. Попробуйте позже."})}
 });
+require("./github-auth")(app,{authPool,ensureAuth,createSession,rateLimit:rateLimitGoogle,developerEmail:DEVELOPER_EMAIL});
 app.get("/api/auth/me",async(req,res)=>{
  try{await ensureAuth();const token=req.cookies?.bloom_session;if(!token)return res.json({authenticated:false});const q=await authPool.query("SELECT a.email,a.display_name,a.avatar_url,a.role FROM bloom_sessions s JOIN bloom_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>NOW()",[tokenHash(token)]);return res.set("Cache-Control","no-store").json(q.rows[0]?{authenticated:true,account:q.rows[0]}:{authenticated:false})}catch{return res.json({authenticated:false})}
 });
