@@ -127,6 +127,52 @@ $("historyToggle").onclick=()=>{$("historyPanel").classList.add("open");$("scrim
 $("closeHistory").onclick=closeHistory;$("scrim").onclick=closeHistory;
 function closeHistory(){$("historyPanel").classList.remove("open");$("scrim").hidden=true}
 $("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="Выходим…";try{const response=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Не удалось выйти. Попробуй ещё раз.");location.reload()}catch(error){button.disabled=false;button.textContent="Выйти из аккаунта";alert(error.message||"Ошибка выхода")}});
+
+/* Secure Telegram linking from an authenticated Bloom account. */
+(()=>{
+ const button=$("telegramLinkBtn"),panel=$("telegramLinkPanel"),copy=$("telegramCopyBtn"),command=$("telegramLinkCommand"),status=$("telegramLinkStatus"),description=$("telegramLinkText");
+ if(!button||!panel||!copy||!command||!status||!description)return;
+ let poll=null,currentCommand="";
+ function stopPoll(){if(poll){clearInterval(poll);poll=null}}
+ async function checkStatus(){
+  const response=await fetch("/api/telegram/link/status",{credentials:"same-origin",cache:"no-store"});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||"Не удалось проверить подключение.");
+  if(data.linked){
+   stopPoll();currentCommand="";command.textContent="";copy.hidden=true;
+   description.textContent="Telegram подключён к твоему аккаунту Bloom.";
+   status.textContent="Подключение подтверждено.";
+   button.textContent="Telegram подключён";button.disabled=true;
+   return true;
+  }
+  return false;
+ }
+ button.addEventListener("click",async()=>{
+  panel.hidden=false;button.disabled=true;button.textContent="Создаём код…";
+  status.textContent="Код действует 10 минут.";
+  try{
+   const response=await fetch("/api/telegram/link/start",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}",cache:"no-store"});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(data.error||"Не удалось создать код.");
+   if(data.linked){await checkStatus();return}
+   currentCommand=data.command;
+   description.textContent="Открой чат с Bloom в Telegram и отправь эту команду:";
+   command.textContent=currentCommand;copy.hidden=false;
+   status.textContent="После отправки команды вернись сюда — подключение подтвердится автоматически.";
+   button.textContent="Создать новый код";button.disabled=false;
+   stopPoll();
+   poll=setInterval(async()=>{try{if(await checkStatus())stopPoll()}catch(err){status.textContent=err.message}},3000);
+  }catch(error){
+   status.textContent=error.message||"Ошибка подключения.";
+   button.textContent="Повторить";button.disabled=false;
+  }
+ });
+ copy.addEventListener("click",async()=>{
+  if(!currentCommand)return;
+  try{await navigator.clipboard.writeText(currentCommand);status.textContent="Команда скопирована. Отправь её боту в Telegram."}
+  catch{status.textContent="Выдели команду выше и скопируй её вручную."}
+ });
+})();
 $("newChat").onclick=()=>{save();activeId=null;messages.replaceChildren();scrollChatToBottom();syncWelcome();$("greeting").hidden=false;$("quote").hidden=false;$("quoteAuthor").hidden=false;closeHistory();$("prompt").focus()};
 $("plusBtn").onclick=()=>{$("attachMenu").hidden=!$("attachMenu").hidden};
 document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{$("attachMenu").hidden=true;const map={camera:"cameraInput",gallery:"galleryInput",files:"filesInput"};$(map[b.dataset.file]).click()});
