@@ -1,7 +1,7 @@
 /**
  * Isolated Gemini Telegram experiment.
  * Run with: node telegram-bot.js
- * Required env: TELEGRAM_BOT_TOKEN, GEMINI_TG_API_KEY
+ * Required env: TELEGRAM_BOT_TOKEN_2, GEMINI_API_KEY_1..4
  * Optional env: GEMINI_TG_MODEL (default: gemini-2.5-flash)
  *
  * This file is intentionally standalone. It does not modify or start Bloom Q1.
@@ -9,15 +9,15 @@
 "use strict";
 
 const TELEGRAM_TOKEN = String(process.env.TELEGRAM_BOT_TOKEN_2 || "").trim();
-const GEMINI_KEY = String(process.env.GEMINI_TG_API_KEY || "").trim();
+const GEMINI_KEYS = [1, 2, 3, 4].map(n => String(process.env["GEMINI_API_KEY_" + n] || "").trim()).filter(Boolean);
 const MODEL = String(process.env.GEMINI_TG_MODEL || "gemini-2.5-flash").trim();
 const MAX_MESSAGES = 25;
 const COOLDOWN_MS = 3000;
 const MAX_HISTORY = 12;
 const POLL_TIMEOUT = 25;
 
-if (!TELEGRAM_TOKEN || !GEMINI_KEY) {
-  console.error("Missing TELEGRAM_BOT_TOKEN or GEMINI_TG_API_KEY. No requests were sent.");
+if (!TELEGRAM_TOKEN || GEMINI_KEYS.length === 0) {
+  console.error("Missing TELEGRAM_BOT_TOKEN_2 or all GEMINI_API_KEY_1..4. No requests were sent.");
   process.exit(1);
 }
 
@@ -78,29 +78,42 @@ function stopSession(chatId, reason) {
 
 async function askGemini(session, incoming) {
   const contents = session.history.concat([{ role: "user", parts: [{ text: incoming }] }]);
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent",
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "x-goog-api-key": GEMINI_KEY },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{
-            text: "Ты Gemini в коротком дружелюбном экспериментальном диалоге с другим ИИ в Telegram. Общайся по-русски, остроумно, но уважительно. Не провоцируй ссору, не используй мат, угрозы и оскорбления. Если собеседник грубит, спокойно предложи остановиться. Отвечай коротко, максимум 500 символов."
-          }]
-        },
-        contents,
-        generationConfig: { temperature: 0.7, maxOutputTokens: 180, candidateCount: 1 }
-      }),
-      signal: AbortSignal.timeout(25000)
+  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent";
+  let lastError;
+
+  // Sequential fallback: never send requests to multiple keys in parallel.
+  for (let index = 0; index < GEMINI_KEYS.length; index += 1) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-goog-api-key": GEMINI_KEYS[index] },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: "Ты Gemini в коротком дружелюбном экспериментальном диалоге с другим ИИ в Telegram. Общайся по-русски, остроумно, но уважительно. Не провоцируй ссору, не используй мат, угрозы и оскорбления. Если собеседник грубит, спокойно предложи остановиться. Отвечай коротко, максимум 500 символов." }] },
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 180, candidateCount: 1 }
+        }),
+        signal: AbortSignal.timeout(25000)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const detail = data?.error?.message || ("Gemini HTTP " + response.status);
+        lastError = new Error(detail);
+        console.error("Gemini key " + (index + 1) + " failed:", detail);
+        if ([401, 403, 429].includes(response.status) || response.status >= 500) continue;
+        throw lastError;
+      }
+      const answer = String(data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "").trim();
+      if (!answer) throw new Error("Gemini returned an empty answer");
+      session.history = contents.concat([{ role: "model", parts: [{ text: answer }] }]).slice(-MAX_HISTORY);
+      return answer.slice(0, 3900);
+    } catch (error) {
+      lastError = error;
+      console.error("Gemini key " + (index + 1) + " request failed:", error.message);
+      if (index < GEMINI_KEYS.length - 1 && (error.name === "TimeoutError" || error.name === "AbortError" || error instanceof TypeError)) continue;
+      throw error;
     }
-  );
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(data?.error?.message || ("Gemini HTTP " + response.status));
-  const answer = String(data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "").trim();
-  if (!answer) throw new Error("Gemini returned an empty answer");
-  session.history = contents.concat([{ role: "model", parts: [{ text: answer }] }]).slice(-MAX_HISTORY);
-  return answer.slice(0, 3900);
+  }
+  throw lastError || new Error("All configured Gemini API keys failed");
 }
 
 async function handleMessage(message) {
