@@ -147,7 +147,7 @@ $("form").addEventListener("submit",async e=>{
   }else{
    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},body:JSON.stringify(payload),cache:"no-store"});const raw=await r.text();d={};try{d=JSON.parse(raw)}catch{}if(!r.ok)throw new Error(d.error||("Ошибка сервера ("+r.status+")."));
   }
-  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
+  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(d.provider==="openai")answerNode.dataset.provider="openai";renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
  finally{busy=false;save();prompt.focus();sendQueued()}
 });
