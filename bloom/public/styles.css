@@ -439,3 +439,13 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .bloom-mark.gpt6-mark{transform-origin:50% 50%;animation:gpt6MarkSpin 12s linear infinite;}
 @keyframes gpt6MarkSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bloom-mark.gpt6-mark{animation:none}}
+
+
+/* Bloom account: Telegram linking */
+.telegram-link-btn{display:block;width:100%;margin:12px 0 8px;padding:12px 14px;border:1px solid rgba(128,205,145,.28);border-radius:12px;background:rgba(90,170,110,.08);color:var(--text);font:inherit;font-size:14px;text-align:center;cursor:pointer}
+.telegram-link-btn:disabled{opacity:.65;cursor:default}
+.telegram-link-panel{margin:0 0 14px;padding:13px;border:1px solid var(--line);border-radius:13px;background:rgba(90,170,110,.045);color:var(--text);font-size:13px;line-height:1.55}
+.telegram-link-panel p{margin:0 0 9px;color:var(--muted)}
+.telegram-link-panel code{display:block;overflow-wrap:anywhere;padding:10px;border-radius:9px;background:rgba(120,150,125,.12);color:var(--text);font-size:12px}
+.telegram-link-panel button{width:100%;margin-top:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);font:inherit}
+.telegram-link-panel .telegram-link-status{margin:9px 0 0;font-size:12px}
