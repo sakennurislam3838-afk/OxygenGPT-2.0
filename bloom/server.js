@@ -367,6 +367,32 @@ async function telegramSend(chatId,text){
  const chunks=String(text||"").match(/[\s\S]{1,3900}/g)||["Не удалось получить ответ."];
  for(const chunk of chunks)await telegramCall("sendMessage",{chat_id:chatId,text:chunk,disable_web_page_preview:true});
 }
+// Private server-to-server bridge for the isolated Gemini conversation experiment.
+app.post("/api/experiment/turn",async(req,res)=>{
+ const expected=String(process.env.BLOOM_RELAY_SECRET||"");
+ const supplied=String(req.get("X-Bloom-Relay-Secret")||"");
+ const a=Buffer.from(expected),b=Buffer.from(supplied);
+ if(!expected||a.length!==b.length||!crypto.timingSafeEqual(a,b))return res.sendStatus(401);
+ const chatId=String(req.body?.chatId||"").trim();
+ const message=String(req.body?.message||"").trim().slice(0,3000);
+ const history=Array.isArray(req.body?.history)?req.body.history.slice(-14):[];
+ if(!/^-?\\d{5,20}$/.test(chatId)||!message)return res.status(400).json({error:"Invalid chat or message"});
+ try{
+  const upstream=await fetch("http://127.0.0.1:"+PORT+"/api/chat",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message,history,stream:false,useSearch:false}),
+   signal:AbortSignal.timeout(50000)
+  });
+  const data=await upstream.json().catch(()=>({}));
+  if(!upstream.ok||!data.answer)return res.status(502).json({error:String(data.error||"Bloom did not return an answer").slice(0,220)});
+  const answer=String(data.answer).slice(0,3500);
+  await telegramSend(chatId,answer);
+  return res.set("Cache-Control","no-store").json({ok:true,answer});
+ }catch(err){
+  console.error("Experiment relay turn failed:",String(err?.message||"error").slice(0,180));
+  return res.status(502).json({error:"Bloom experiment turn failed"});
+ }
+});
 async function telegramSendThinking(chatId){
  const chars=[..."Bloom думает…"];
  const sent=await telegramCall("sendMessage",{chat_id:chatId,text:"Bloom думает…"});
