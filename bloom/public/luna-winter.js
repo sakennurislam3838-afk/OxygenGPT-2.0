@@ -20,6 +20,12 @@
   const head=node.querySelector(".memory-notice-head");if(head)head.after(banner);else node.prepend(banner);
  };
  document.querySelectorAll(".memory-notice").forEach(decorateBook);
+ const prompt=document.getElementById("prompt"),chatMark=document.querySelector(".composer-chatgpt");
+ if(prompt&&chatMark){
+  const updateSquint=()=>chatMark.classList.toggle("is-squinting",!!prompt.value.trim());
+  prompt.addEventListener("input",updateSquint);
+  updateSquint();
+ }
  const messages=document.getElementById("messages");
  if(messages)new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
   if(node.nodeType!==1)return;if(node.matches?.(".memory-notice"))decorateBook(node);node.querySelectorAll?.(".memory-notice").forEach(decorateBook);
