@@ -26,4 +26,11 @@
  }))).observe(messages,{childList:true,subtree:true});
 };
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",boot,{once:true});else boot();
-})();
+  window.BloomLuna={
+   waking(){stage.classList.remove("is-awake","is-asleep");stage.classList.add("is-waking");caption.textContent="LUNA · пробуждение…";},
+   awake(){stage.classList.remove("is-waking","is-asleep");stage.classList.add("is-awake");caption.textContent="LUNA · проснулась";},
+   sleep(){stage.classList.remove("is-waking","is-awake");stage.classList.add("is-asleep");caption.textContent="LUNA · спит";},
+   listening(){if(stage.classList.contains("is-awake"))caption.textContent="LUNA · слушает";}
+  };
+  if(localStorage.getItem("bloom-model")==="gpt-6-luna"){stage.classList.add("is-asleep");caption.textContent="LUNA · ждёт вызова";}
+ })();
