@@ -26,7 +26,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  stage.setAttribute("role","img");
  stage.setAttribute("aria-label","Анимированная эмблема LUNA");
  const emblem=document.createElement("div");emblem.className="luna-emblem";
- const img=document.createElement("img");img.src="/emblem.png";img.alt="";
+ const img=document.createElement("img");img.src="https://upload.wikimedia.org/wikipedia/commons/6/66/OpenAI_logo_2025_%28symbol%29.svg";img.alt="";
  emblem.append(img);
  const caption=document.createElement("div");caption.className="luna-caption";caption.textContent="LUNA · приветствует тебя";
  stage.append(emblem,caption);card.before(stage);
@@ -38,7 +38,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 (()=>{
  const form=document.getElementById("form"),prompt=document.getElementById("prompt");
  if(!form||!prompt)return;
- const face='<span class="buddy-face"><span class="buddy-logo"><img src="/emblem.png" alt=""></span><svg class="buddy-globe" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="9" ry="20"/><path d="M4 24h40M8 13h32M8 35h32"/></svg><img class="buddy-hat" src="/santa-hat.svg" alt=""></span>';
+ const face='<span class="buddy-face"><span class="buddy-logo"><img src="https://upload.wikimedia.org/wikipedia/commons/6/66/OpenAI_logo_2025_%28symbol%29.svg" alt=""></span><svg class="buddy-globe" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><ellipse cx="24" cy="24" rx="9" ry="20"/><path d="M4 24h40M8 13h32M8 35h32"/></svg><img class="buddy-hat" src="/santa-hat.svg" alt=""></span>';
  const buddy=document.createElement("div");buddy.className="buddy";buddy.setAttribute("aria-live","polite");
  buddy.innerHTML='<span class="buddy-label"></span>'+face;
  const messages=document.getElementById("messages");
