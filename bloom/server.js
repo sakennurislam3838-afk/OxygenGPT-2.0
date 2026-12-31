@@ -167,6 +167,10 @@ app.post("/api/chat",async(req,res)=>{
  const useSearch=req.body?.useSearch===true;
  const stream=req.body?.stream===true;
  if(!message)return res.status(400).json({error:"Введите сообщение"});
+ // Deterministic brand answer: keep this consistent in web and Telegram.
+ if(/(?:на\s+какой\s+модел[иью]\s+(?:ты\s+)?работаешь|на\s+ч[её]м\s+(?:ты\s+)?работаешь|какая\s+у\s+тебя\s+модель|какую\s+модель\s+(?:ты\s+)?используешь|ты\s+на\s+какой\s+модели)/iu.test(message)){
+  return res.set("Cache-Control","no-store").json({answer:"Я работаю на семействе моделей GPT-Q от SMA//. Сейчас я — GPT-Q1."});
+ }
  const apiKey=String(process.env.OPENAI_API_KEY||"").trim();
  const model=String(process.env.OPENAI_MODEL||"gpt-6-luna").trim();
  if(!apiKey)return res.status(503).json({error:"OpenAI не настроен: добавь OPENAI_API_KEY в Render."});
@@ -360,8 +364,23 @@ async function telegramCall(method,payload){
  return data.result;
 }
 async function telegramSend(chatId,text){
- const chunks=String(text||"").match(/[\s\S]{1,3900}/g)||["Не удалось получить ответ."];
+ const chunks=String(text||"").match(/[\\s\\S]{1,3900}/g)||["Не удалось получить ответ."];
  for(const chunk of chunks)await telegramCall("sendMessage",{chat_id:chatId,text:chunk,disable_web_page_preview:true});
+}
+async function telegramSendThinking(chatId){
+ const chars=[..."Bloom думает…"];
+ const sent=await telegramCall("sendMessage",{chat_id:chatId,text:"Bloom думает…"});
+ let frame=0,stopped=false,timer=null;
+ const tick=async()=>{
+  if(stopped)return;
+  const active=frame%chars.length;
+  const html=chars.map((ch,i)=>i===active?"<b>"+(ch===" "?" ":ch)+"</b>":(ch==="&"?"&amp;":ch==="<"?"&lt;":ch===">"?"&gt;":ch)).join("");
+  try{await telegramCall("editMessageText",{chat_id:chatId,message_id:sent.message_id,text:html,parse_mode:"HTML",disable_web_page_preview:true})}catch{}
+  frame++;
+  if(!stopped)timer=setTimeout(tick,850);
+ };
+ timer=setTimeout(tick,850);
+ return async()=>{stopped=true;if(timer)clearTimeout(timer);};
 }
 async function completeTelegramLink(code,telegramUserId,chatId){
  const client=await authPool.connect();
@@ -431,18 +450,21 @@ async function processTelegramUpdate(update){
   await telegramSend(chatId,"Сначала подключи этот Telegram к своему аккаунту Bloom через сайт Bloom Q1.");
   return;
  }
- await telegramCall("sendChatAction",{chat_id:chatId,action:"typing"}).catch(()=>{});
+ const stopThinking=await telegramSendThinking(chatId);
  const prior=await authPool.query("SELECT history FROM bloom_telegram_chats WHERE chat_id=$1",[chatId]);
  const history=Array.isArray(prior.rows[0]?.history)?prior.rows[0].history.slice(-14):[];
  history.push({role:"user",parts:[{text}]});
  const useSearch=/\b(найди|поищи|проверь в интернете|в интернете|сейчас|сегодня|последние новости|новости|курс валют|погода|цена сейчас|актуальн\w*)\b/i.test(text);
- const response=await fetch("http://127.0.0.1:"+PORT+"/api/chat",{
-  method:"POST",headers:{"Content-Type":"application/json"},
-  body:JSON.stringify({message:text,history,useSearch,stream:false}),
-  signal:AbortSignal.timeout(useSearch?100000:80000)
- });
- const data=await response.json().catch(()=>({}));
- if(!response.ok||!data.answer)throw new Error(String(data.error||"Bloom did not return an answer").slice(0,220));
+ let response,data;
+ try{
+  response=await fetch("http://127.0.0.1:"+PORT+"/api/chat",{
+   method:"POST",headers:{"Content-Type":"application/json"},
+   body:JSON.stringify({message:text,history,useSearch,stream:false}),
+   signal:AbortSignal.timeout(useSearch?100000:80000)
+  });
+  data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.answer)throw new Error(String(data.error||"Bloom did not return an answer").slice(0,220));
+ }finally{await stopThinking();}
  history.push({role:"model",parts:[{text:String(data.answer).slice(0,12000)}]});
  await authPool.query(
   "INSERT INTO bloom_telegram_chats(chat_id,history,updated_at) VALUES($1,$2::jsonb,NOW()) ON CONFLICT(chat_id) DO UPDATE SET history=EXCLUDED.history,updated_at=NOW()",
