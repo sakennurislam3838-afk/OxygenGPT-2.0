@@ -163,8 +163,15 @@ $("form").addEventListener("submit",async e=>{
    if(event.type==="delta"&&!searchRequested){if(!streamNode){waiting.remove();streamNode=add("assistant","")}streamNode.textContent+=event.text;scrollChatToBottom()}
   });
   if(panel){panel.complete();const results=(d.sources||[]).map(x=>({title:x.title,url:x.url,content:"",image:""}));if(results.length)renderSearchResults({sources:[{label:"Источники"}],results,images:d.images||[]});if(d.images&&d.images.length)renderSearchImages(d.images)}
-  if(streamNode)streamNode.textContent=d.answer;
-  if(thinkingNode)thinkingNode.remove();else waiting.remove();if(d.answer){const answerNode=add("assistant","");await typeAnswer(answerNode,d.answer);if(d.provider==="openai")answerNode.dataset.provider="openai";renderMemoryNotice(answerNode,d.answer);if(voiceMode)speakReply(d.answer)}else add("assistant","Сервер получил запрос, но ответ пустой.");
+  let answerNode=null;
+  if(streamNode){answerNode=streamNode;answerNode.textContent=d.answer;answerNode.classList.remove("streaming-answer")}
+  if(thinkingNode)thinkingNode.remove();else waiting.remove();
+  if(d.answer){
+   if(!answerNode){answerNode=add("assistant","");await typeAnswer(answerNode,d.answer)}
+   if(d.provider==="openai")answerNode.dataset.provider="openai";
+   renderMemoryNotice(answerNode,d.answer);
+   if(voiceMode)speakReply(d.answer);
+  }else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){window.BloomLuna?.oops();if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
  finally{window.BloomLuna?.done();busy=false;save();prompt.focus();sendQueued()}
 });
