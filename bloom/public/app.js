@@ -120,6 +120,7 @@ syncWelcome();
 $("historyToggle").onclick=()=>{$("historyPanel").classList.add("open");$("scrim").hidden=false};
 $("closeHistory").onclick=closeHistory;$("scrim").onclick=closeHistory;
 function closeHistory(){$("historyPanel").classList.remove("open");$("scrim").hidden=true}
+$("logoutBtn").addEventListener("click",async()=>{const button=$("logoutBtn");button.disabled=true;button.textContent="Выходим…";try{const response=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin",cache:"no-store"});if(!response.ok)throw new Error("Не удалось выйти. Попробуй ещё раз.");location.reload()}catch(error){button.disabled=false;button.textContent="Выйти из аккаунта";alert(error.message||"Ошибка выхода")}});
 $("newChat").onclick=()=>{save();activeId=null;messages.replaceChildren();scrollChatToBottom();syncWelcome();$("greeting").hidden=false;$("quote").hidden=false;$("quoteAuthor").hidden=false;closeHistory();$("prompt").focus()};
 $("plusBtn").onclick=()=>{$("attachMenu").hidden=!$("attachMenu").hidden};
 document.querySelectorAll("[data-file]").forEach(b=>b.onclick=()=>{$("attachMenu").hidden=true;const map={camera:"cameraInput",gallery:"galleryInput",files:"filesInput"};$(map[b.dataset.file]).click()});
