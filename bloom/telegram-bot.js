@@ -185,7 +185,7 @@ async function handleMessage(message) {
   const chatId = message.chat.id;
   const text = String(message.text).trim();
   const s = getSession(chatId);
-  if (/^\\/starttest(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+  if (/^\/starttest(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (s.active) {
       await send(chatId, "Эксперимент уже идёт. Для остановки отправь /stoptest.");
       return;
@@ -199,7 +199,7 @@ async function handleMessage(message) {
     void runConversation(chatId, s);
     return;
   }
-  if (/^\\/stoptest(?:@\\w+)?(?:\\s|$)/i.test(text)) {
+  if (/^\/stoptest(?:@\w+)?(?:\s|$)/i.test(text)) {
     if (!s.active) {
       await send(chatId, "Сейчас эксперимент не запущен.");
       return;
