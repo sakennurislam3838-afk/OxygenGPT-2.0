@@ -457,6 +457,7 @@ async function processTelegramUpdate(update){
  const chatId=String(chat.id),userId=String(from.id);
  const text=String(message.text||"").trim().slice(0,12000);
  if(!text)return;
+ if(/^\/(?:starttest|stoptest)(?:@\w+)?(?:\s|$)/i.test(text))return;
  await ensureTelegramDb();
  const seen=await authPool.query("INSERT INTO bloom_telegram_updates(update_id) VALUES($1) ON CONFLICT DO NOTHING RETURNING update_id",[String(update.update_id)]);
  if(!seen.rowCount)return;
