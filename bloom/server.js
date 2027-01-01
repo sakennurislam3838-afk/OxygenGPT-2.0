@@ -361,6 +361,11 @@ async function ensureTelegramDb(){
    consumed_at TIMESTAMPTZ,
    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
+  CREATE TABLE IF NOT EXISTS bloom_telegram_usage(
+   telegram_user_id BIGINT NOT NULL, usage_day DATE NOT NULL,
+   request_count INTEGER NOT NULL DEFAULT 0, last_request_at TIMESTAMPTZ,
+   PRIMARY KEY(telegram_user_id,usage_day)
+  );
   CREATE INDEX IF NOT EXISTS bloom_telegram_link_codes_account_idx ON bloom_telegram_link_codes(account_id);
  `).catch(err=>{telegramDbReady=null;throw err});
  await telegramDbReady;
@@ -507,7 +512,7 @@ async function processTelegramUpdate(update){
  const message=update?.message;
  const chat=message?.chat;
  const from=message?.from;
- if(!message||!["private","group","supergroup"].includes(chat?.type)||!from?.id)return;
+ if(!message||chat?.type!=="private"||!from?.id)return;
  if(from.is_bot&&process.env.TELEGRAM_BOT_USERNAME&&from.username===process.env.TELEGRAM_BOT_USERNAME)return;
  const chatId=String(chat.id),userId=String(from.id);
  const text=String(message.text||"").trim().slice(0,12000);
@@ -521,7 +526,7 @@ async function processTelegramUpdate(update){
  if(startMatch){
   const code=startMatch[1];
   if(!code){
-   await telegramSend(chatId,"Привет! Чтобы подключить Telegram, войди в свой аккаунт на сайте Bloom Q1, открой меню и нажми «Подключить Telegram». Затем отправь сюда выданную команду /start с кодом.");
+   await telegramSend(chatId,"Привет! Я Bloom. Можешь сразу написать мне сообщение — регистрация на сайте не нужна.");
    return;
   }
   const result=await completeTelegramLink(code,userId,chatId);
@@ -536,11 +541,21 @@ async function processTelegramUpdate(update){
   await telegramSend(chatId,linked.rows[0]?"Telegram подключён к Bloom.":"Telegram пока не подключён. Открой Bloom и выбери «Подключить Telegram».");
   return;
  }
- const linked=from.is_bot
-  ?await authPool.query("SELECT l.account_id,a.timezone FROM bloom_telegram_links l JOIN bloom_accounts a ON a.id=l.account_id WHERE l.telegram_chat_id=$1 LIMIT 1",[chatId])
-  :await authPool.query("SELECT l.account_id,a.timezone FROM bloom_telegram_links l JOIN bloom_accounts a ON a.id=l.account_id WHERE l.telegram_user_id=$1",[userId]);
- if(!linked.rows[0]){
-  await telegramSend(chatId,"Сначала подключи этот Telegram к своему аккаунту Bloom через сайт Bloom Q1.");
+ const linked=await authPool.query(
+  "SELECT a.timezone FROM bloom_telegram_links l LEFT JOIN bloom_accounts a ON a.id=l.account_id WHERE l.telegram_user_id=$1",
+  [userId]
+ );
+ const dailyLimit=Math.max(1,Math.min(20,Number(process.env.TELEGRAM_DAILY_USER_LIMIT)||5));
+ const usageDay=new Date().toISOString().slice(0,10);
+ const allowed=await authPool.query(
+  "INSERT INTO bloom_telegram_usage(telegram_user_id,usage_day,request_count,last_request_at) VALUES($1,$2,1,NOW()) ON CONFLICT(telegram_user_id,usage_day) DO UPDATE SET request_count=bloom_telegram_usage.request_count+1,last_request_at=NOW() WHERE bloom_telegram_usage.request_count<$3 AND (bloom_telegram_usage.last_request_at IS NULL OR bloom_telegram_usage.last_request_at<NOW()-INTERVAL '8 seconds') RETURNING request_count",
+  [userId,usageDay,dailyLimit]
+ );
+ if(!allowed.rowCount){
+  const current=await authPool.query("SELECT request_count,last_request_at FROM bloom_telegram_usage WHERE telegram_user_id=$1 AND usage_day=$2",[userId,usageDay]);
+  const row=current.rows[0];
+  const cooling=row?.last_request_at && Date.now()-new Date(row.last_request_at).getTime()<8000;
+  await telegramSend(chatId,cooling?"Подожди несколько секунд перед следующим сообщением.":"На сегодня бесплатный лимит сообщений для этого Telegram исчерпан. Попробуй завтра.");
   return;
  }
  const stopThinking=await telegramSendThinking(chatId);
