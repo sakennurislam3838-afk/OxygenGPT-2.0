@@ -338,6 +338,7 @@ const telegramSecret=()=>String(process.env.TELEGRAM_WEBHOOK_SECRET||"").trim();
 let telegramDbReady=null;
 async function ensureTelegramDb(){
  if(!authPool)throw new Error("DATABASE_URL is not configured");
+ await ensureAuth();
  if(!telegramDbReady)telegramDbReady=authPool.query(`
   CREATE TABLE IF NOT EXISTS bloom_telegram_chats(
    chat_id BIGINT PRIMARY KEY, history JSONB NOT NULL DEFAULT '[]'::jsonb,
