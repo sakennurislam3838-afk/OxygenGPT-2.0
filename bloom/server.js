@@ -545,7 +545,7 @@ async function processTelegramUpdate(update){
   "SELECT a.timezone FROM bloom_telegram_links l LEFT JOIN bloom_accounts a ON a.id=l.account_id WHERE l.telegram_user_id=$1",
   [userId]
  );
- const dailyLimit=Math.max(1,Math.min(20,Number(process.env.TELEGRAM_DAILY_USER_LIMIT)||5));
+ const dailyLimit=Math.max(1,Math.min(50,Number(process.env.TELEGRAM_DAILY_USER_LIMIT)||50));
  const usageDay=new Date().toISOString().slice(0,10);
  const allowed=await authPool.query(
   "INSERT INTO bloom_telegram_usage(telegram_user_id,usage_day,request_count,last_request_at) VALUES($1,$2,1,NOW()) ON CONFLICT(telegram_user_id,usage_day) DO UPDATE SET request_count=bloom_telegram_usage.request_count+1,last_request_at=NOW() WHERE bloom_telegram_usage.request_count<$3 AND (bloom_telegram_usage.last_request_at IS NULL OR bloom_telegram_usage.last_request_at<NOW()-INTERVAL '8 seconds') RETURNING request_count",
