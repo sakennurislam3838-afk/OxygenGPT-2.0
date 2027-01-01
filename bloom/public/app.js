@@ -18,6 +18,15 @@ function animateQuote(){
 }
 
 function syncWelcome(){document.body.classList.toggle("has-started",messages.querySelector(".message.user")!==null)}
+function addQuotaIndicator(node,usage){
+ if(!node||!usage||!Number.isFinite(Number(usage.percent)))return;
+ const percent=Math.max(0,Math.min(100,Number(usage.percent)));
+ let label="ⓘ Использовано "+percent+"% дневной квоты";
+ if(percent>=100&&usage.resetAt){
+  try{const zone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";const time=new Intl.DateTimeFormat("ru-RU",{timeZone:zone,hour:"2-digit",minute:"2-digit"}).format(new Date(usage.resetAt));label="ⓘ Лимит достигнут · сброс "+time}catch{label="ⓘ Лимит достигнут"}
+ }
+ node.dataset.quotaIndicator=label;node.classList.add("has-quota-indicator");
+}
 function add(role,text){const node=document.createElement("article");node.className="message "+role;node.textContent=text;messages.append(node);scrollChatToBottom();syncWelcome();if(role==="user"){$("greeting").hidden=true;$("quote").hidden=true;$("quoteAuthor").hidden=true}return node}
 let activeAudio=null;
 function pcmToWav(base64){
@@ -120,6 +129,10 @@ function readStore(){try{const data=JSON.parse(localStorage.getItem("bloom-chats
 function save(){try{const items=[...messages.children].map(n=>({role:n.classList.contains("user")?"user":"assistant",text:n.textContent}));if(!items.length)return;if(!activeId)activeId=String(Date.now())+"-"+Math.random().toString(36).slice(2,7);let s=sessions.find(x=>x.id===activeId);if(!s){s={id:activeId,title:"Новый чат",items:[]};sessions.unshift(s)}s.items=items;s.title=items.find(x=>x.role==="user")?.text.slice(0,55)||"Новый чат";sessions=sessions.filter(x=>x.id!==activeId).slice(0,29);sessions.unshift(s);localStorage.setItem("bloom-chats-v2",JSON.stringify(sessions));renderHistory()}catch(err){console.warn("Не удалось сохранить историю",err)}}
 function renderHistory(){const box=$("historyItems");box.replaceChildren();if(!sessions.length){box.textContent="Здесь появятся недавние чаты.";return}sessions.forEach(s=>{const b=document.createElement("button");b.type="button";b.className="history-item";b.textContent=s.title;b.onclick=()=>{activeId=s.id;messages.replaceChildren();(s.items||[]).forEach(m=>add(m.role,m.text));closeHistory()};box.append(b)})}
 readStore();renderHistory();syncModelBrand();
+try{
+ const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";
+ fetch("/api/account/timezone",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({timezone}),cache:"no-store"}).catch(()=>{});
+}catch{}
 activeId=null;
 messages.replaceChildren();
 syncWelcome();
@@ -216,6 +229,7 @@ $("form").addEventListener("submit",async e=>{
    if(!answerNode){answerNode=add("assistant","");await typeAnswer(answerNode,d.answer)}
    if(d.provider==="openai")answerNode.dataset.provider="openai";
    renderMemoryNotice(answerNode,d.answer);
+   addQuotaIndicator(answerNode,d.usage);
    if(voiceMode)speakReply(d.answer);
   }else add("assistant","Сервер получил запрос, но ответ пустой.");
  }catch(err){window.BloomLuna?.oops();if(panel)panel.fail(err.message||"поиск или ответ не завершён");if(thinkingNode)thinkingNode.remove();waiting.classList.remove("thinking","bloom-thinking");waiting.textContent="Не удалось получить ответ: "+(err.message||"проверь подключение и настройки API.")}
