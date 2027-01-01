@@ -449,3 +449,16 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .telegram-link-panel code{display:block;overflow-wrap:anywhere;padding:10px;border-radius:9px;background:rgba(120,150,125,.12);color:var(--text);font-size:12px}
 .telegram-link-panel button{width:100%;margin-top:9px;padding:10px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--text);font:inherit}
 .telegram-link-panel .telegram-link-status{margin:9px 0 0;font-size:12px}
+
+
+/* Subtle daily API quota note below Bloom replies. */
+.message.assistant.has-quota-indicator::after{
+ content:attr(data-quota-indicator);
+ display:block;
+ margin-top:8px;
+ color:var(--muted,#8b8b8b);
+ font-size:11px;
+ line-height:1.35;
+ font-weight:400;
+ opacity:.82;
+}
