@@ -453,19 +453,7 @@ app.post("/api/experiment/turn",async(req,res)=>{
   return res.status(502).json({error:"Bloom experiment turn failed"});
  }
 });
-// Родная анимация Telegram: по тексту бежит блик. Черновик живёт 30 секунд, поэтому обновляем.
 async function telegramSendThinking(chatId){
- const draft={chat_id:Number(chatId),draft_id:crypto.randomInt(1,2147483647),rich_message:{html:"<tg-thinking>Bloom думает…</tg-thinking>"}};
- try{await telegramCall("sendRichMessageDraft",draft)}
- catch(err){
-  console.error("Telegram thinking draft failed:",String(err?.message||"error").slice(0,160));
-  return telegramThinkingFallback(chatId);
- }
- let pending=Promise.resolve();
- const timer=setInterval(()=>{pending=telegramCall("sendRichMessageDraft",draft).catch(()=>{})},20000);
- return async()=>{clearInterval(timer);await pending};
-}
-async function telegramThinkingFallback(chatId){
  const chars=[..."Bloom думает…"];
  const sent=await telegramCall("sendMessage",{chat_id:chatId,text:"Bloom думает…"});
  let frame=0,stopped=false,timer=null,editing=false;
