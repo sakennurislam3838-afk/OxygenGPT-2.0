@@ -427,6 +427,15 @@ async function telegramSend(chatId,text){
  const chunks=String(text||"").match(/[\s\S]{1,3900}/g)||["Не удалось получить ответ."];
  for(const chunk of chunks)await telegramCall("sendMessage",{chat_id:chatId,text:chunk,disable_web_page_preview:true});
 }
+// Ответ тем же видом сообщения, что и черновик «думает»; при отказе шлём обычный текст.
+async function telegramSendAnswer(chatId,text){
+ const answer=String(text||"");
+ if(answer&&answer.length<=30000){
+  try{await telegramCall("sendRichMessage",{chat_id:Number(chatId),rich_message:{markdown:answer}});return}
+  catch(err){console.error("Telegram rich answer failed:",String(err?.message||"error").slice(0,160));}
+ }
+ await telegramSend(chatId,answer);
+}
 // Private server-to-server bridge for the isolated Gemini conversation experiment.
 app.post("/api/experiment/turn",async(req,res)=>{
  const expected=String(process.env.BLOOM_RELAY_SECRET||"");
@@ -453,7 +462,19 @@ app.post("/api/experiment/turn",async(req,res)=>{
   return res.status(502).json({error:"Bloom experiment turn failed"});
  }
 });
+// Родная анимация Telegram: по тексту бежит блик. Черновик живёт 30 секунд, поэтому обновляем.
 async function telegramSendThinking(chatId){
+ const draft={chat_id:Number(chatId),draft_id:crypto.randomInt(1,2147483647),rich_message:{html:"<tg-thinking>Bloom думает…</tg-thinking>"}};
+ try{await telegramCall("sendRichMessageDraft",draft)}
+ catch(err){
+  console.error("Telegram thinking draft failed:",String(err?.message||"error").slice(0,160));
+  return telegramThinkingFallback(chatId);
+ }
+ let pending=Promise.resolve();
+ const timer=setInterval(()=>{pending=telegramCall("sendRichMessageDraft",draft).catch(()=>{})},20000);
+ return async()=>{clearInterval(timer);await pending};
+}
+async function telegramThinkingFallback(chatId){
  const chars=[..."Bloom думает…"];
  const sent=await telegramCall("sendMessage",{chat_id:chatId,text:"Bloom думает…"});
  let frame=0,stopped=false,timer=null,editing=false;
@@ -579,7 +600,7 @@ async function processTelegramUpdate(update){
   await stopThinking();
   const quota=data.usage||await getOpenAIUsage();
   const quotaNotice=formatQuotaNotice(quota,linked.rows[0]?.timezone||"UTC");
-  await telegramSend(chatId,data.answer+(quotaNotice?"\n\n"+quotaNotice:""));
+  await telegramSendAnswer(chatId,data.answer+(quotaNotice?"\n\n"+quotaNotice:""));
  }catch(err){
   await stopThinking();
   throw err;
