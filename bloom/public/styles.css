@@ -468,3 +468,6 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .brand-symbol img{width:40px;height:40px}
 .registration-luna .luna-emblem{width:140px!important;height:140px!important}
 .registration-luna small,.registration-luna .luna-caption,.registration-luna .luna-emblem+*{display:none!important}
+/* Есть переписка: приветствие убираем, сообщения идут сверху без пустоты */
+body:has(#messages>.message) #welcome{display:none}
+body:has(#messages>.message) #conversation{flex:1 1 0;min-height:0;overflow-y:auto}
