@@ -26,10 +26,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  stage.setAttribute("role","img");
  stage.setAttribute("aria-label","Анимированная эмблема LUNA");
  const emblem=document.createElement("div");emblem.className="luna-emblem";
- const img=document.createElement("img");img.src="https://upload.wikimedia.org/wikipedia/commons/6/66/OpenAI_logo_2025_%28symbol%29.svg";img.alt="";
+ const img=document.createElement("img");img.src="/emblem.svg";img.alt="";
  emblem.append(img);
  const caption=document.createElement("div");caption.className="luna-caption";caption.textContent="LUNA · приветствует тебя";
  stage.append(emblem,caption);card.before(stage);
+ };
 
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init,{once:true});else init();
 })();
