@@ -467,3 +467,4 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 .brand-symbol img,.registration-luna .luna-emblem img{filter:none!important;animation:none!important;border-radius:50%}
 .brand-symbol img{width:40px;height:40px}
 .registration-luna .luna-emblem{width:140px!important;height:140px!important}
+.registration-luna small,.registration-luna .luna-caption,.registration-luna .luna-emblem+*{display:none!important}
