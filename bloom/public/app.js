@@ -4,7 +4,7 @@ const conversation=$("conversation");
 function scrollChatToBottom(){conversation.scrollTop=conversation.scrollHeight;}
 let busy=false,recognition=null,sessions=[],activeId=null,voiceMode=false,voiceTranscript="";
 let useOpenAI=localStorage.getItem("bloom-model")==="gpt-6-luna";
-const OPENAI_MARK="https://upload.wikimedia.org/wikipedia/commons/6/66/OpenAI_logo_2025_%28symbol%29.svg";
+const OPENAI_MARK="/infinity-mark.svg";
 function syncModelBrand(){
  const mark=document.querySelector(".composer-chatgpt>img");
  if(mark)mark.src=OPENAI_MARK;
