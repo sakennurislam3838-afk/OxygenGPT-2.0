@@ -416,8 +416,8 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 
 
 /* Small black ChatGPT-style companion mark in the message composer */
-.composer-chatgpt{position:relative;flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;align-self:center;margin:0 1px;border-radius:50%;background:#050505;color:#fff;overflow:hidden}
-.composer-chatgpt>img{width:18px;height:18px;display:block;object-fit:contain;filter:brightness(0) invert(1)}
+.composer-chatgpt{position:relative;flex:0 0 30px;width:30px;height:30px;display:grid;place-items:center;align-self:center;margin:0 1px;overflow:hidden}
+.composer-chatgpt>img{width:27px;height:27px;display:block;object-fit:contain;filter:none}
 .composer-chatgpt-eyes{position:absolute;left:50%;top:48%;width:15px;display:flex;justify-content:space-between;align-items:center;transform:translate(-50%,-50%);pointer-events:none}
 .composer-chatgpt-eyes i{display:block;width:5px;height:5px;border-radius:50%;background:#fff;transform-origin:center;animation:composerChatGptBlink 5.4s infinite}
 .composer-chatgpt-eyes i:nth-child(2){animation-delay:.07s}
@@ -433,7 +433,7 @@ button:focus-visible{outline:2px solid rgba(168,216,177,.55);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.bloom-mark.gpt6-mark{animation:none}}
  
 /* Unified green OpenAI-symbol treatment across Bloom UI. */
-.brand-symbol img,.composer-chatgpt>img,.luna-emblem img,.buddy-logo>img,.bloom-mark img{filter:brightness(0) saturate(100%) invert(78%) sepia(28%) saturate(760%) hue-rotate(77deg) brightness(98%) contrast(92%) drop-shadow(0 0 8px rgba(112,235,135,.58));}
+.brand-symbol img,.composer-chatgpt>img,.luna-emblem img,.buddy-logo>img,.bloom-mark img{filter:none;}
 .bloom-mark{width:54px;height:54px;display:block;flex:none;}
 .bloom-mark img{display:block;width:100%;height:100%;object-fit:contain;}
 .bloom-mark.gpt6-mark{transform-origin:50% 50%;animation:gpt6MarkSpin 12s linear infinite;}
